@@ -160,3 +160,32 @@ Where authorized, Bitbucket repositories and open pull requests are queried via:
 - `GET /2.0/repositories/{workspace}/{repo_slug}/pullrequests`: Ingests open PRs targeting release branches, unreviewed PR counts, and build statuses.
 - Fallback: When Bitbucket is unconfigured, Jira Development Information (`/rest/api/3/issue/{key}?expand=names,renderedFields`) is inspected for associated commits and branches.
 
+---
+
+## 7. Model Context Protocol (MCP) Server Integration
+
+SENTINEL provides a full-stretched Model Context Protocol (MCP) server in [`mcp-server/`](file:///Users/sabarish/Atlas/mcp-server/) conforming to the official `@modelcontextprotocol/sdk` standard.
+
+### User Account Authentication
+External AI clients connect using the user's Atlassian credentials via environment variables:
+- `ATLASSIAN_SITE_URL`: `https://your-domain.atlassian.net`
+- `ATLASSIAN_EMAIL`: User account email
+- `ATLASSIAN_API_TOKEN`: Atlassian Cloud API token (created at `id.atlassian.com`)
+- `ATLASSIAN_PROJECT_KEY`: Default Jira project key (e.g. `ATLAS`)
+
+When credentials are provided, SENTINEL authenticates via HTTP Basic Auth (`api.asUser` equivalent) and queries real live Jira Cloud issues, components, versions, and Confluence ADRs. If credentials are not supplied, the server falls back gracefully to simulated benchmark mode with explicit source provenance tagging.
+
+### Exposed MCP Tools (11 Standard Tools)
+1. `sentinel_test_connection`: Tests authentication against Atlassian Cloud and returns user profile, site URL, and accessible projects.
+2. `sentinel_get_release_readiness`: Evaluates 100-point release readiness score, verdict, and transparent deduction breakdown.
+3. `sentinel_simulate_deployment_what_if`: Signature "What Happens If We Deploy Now?" feature. Simulates hypothetical mitigation of blockers and recalculates score and outage probability in real time.
+4. `sentinel_get_risks`: Retrieves classified engineering risks across 7 deterministic categories.
+5. `sentinel_traverse_dependency_graph`: Traverses connected relationships across Jira issues, components, ADRs, and teams.
+6. `sentinel_find_circular_dependencies`: Detects circular blocking dependency loops using topological cycle detection.
+7. `sentinel_query_architecture_decisions`: Indexes and queries Confluence ADRs and RFCs for policy violations.
+8. `sentinel_investigate_issue`: Deep 360° investigation of a Jira issue with 4-tier structured reasoning.
+9. `sentinel_stage_mitigation_action`: Stages a mitigation workflow for human approval.
+10. `sentinel_execute_approved_action`: Human-in-the-Loop execution on Jira Cloud with immutable audit logging.
+11. `sentinel_get_audit_trail`: Retrieves the immutable audit log for enterprise SOC2 compliance.
+
+

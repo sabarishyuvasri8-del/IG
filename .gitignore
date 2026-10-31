@@ -2,6 +2,9 @@ node_modules
 dist
 static/frontend/node_modules
 static/frontend/dist
+mcp-server/node_modules
+mcp-server/dist
+.sentinel_audit_log.json
 .DS_Store
 *.log
 

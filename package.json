@@ -8,8 +8,12 @@
     "watch": "tsc -w",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:mcp": "npm --prefix mcp-server test",
+    "test:all": "npm test && npm --prefix mcp-server test",
     "lint": "tsc --noEmit",
-    "build:all": "npm run build && cd static/frontend && npm install && npm run build && cd ../.."
+    "build:mcp": "npm --prefix mcp-server run build",
+    "build:all": "npm run build && cd static/frontend && npm install && npm run build && cd ../.. && npm --prefix mcp-server run build",
+    "start:mcp": "node mcp-server/dist/index.js"
   },
   "dependencies": {
     "@forge/api": "^5.1.0",
@@ -21,4 +25,3 @@
     "vitest": "^1.6.0"
   }
 }
-

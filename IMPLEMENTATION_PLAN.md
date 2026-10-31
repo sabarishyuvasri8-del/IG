@@ -36,7 +36,7 @@ This document tracks the phased development milestones and live feature implemen
 | **Screen 7: Action Center** | Frontend | 🧪 Tested | Human-in-the-Loop approval modals, Jira issue/comment execution, audit history in Forge storage. |
 | **Screen 8: Integration Settings** | Frontend | 🧪 Tested | Connection health status, scope diagnostics, environment switcher. |
 | **Atlassian Rovo Agent Integration** | Bonus | 🧪 Tested | `rovo:agent` definition + 3 exposed Forge actions. |
-| **MCP Integration Interface** | Bonus | 🧪 Tested | Standardized context tools exposed for external AI clients. |
+| **MCP Integration Interface** | Bonus | 🧪 Tested | Full-stretched Model Context Protocol (MCP) server in `mcp-server/` with 11 tools, resources, and prompts. Supports direct Atlassian account connectivity (API token) + fallback sandbox. Passing integration tests. |
 | **Unit & Integration Test Suite** | Testing | 🧪 Tested | 11/11 passing tests across backend and frontend test runners. |
 
 ---

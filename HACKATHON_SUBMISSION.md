@@ -45,11 +45,22 @@ At first glance, sprint burn-down charts look acceptable. But what is truly lurk
 - Discovers entity relationships across work items, teams, and components.
 - Transparent fallback: Where Teamwork Graph EAP access is pending, gracefully synthesizes graph relationships from Jira link types and labels all data provenance explicitly.
 
-### 2.3 Atlassian MCP (Model Context Protocol) Capabilities
-- SENTINEL exposes standardized tool interfaces compatible with MCP clients:
-  - `get_release_readiness(releaseId)`
-  - `traverse_dependency_graph(nodeId, depth)`
-  - `query_architecture_decisions(component)`
+### 2.3 Atlassian Model Context Protocol (MCP) Server
+- SENTINEL provides a full-stretched MCP Server in `mcp-server/` allowing external AI clients (Claude Desktop, Antigravity, Cursor, Windsurf) to connect directly through their Atlassian Cloud account.
+- **Account Connectivity**: Users authenticate with `ATLASSIAN_SITE_URL`, `ATLASSIAN_EMAIL`, and `ATLASSIAN_API_TOKEN` to run live risk intelligence over their own Jira issues, Confluence ADRs, and components.
+- **Exposed Tools (11 Tools)**:
+  - `sentinel_test_connection`: Verifies Atlassian Cloud 3LO / Basic Auth credentials and accessible projects.
+  - `sentinel_get_release_readiness`: 100-point explainable readiness score and transparent deductions.
+  - `sentinel_simulate_deployment_what_if`: Signature "What Happens If We Deploy Now?" simulator.
+  - `sentinel_get_risks`: 7-category risk intelligence with blast radius and severity.
+  - `sentinel_traverse_dependency_graph`: Traverses multi-service dependency topology.
+  - `sentinel_find_circular_dependencies`: Topological cycle detector.
+  - `sentinel_query_architecture_decisions`: Indexes Confluence ADRs & detects policy drift.
+  - `sentinel_investigate_issue`: 360° deep investigation with 4-tier structured reasoning.
+  - `sentinel_stage_mitigation_action`: Human-in-the-loop mitigation staging.
+  - `sentinel_execute_approved_action`: Executes Jira creation/linking with human authorization.
+  - `sentinel_get_audit_trail`: Immutable SOC2 compliance audit log.
+
 
 ---
 
