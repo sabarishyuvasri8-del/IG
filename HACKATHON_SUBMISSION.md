@@ -46,10 +46,11 @@ At first glance, sprint burn-down charts look acceptable. But what is truly lurk
 - Transparent fallback: Where Teamwork Graph EAP access is pending, gracefully synthesizes graph relationships from Jira link types and labels all data provenance explicitly.
 
 ### 2.3 Atlassian Model Context Protocol (MCP) Server
-- SENTINEL provides a full-stretched MCP Server in `mcp-server/` allowing external AI clients (Claude Desktop, Antigravity, Cursor, Windsurf) to connect directly through their Atlassian Cloud account.
-- **Account Connectivity**: Users authenticate with `ATLASSIAN_SITE_URL`, `ATLASSIAN_EMAIL`, and `ATLASSIAN_API_TOKEN` to run live risk intelligence over their own Jira issues, Confluence ADRs, and components.
-- **Exposed Tools (11 Tools)**:
-  - `sentinel_test_connection`: Verifies Atlassian Cloud 3LO / Basic Auth credentials and accessible projects.
+- SENTINEL provides an enterprise-grade MCP Server in `mcp-server/` allowing external AI clients (Claude Desktop, Antigravity, Cursor, Windsurf, custom runners) to connect directly through their live Atlassian Cloud account.
+- **Multi-Auth Account Connectivity**: Users authenticate with `ATLASSIAN_SITE_URL`, `ATLASSIAN_EMAIL`, and `ATLASSIAN_API_TOKEN` (Basic Auth) or `ATLASSIAN_BEARER_TOKEN` (PAT / OAuth 3LO) to run live risk intelligence over their own Jira issues, Confluence ADRs, and components.
+- **Dual Transport Support**: Zero-config `stdio` for local desktop clients and HTTP `sse` (Server-Sent Events on configurable port) for cloud/remote agent deployments with an embedded status dashboard.
+- **Exposed Tools (16 Enterprise Tools)**:
+  - `sentinel_test_connection`: Verifies Atlassian Cloud credentials, latency, and accessible projects.
   - `sentinel_get_release_readiness`: 100-point explainable readiness score and transparent deductions.
   - `sentinel_simulate_deployment_what_if`: Signature "What Happens If We Deploy Now?" simulator.
   - `sentinel_get_risks`: 7-category risk intelligence with blast radius and severity.
@@ -57,9 +58,17 @@ At first glance, sprint burn-down charts look acceptable. But what is truly lurk
   - `sentinel_find_circular_dependencies`: Topological cycle detector.
   - `sentinel_query_architecture_decisions`: Indexes Confluence ADRs & detects policy drift.
   - `sentinel_investigate_issue`: 360° deep investigation with 4-tier structured reasoning.
-  - `sentinel_stage_mitigation_action`: Human-in-the-loop mitigation staging.
-  - `sentinel_execute_approved_action`: Executes Jira creation/linking with human authorization.
+  - `sentinel_stage_mitigation_action`: Human-in-the-loop mitigation staging (zero autonomous writes).
+  - `sentinel_execute_approved_action`: Executes Jira creation/linking with human authorization (`confirmed: true`).
   - `sentinel_get_audit_trail`: Immutable SOC2 compliance audit log.
+  - `sentinel_jql_search_issues`: Arbitrary JQL search enriched with SENTINEL risk scoring.
+  - `sentinel_analyze_pr_impact`: Pre-merge PR architecture drift & ADR policy compliance analyzer.
+  - `sentinel_generate_release_notes`: Changelog-grounded executive release notes with risk disclosures.
+  - `sentinel_reassess_after_mitigation`: Continuous reassessment delta producing before/after scoring.
+  - `sentinel_export_compliance_report`: Formal Change Advisory Board (CAB) & SOC2 certification export.
+- **Dynamic Resource Templates**: `sentinel://release/{name}/readiness`, `sentinel://issue/{key}/investigation`, `sentinel://risks/active`, `sentinel://audit/trail`.
+- **Pre-Engineered Prompts**: `audit_release_gate`, `resolve_blocker_cycle`, `release_go_no_go_meeting`.
+- **Interactive Diagnostic Wizard**: `node dist/index.js --test` or `npm run test:mcp:diag` for end-to-end automated verification.
 
 
 ---

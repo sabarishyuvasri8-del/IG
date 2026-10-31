@@ -9,11 +9,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:mcp": "npm --prefix mcp-server test",
+    "test:mcp:diag": "node mcp-server/dist/index.js --test",
     "test:all": "npm test && npm --prefix mcp-server test",
     "lint": "tsc --noEmit",
     "build:mcp": "npm --prefix mcp-server run build",
     "build:all": "npm run build && cd static/frontend && npm install && npm run build && cd ../.. && npm --prefix mcp-server run build",
-    "start:mcp": "node mcp-server/dist/index.js"
+    "start:mcp": "node mcp-server/dist/index.js",
+    "start:mcp:sse": "node mcp-server/dist/index.js --transport sse"
   },
   "dependencies": {
     "@forge/api": "^5.1.0",

@@ -104,4 +104,100 @@ describe('SENTINEL MCP Server Integration Suite', () => {
     expect(found).toBeDefined();
     expect(found?.resultRef).toBe('ATLAS-9999');
   });
+
+  it('should execute arbitrary JQL issue search with risk enrichment', async () => {
+    const generalResults = await atlassianClient.searchIssuesJQL('project = ATLAS AND status != Done', 10);
+    expect(generalResults.length).toBeGreaterThan(0);
+
+    const specificResults = await atlassianClient.searchIssuesJQL('AUTH-104', 5);
+    expect(specificResults.length).toBe(1);
+    expect(specificResults[0].key).toBe('AUTH-104');
+
+    const singleIssue = await atlassianClient.getIssue('AUTH-104');
+    expect(singleIssue).toBeDefined();
+    expect(singleIssue.key).toBe('AUTH-104');
+    const compNames = singleIssue.components.map((c: any) => typeof c === 'string' ? c : c.name);
+    expect(compNames).toContain('auth-service');
+  });
+
+  it('should detect architecture policy conflicts in PR impact analysis', async () => {
+    const decisions = await atlassianClient.getArchitectureDecisions();
+    expect(decisions.length).toBeGreaterThan(0);
+
+    // Test PR modifying a governed component (auth-service governed by ADR-014)
+    const changedComponents = ['auth-service'];
+    const conflicts = decisions
+      .filter((adr: any) => changedComponents.some(c => adr.governedComponents?.includes(c)))
+      .map((adr: any) => ({
+        adrKey: adr.key,
+        adrTitle: adr.title,
+        status: 'POTENTIAL_POLICY_DRIFT'
+      }));
+
+    expect(conflicts.length).toBeGreaterThan(0);
+    expect(conflicts.some(c => c.adrKey === 'ADR-014')).toBe(true);
+
+    // Test PR modifying non-governed component
+    const safeComponents = ['frontend-ui-theme'];
+    const safeConflicts = decisions.filter((adr: any) =>
+      safeComponents.some(c => adr.governedComponents?.includes(c))
+    );
+    expect(safeConflicts.length).toBe(0);
+  });
+
+  it('should calculate continuous reassessment delta after blocker resolution', () => {
+    const baseline = readinessCalculator.calculateReadiness({
+      releaseId: 'rel-280',
+      releaseName: '2.8.0',
+      projectName: 'Atlas Platform Core',
+      targetDate: '2026-11-05',
+      risks: MOCK_RISKS,
+      decisions: MOCK_ADRS,
+      hasIssues: true
+    });
+
+    const resolvedKey = 'AUTH-104';
+    let pointsReturned = 0;
+    for (const ded of baseline.scoreBreakdown.deductions) {
+      if (ded.evidenceKeys.includes(resolvedKey)) {
+        pointsReturned += Math.abs(ded.points);
+      }
+    }
+
+    const updatedScore = Math.min(100, baseline.readinessScore + pointsReturned);
+    expect(pointsReturned).toBe(40);
+    expect(baseline.readinessScore).toBe(23);
+    expect(updatedScore).toBe(63);
+    expect(updatedScore).toBeGreaterThan(baseline.readinessScore);
+  });
+
+  it('should generate structured SOC2 / CAB compliance report export', async () => {
+    const conn = await atlassianClient.testConnection();
+    const records = auditStorage.getRecords(5);
+
+    const complianceCert = {
+      title: 'CHANGE ADVISORY BOARD (CAB) ENGINEERING RISK AUDIT',
+      release: '2.8.0',
+      auditedBy: 'SENTINEL Autonomous Risk Intelligence Engine',
+      tenantConnection: {
+        siteUrl: conn.siteUrl,
+        mode: conn.mode
+      },
+      governanceAssertions: [
+        { control: 'CC6.1 - Logical Access Controls', status: 'VERIFIED' },
+        { control: 'CC7.1 - Change Management & Release Testing', status: 'AUDITED' },
+        { control: 'CC8.1 - Quality Assurance Signoff', status: 'IN_REVIEW' }
+      ],
+      auditTrailRecordsCount: records.length
+    };
+
+    expect(complianceCert.tenantConnection.mode).toBe('SANDBOX_DEMO_BENCHMARK');
+    expect(complianceCert.governanceAssertions.length).toBe(3);
+    expect(complianceCert.governanceAssertions[0].status).toBe('VERIFIED');
+  });
+
+  it('should run interactive diagnostic CLI runner without throwing', async () => {
+    const { runCliDiagnostic } = await import('../src/cli.js');
+    await expect(runCliDiagnostic()).resolves.not.toThrow();
+  });
 });

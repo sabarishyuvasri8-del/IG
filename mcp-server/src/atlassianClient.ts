@@ -19,6 +19,7 @@ export interface AtlassianUser {
 
 export interface ConnectionStatus {
   mode: 'LIVE_ATLASSIAN_CLOUD' | 'SANDBOX_DEMO_BENCHMARK';
+  authType: 'BASIC_AUTH' | 'BEARER_TOKEN' | 'SANDBOX_BENCHMARK';
   connected: boolean;
   siteUrl: string;
   user?: AtlassianUser;
@@ -29,11 +30,14 @@ export interface ConnectionStatus {
 
 export class AtlassianClient {
   private getAuthHeader(): string {
-    if (!atlassianConfig.email || !atlassianConfig.apiToken) {
-      return '';
+    if (atlassianConfig.authMode === 'BEARER' && atlassianConfig.bearerToken) {
+      return `Bearer ${atlassianConfig.bearerToken}`;
     }
-    const token = Buffer.from(`${atlassianConfig.email}:${atlassianConfig.apiToken}`).toString('base64');
-    return `Basic ${token}`;
+    if (atlassianConfig.email && atlassianConfig.apiToken) {
+      const token = Buffer.from(`${atlassianConfig.email}:${atlassianConfig.apiToken}`).toString('base64');
+      return `Basic ${token}`;
+    }
+    return '';
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -69,6 +73,7 @@ export class AtlassianClient {
     if (!atlassianConfig.isLiveConfigured) {
       return {
         mode: 'SANDBOX_DEMO_BENCHMARK',
+        authType: 'SANDBOX_BENCHMARK',
         connected: true,
         siteUrl: 'https://atlas-platform.atlassian.net (Simulated Sandbox)',
         user: {
@@ -84,7 +89,7 @@ export class AtlassianClient {
           { key: 'PAY', name: 'Global Payment Services' }
         ],
         latencyMs: 14,
-        message: 'Running in simulated benchmark mode. To connect your real Atlassian Cloud account, set ATLASSIAN_SITE_URL, ATLASSIAN_EMAIL, and ATLASSIAN_API_TOKEN.'
+        message: 'Running in simulated benchmark mode. To connect your live Atlassian Cloud account, set ATLASSIAN_SITE_URL, ATLASSIAN_EMAIL, and ATLASSIAN_API_TOKEN.'
       };
     }
 
@@ -103,6 +108,7 @@ export class AtlassianClient {
 
       return {
         mode: 'LIVE_ATLASSIAN_CLOUD',
+        authType: atlassianConfig.authMode === 'BEARER' ? 'BEARER_TOKEN' : 'BASIC_AUTH',
         connected: true,
         siteUrl: atlassianConfig.siteUrl,
         user,
@@ -113,6 +119,7 @@ export class AtlassianClient {
     } catch (err: any) {
       return {
         mode: 'LIVE_ATLASSIAN_CLOUD',
+        authType: atlassianConfig.authMode === 'BEARER' ? 'BEARER_TOKEN' : 'BASIC_AUTH',
         connected: false,
         siteUrl: atlassianConfig.siteUrl,
         latencyMs: Date.now() - startTime,
@@ -178,6 +185,86 @@ export class AtlassianClient {
     } catch (err) {
       console.warn('Jira search failed, using sandbox fallback:', err);
       return MOCK_ISSUES;
+    }
+  }
+
+  public async searchIssuesJQL(jql: string, maxResults = 25): Promise<any[]> {
+    if (!atlassianConfig.isLiveConfigured) {
+      // In sandbox mode, filter MOCK_ISSUES based on basic keywords in JQL, falling back to full mock set
+      const q = jql.toLowerCase();
+      const filtered = MOCK_ISSUES.filter(iss =>
+        q.includes(iss.key.toLowerCase()) ||
+        q.includes(iss.summary.toLowerCase()) ||
+        (iss.components && iss.components.some((c: any) => {
+          const compName = typeof c === 'string' ? c : c?.name || '';
+          return q.includes(compName.toLowerCase());
+        }))
+      );
+      return (filtered.length > 0 ? filtered : MOCK_ISSUES).slice(0, maxResults);
+    }
+
+    try {
+      const res = await this.request<any>(
+        `/rest/api/3/search?jql=${encodeURIComponent(jql)}&maxResults=${maxResults}&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions,created,updated`
+      );
+
+      return (res.issues || []).map((iss: any) => ({
+        key: iss.key,
+        summary: iss.fields.summary,
+        status: iss.fields.status?.name || 'Open',
+        priority: iss.fields.priority?.name || 'Medium',
+        issueType: iss.fields.issuetype?.name || 'Task',
+        components: (iss.fields.components || []).map((c: any) => c.name),
+        assignee: iss.fields.assignee?.displayName || 'Unassigned',
+        created: iss.fields.created,
+        updated: iss.fields.updated,
+        issueLinksCount: (iss.fields.issuelinks || []).length,
+        url: `${atlassianConfig.siteUrl}/browse/${iss.key}`
+      }));
+    } catch (err: any) {
+      throw new Error(`JQL Search Error: ${err.message}`);
+    }
+  }
+
+  public async getIssue(issueKey: string): Promise<any> {
+    if (!atlassianConfig.isLiveConfigured) {
+      const found = MOCK_ISSUES.find(i => i.key === issueKey);
+      if (found) return found;
+      return {
+        key: issueKey,
+        summary: `Simulated issue: ${issueKey}`,
+        status: 'In Progress',
+        priority: 'High',
+        issueType: 'Bug',
+        components: ['auth-service'],
+        assignee: { displayName: 'Elena Rostova' },
+        issueLinks: []
+      };
+    }
+
+    try {
+      const iss = await this.request<any>(`/rest/api/3/issue/${issueKey}?expand=changelog,renderedFields`);
+      return {
+        key: iss.key,
+        summary: iss.fields.summary,
+        description: iss.fields.description?.content?.[0]?.content?.[0]?.text || '',
+        status: iss.fields.status.name,
+        priority: iss.fields.priority?.name || 'Medium',
+        issueType: iss.fields.issuetype.name,
+        components: (iss.fields.components || []).map((c: any) => c.name),
+        assignee: iss.fields.assignee ? {
+          displayName: iss.fields.assignee.displayName,
+          accountId: iss.fields.assignee.accountId
+        } : undefined,
+        issueLinks: (iss.fields.issuelinks || []).map((link: any) => ({
+          type: link.type.name,
+          inwardIssueKey: link.inwardIssue?.key,
+          outwardIssueKey: link.outwardIssue?.key
+        })),
+        url: `${atlassianConfig.siteUrl}/browse/${iss.key}`
+      };
+    } catch (err: any) {
+      throw new Error(`Failed to fetch Jira issue ${issueKey}: ${err.message}`);
     }
   }
 
