@@ -45,3 +45,4 @@ export const ProvenanceBadge: React.FC<{ source: DataSource }> = ({ source }) =>
     </span>
   );
 };
+

@@ -32,3 +32,4 @@ export const SeverityBadge: React.FC<{ severity: RiskSeverity; classification?: 
     </div>
   );
 };
+

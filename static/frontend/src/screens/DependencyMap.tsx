@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   ZoomIn,
   ZoomOut,
@@ -8,7 +8,15 @@ import {
   Info,
   ExternalLink,
   Layers,
-  Network
+  Network,
+  Compass,
+  Download,
+  Search,
+  Eye,
+  Activity,
+  Flame,
+  CheckCircle2,
+  RotateCcw
 } from 'lucide-react';
 import { DependencyGraphData, GraphNode, GraphEdge } from '../types';
 import { ProvenanceBadge } from '../components/ProvenanceBadge';
@@ -16,49 +24,146 @@ import { SeverityBadge } from '../components/SeverityBadge';
 
 interface DependencyMapProps {
   graphData: DependencyGraphData | null;
+  onSelectNodeAction?: (node: GraphNode) => void;
+  onShowToast?: (title: string, message?: string, type?: 'success' | 'info' | 'warn' | 'error') => void;
 }
 
-export const DependencyMap: React.FC<DependencyMapProps> = ({ graphData }) => {
+type LayoutPreset = 'TIERED' | 'RADIAL' | 'FLOW';
+
+export const DependencyMap: React.FC<DependencyMapProps> = ({
+  graphData,
+  onSelectNodeAction,
+  onShowToast
+}) => {
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [filterType, setFilterType] = useState<string>('ALL');
+  const [searchNodeQuery, setSearchNodeQuery] = useState('');
+  const [layoutMode, setLayoutMode] = useState<LayoutPreset>('TIERED');
+  const [highlightBlockers, setHighlightBlockers] = useState(true);
+  const [highlightCycles, setHighlightCycles] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+
+  // Node Dragging State
+  const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+
+  // Canvas coordinates state for dynamic positions
+  const defaultTieredPositions: Record<string, { x: number; y: number }> = {
+    'rel-280': { x: 420, y: 70 },
+    'AUTH-104': { x: 250, y: 210 },
+    'PAY-209': { x: 550, y: 210 },
+    'CORE-312': { x: 700, y: 350 },
+    'QA-88': { x: 130, y: 350 },
+    'comp-auth': { x: 220, y: 460 },
+    'comp-pay': { x: 480, y: 460 },
+    'usr-dev-a': { x: 80, y: 150 },
+    'usr-dev-c': { x: 730, y: 150 },
+    'ADR-014': { x: 330, y: 550 },
+    'PR-42': { x: 100, y: 250 }
+  };
+
+  const defaultRadialPositions: Record<string, { x: number; y: number }> = {
+    'rel-280': { x: 400, y: 300 },
+    'AUTH-104': { x: 220, y: 190 },
+    'PAY-209': { x: 580, y: 190 },
+    'CORE-312': { x: 650, y: 380 },
+    'QA-88': { x: 150, y: 380 },
+    'comp-auth': { x: 280, y: 470 },
+    'comp-pay': { x: 520, y: 470 },
+    'usr-dev-a': { x: 150, y: 110 },
+    'usr-dev-c': { x: 650, y: 110 },
+    'ADR-014': { x: 400, y: 530 },
+    'PR-42': { x: 100, y: 250 }
+  };
+
+  const [customPositions, setCustomPositions] = useState<Record<string, { x: number; y: number }>>(defaultTieredPositions);
+
+  useEffect(() => {
+    if (layoutMode === 'RADIAL') {
+      setCustomPositions(defaultRadialPositions);
+    } else {
+      setCustomPositions(defaultTieredPositions);
+    }
+  }, [layoutMode]);
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
 
   if (!graphData) {
     return <div className="p-8 text-center text-slate-400">Loading Dependency Graph...</div>;
   }
 
-  // Pre-calculate node coordinates on a 800x600 canvas
-  const nodePositions: Record<string, { x: number; y: number }> = {
-    'rel-280': { x: 420, y: 80 },
-    'AUTH-104': { x: 260, y: 220 },
-    'PAY-209': { x: 540, y: 220 },
-    'CORE-312': { x: 680, y: 360 },
-    'QA-88': { x: 140, y: 340 },
-    'comp-auth': { x: 220, y: 440 },
-    'comp-pay': { x: 480, y: 440 },
-    'usr-dev-a': { x: 80, y: 160 },
-    'usr-dev-c': { x: 700, y: 160 },
-    'ADR-014': { x: 300, y: 540 },
-    'PR-42': { x: 100, y: 260 }
+  // Get current node coordinates
+  const getNodePos = (id: string) => {
+    if (customPositions[id]) return customPositions[id];
+    // Fallback pseudo-hash layout for dynamic nodes
+    const idx = graphData.nodes.findIndex(n => n.id === id);
+    const angle = (idx / Math.max(1, graphData.nodes.length)) * 2 * Math.PI;
+    return {
+      x: 400 + Math.cos(angle) * 220,
+      y: 300 + Math.sin(angle) * 220
+    };
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true);
-    setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
+  // Canvas Panning Handlers
+  const handleMouseDownCanvas = (e: React.MouseEvent) => {
+    if (draggingNodeId) return;
+    setIsPanning(true);
+    setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
-    setPan({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
+  const handleMouseMoveCanvas = (e: React.MouseEvent) => {
+    if (draggingNodeId && svgRef.current) {
+      const rect = svgRef.current.getBoundingClientRect();
+      const rawX = (e.clientX - rect.left - pan.x) / zoom;
+      const rawY = (e.clientY - rect.top - pan.y) / zoom;
+      setCustomPositions(prev => ({
+        ...prev,
+        [draggingNodeId]: {
+          x: Math.round(rawX - dragOffset.x),
+          y: Math.round(rawY - dragOffset.y)
+        }
+      }));
+    } else if (isPanning) {
+      setPan({ x: e.clientX - panStart.x, y: e.clientY - panStart.y });
+    }
   };
 
-  const handleMouseUp = () => setIsDragging(false);
+  const handleMouseUpCanvas = () => {
+    setIsPanning(false);
+    setDraggingNodeId(null);
+  };
 
-  const filteredNodes = graphData.nodes.filter(
-    n => filterType === 'ALL' || n.type === filterType
+  const handleNodeMouseDown = (e: React.MouseEvent, nodeId: string) => {
+    e.stopPropagation();
+    const pos = getNodePos(nodeId);
+    if (svgRef.current) {
+      const rect = svgRef.current.getBoundingClientRect();
+      const rawX = (e.clientX - rect.left - pan.x) / zoom;
+      const rawY = (e.clientY - rect.top - pan.y) / zoom;
+      setDragOffset({ x: rawX - pos.x, y: rawY - pos.y });
+    }
+    setDraggingNodeId(nodeId);
+    const node = graphData.nodes.find(n => n.id === nodeId);
+    if (node) setSelectedNode(node);
+  };
+
+  // Filtering
+  const filteredNodes = graphData.nodes.filter(n => {
+    const matchesType = filterType === 'ALL' || n.type === filterType;
+    const matchesSearch =
+      !searchNodeQuery ||
+      n.id.toLowerCase().includes(searchNodeQuery.toLowerCase()) ||
+      n.label.toLowerCase().includes(searchNodeQuery.toLowerCase());
+    return matchesType && matchesSearch;
+  });
+
+  const filteredNodeIds = new Set(filteredNodes.map(n => n.id));
+
+  const filteredEdges = graphData.edges.filter(
+    e => filteredNodeIds.has(e.source) && filteredNodeIds.has(e.target)
   );
 
   const getNodeColor = (node: GraphNode) => {
@@ -80,6 +185,31 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({ graphData }) => {
     }
   };
 
+  const isEdgeInBlockerChain = (edge: GraphEdge) => {
+    return highlightBlockers && (edge.isCritical || edge.type === 'BLOCKS');
+  };
+
+  const isEdgeInCycle = (edge: GraphEdge) => {
+    return highlightCycles && (graphData.detectedCycles || []).some((cycle: string[]) =>
+      cycle.includes(edge.source) && cycle.includes(edge.target)
+    );
+  };
+
+  const handleExportSvg = () => {
+    if (!svgRef.current) return;
+    const svgData = new XMLSerializer().serializeToString(svgRef.current);
+    const blob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `sentinel-dependency-graph-${Date.now()}.svg`;
+    link.click();
+    URL.revokeObjectURL(url);
+    if (onShowToast) {
+      onShowToast('Graph Exported', 'Dependency map exported as SVG vector file', 'success');
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Top Controller Bar */}
@@ -98,16 +228,28 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({ graphData }) => {
           )}
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Filter */}
+        {/* Action Controls & Filters */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* Node Search */}
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchNodeQuery}
+              onChange={e => setSearchNodeQuery(e.target.value)}
+              placeholder="Quick find node..."
+              className="pl-8 pr-3 py-1 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 w-36 focus:w-48 transition-all"
+            />
+          </div>
+
+          {/* Type Filter */}
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-slate-400 font-mono text-[11px]">Filter:</span>
             <select
               value={filterType}
               onChange={e => setFilterType(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500"
+              className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-lg px-2.5 py-1 focus:outline-none focus:border-cyan-500"
             >
-              <option value="ALL">All Nodes</option>
+              <option value="ALL">All Nodes ({graphData.nodes.length})</option>
               <option value="ISSUE">Jira Issues Only</option>
               <option value="COMPONENT">Components</option>
               <option value="DECISION">Decisions (ADR)</option>
@@ -115,17 +257,49 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({ graphData }) => {
             </select>
           </div>
 
-          {/* Zoom Controls */}
-          <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
+          {/* Layout Mode Switcher */}
+          <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-xs font-mono">
             <button
-              onClick={() => setZoom(z => Math.min(2, z + 0.15))}
+              onClick={() => setLayoutMode('TIERED')}
+              className={`px-2 py-0.5 rounded ${layoutMode === 'TIERED' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
+              title="Architectural Tier Layout"
+            >
+              Tiered
+            </button>
+            <button
+              onClick={() => setLayoutMode('RADIAL')}
+              className={`px-2 py-0.5 rounded ${layoutMode === 'RADIAL' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
+              title="Concentric Radial Layout"
+            >
+              Radial
+            </button>
+          </div>
+
+          {/* Feature Highlights */}
+          <button
+            onClick={() => setHighlightBlockers(!highlightBlockers)}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+              highlightBlockers
+                ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
+                : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+            }`}
+            title="Highlight Blocker Chain"
+          >
+            <Flame className="w-3.5 h-3.5" />
+            Blocker Chain
+          </button>
+
+          {/* Zoom Controls */}
+          <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5">
+            <button
+              onClick={() => setZoom(z => Math.min(2.2, z + 0.15))}
               className="p-1 text-slate-400 hover:text-cyan-400 rounded transition-colors"
               title="Zoom In"
             >
               <ZoomIn className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setZoom(z => Math.max(0.5, z - 0.15))}
+              onClick={() => setZoom(z => Math.max(0.4, z - 0.15))}
               className="p-1 text-slate-400 hover:text-cyan-400 rounded transition-colors"
               title="Zoom Out"
             >
@@ -136,7 +310,14 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({ graphData }) => {
               className="p-1 text-slate-400 hover:text-cyan-400 rounded transition-colors"
               title="Reset View"
             >
-              <Maximize2 className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={handleExportSvg}
+              className="p-1 text-slate-400 hover:text-cyan-400 rounded transition-colors"
+              title="Export SVG"
+            >
+              <Download className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
@@ -146,53 +327,101 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({ graphData }) => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Interactive SVG Canvas (8 Cols) */}
         <div
-          className="lg:col-span-8 bg-sentinel-950 border border-slate-800 rounded-xl relative overflow-hidden h-[620px] select-none cursor-grab active:cursor-grabbing"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
+          className="lg:col-span-8 bg-sentinel-950 border border-slate-800 rounded-xl relative overflow-hidden h-[640px] select-none cursor-grab active:cursor-grabbing shadow-inner"
+          onMouseDown={handleMouseDownCanvas}
+          onMouseMove={handleMouseMoveCanvas}
+          onMouseUp={handleMouseUpCanvas}
+          onMouseLeave={handleMouseUpCanvas}
         >
-          {/* Subtle Grid Background */}
-          <svg className="absolute inset-0 w-full h-full opacity-15 pointer-events-none">
-            <defs>
-              <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
-                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#38BDF8" strokeWidth="0.5" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#grid)" />
-          </svg>
+          {/* Watermark instruction */}
+          <div className="absolute top-3 left-3 z-10 flex items-center gap-2 pointer-events-none">
+            <span className="text-[10px] font-mono text-slate-500 bg-slate-900/80 px-2 py-1 rounded border border-slate-800/80">
+              Drag nodes to customize layout • Pan canvas • Click node for incoming/outgoing links
+            </span>
+          </div>
 
-          {/* Canvas SVG */}
-          <svg className="w-full h-full">
+          <svg
+            ref={svgRef}
+            className="w-full h-full"
+            viewBox="0 0 850 640"
+          >
+            <defs>
+              {/* Arrow Markers */}
+              <marker
+                id="arrow-default"
+                viewBox="0 0 10 10"
+                refX="22"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+              </marker>
+              <marker
+                id="arrow-critical"
+                viewBox="0 0 10 10"
+                refX="22"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#F43F5E" />
+              </marker>
+              <marker
+                id="arrow-cycle"
+                viewBox="0 0 10 10"
+                refX="22"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#F59E0B" />
+              </marker>
+
+              {/* Glowing Filters */}
+              <filter id="glow-red" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#F43F5E" floodOpacity="0.8" />
+              </filter>
+              <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#06B6D4" floodOpacity="0.8" />
+              </filter>
+            </defs>
+
+            {/* Transform Group for Pan & Zoom */}
             <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
               {/* Edges */}
-              {graphData.edges.map(edge => {
-                const s = nodePositions[edge.source] || { x: 300, y: 300 };
-                const t = nodePositions[edge.target] || { x: 400, y: 400 };
-                const isCritical = edge.isCritical;
+              {filteredEdges.map(edge => {
+                const srcPos = getNodePos(edge.source);
+                const tgtPos = getNodePos(edge.target);
+                const isCritical = isEdgeInBlockerChain(edge);
+                const isCycle = isEdgeInCycle(edge);
 
                 return (
                   <g key={edge.id}>
                     <line
-                      x1={s.x}
-                      y1={s.y}
-                      x2={t.x}
-                      y2={t.y}
-                      stroke={isCritical ? '#F43F5E' : '#334155'}
+                      x1={srcPos.x}
+                      y1={srcPos.y}
+                      x2={tgtPos.x}
+                      y2={tgtPos.y}
+                      stroke={isCritical ? '#F43F5E' : isCycle ? '#F59E0B' : '#334155'}
                       strokeWidth={isCritical ? 2.5 : 1.5}
-                      strokeDasharray={edge.type === 'GOVERNS' ? '4,4' : undefined}
+                      strokeDasharray={isCritical ? '5,5' : 'none'}
+                      markerEnd={isCritical ? 'url(#arrow-critical)' : isCycle ? 'url(#arrow-cycle)' : 'url(#arrow-default)'}
                       className={isCritical ? 'animate-pulse' : ''}
                     />
-                    {/* Edge Midpoint Label */}
+                    {/* Edge Label on midpoint */}
                     <text
-                      x={(s.x + t.x) / 2}
-                      y={(s.y + t.y) / 2 - 4}
+                      x={(srcPos.x + tgtPos.x) / 2}
+                      y={(srcPos.y + tgtPos.y) / 2 - 6}
                       fill={isCritical ? '#F43F5E' : '#64748B'}
                       fontSize="9"
-                      fontFamily="monospace"
+                      fontFamily="JetBrains Mono"
                       textAnchor="middle"
                     >
-                      {edge.label || edge.type}
+                      {edge.type}
                     </text>
                   </g>
                 );
@@ -200,68 +429,61 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({ graphData }) => {
 
               {/* Nodes */}
               {filteredNodes.map(node => {
-                const pos = nodePositions[node.id] || { x: 300, y: 300 };
+                const pos = getNodePos(node.id);
                 const isSelected = selectedNode?.id === node.id;
-                const color = getNodeColor(node);
+                const isCriticalIssue = node.severity === 'CRITICAL';
+                const nodeColor = getNodeColor(node);
 
                 return (
                   <g
                     key={node.id}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedNode(node);
-                    }}
-                    className="cursor-pointer group"
+                    className="cursor-pointer"
+                    onMouseDown={e => handleNodeMouseDown(e, node.id)}
                   >
-                    {/* Outer glow ring if selected */}
-                    {isSelected && (
+                    {/* Pulsing ring for critical blockers */}
+                    {isCriticalIssue && (
                       <circle
                         r="24"
                         fill="none"
-                        stroke={color}
-                        strokeWidth="2"
-                        strokeDasharray="4,2"
-                        className="animate-spin"
-                        style={{ animationDuration: '8s' }}
+                        stroke="#F43F5E"
+                        strokeWidth="1.5"
+                        opacity="0.4"
+                        className="animate-ping"
                       />
                     )}
 
-                    {/* Node circle */}
+                    {/* Node background circle */}
                     <circle
-                      r="16"
-                      fill="#0B1120"
-                      stroke={color}
+                      r={node.type === 'RELEASE' ? 24 : 18}
+                      fill="#090D1A"
+                      stroke={isSelected ? '#38BDF8' : nodeColor}
                       strokeWidth={isSelected ? 3 : 2}
-                      className="group-hover:scale-110 transition-transform"
+                      filter={isSelected ? 'url(#glow-cyan)' : isCriticalIssue ? 'url(#glow-red)' : undefined}
                     />
 
-                    {/* Node Center Dot */}
-                    <circle r="4" fill={color} />
-
-                    {/* Node Label */}
+                    {/* Node Label inside/beside */}
                     <text
-                      y="28"
-                      fill="#E2E8F0"
-                      fontSize="10"
-                      fontFamily="monospace"
-                      fontWeight="600"
+                      y={4}
+                      fill="#F8FAFC"
+                      fontSize={node.type === 'RELEASE' ? '10' : '9'}
+                      fontWeight="700"
+                      fontFamily="JetBrains Mono"
                       textAnchor="middle"
-                      className="pointer-events-none drop-shadow"
                     >
-                      {node.id}
+                      {node.id.length > 9 ? node.id.slice(0, 8) + '…' : node.id}
                     </text>
 
-                    {/* Subtitle */}
+                    {/* Subtitle label underneath */}
                     <text
-                      y="39"
+                      y={node.type === 'RELEASE' ? 38 : 30}
                       fill="#94A3B8"
-                      fontSize="8"
-                      fontFamily="sans-serif"
+                      fontSize="9"
+                      fontFamily="Plus Jakarta Sans"
                       textAnchor="middle"
-                      className="pointer-events-none"
+                      className="font-medium"
                     >
-                      {node.type}
+                      {node.label.length > 20 ? node.label.slice(0, 18) + '…' : node.label}
                     </text>
                   </g>
                 );
@@ -269,50 +491,70 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({ graphData }) => {
             </g>
           </svg>
 
-          {/* Legend Overlay */}
-          <div className="absolute bottom-3 left-3 p-2.5 bg-slate-900/90 backdrop-blur border border-slate-800 rounded-lg text-[10px] font-mono space-y-1.5 pointer-events-none">
-            <div className="font-semibold text-slate-300 uppercase tracking-wider">Node Legend</div>
-            <div className="flex items-center gap-3">
-              <span className="flex items-center gap-1 text-cyan-400"><span className="w-2 h-2 rounded-full bg-cyan-400" /> Release</span>
-              <span className="flex items-center gap-1 text-rose-400"><span className="w-2 h-2 rounded-full bg-rose-400" /> Blocker Issue</span>
-              <span className="flex items-center gap-1 text-emerald-400"><span className="w-2 h-2 rounded-full bg-emerald-400" /> Component</span>
-              <span className="flex items-center gap-1 text-purple-400"><span className="w-2 h-2 rounded-full bg-purple-400" /> ADR</span>
+          {/* Canvas Bottom Legend */}
+          <div className="absolute bottom-3 left-3 right-3 bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 flex flex-wrap items-center justify-between text-[11px] font-mono text-slate-300 backdrop-blur-sm">
+            <div className="flex items-center gap-4">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" /> Release
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500" /> Critical Issue
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-500" /> Standard Issue
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> Unowned Component
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-purple-500" /> Decision (ADR)
+              </span>
             </div>
-            <div className="text-rose-400 pt-1 border-t border-slate-800 flex items-center gap-1">
-              <span className="w-3 h-0.5 bg-rose-500" /> Red Line: Critical Blocking Chain
+
+            <div className="flex items-center gap-3 text-slate-400">
+              <span>{graphData.nodes.length} Nodes</span>
+              <span>{graphData.edges.length} Edges</span>
+              <span className="text-rose-400 font-bold">{(graphData.detectedCycles || []).length} Cycles</span>
             </div>
           </div>
         </div>
 
-        {/* Right Inspection Drawer (4 Cols) */}
-        <div className="lg:col-span-4 bg-sentinel-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+        {/* Selected Node Details Drawer (4 Cols) */}
+        <div className="lg:col-span-4 bg-sentinel-900 border border-slate-800 rounded-xl p-5 space-y-5">
           {selectedNode ? (
-            <div className="space-y-5">
-              <div className="pb-3 border-b border-slate-800 space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300 uppercase">
+            <div className="space-y-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-wider">
                     {selectedNode.type}
                   </span>
-                  <ProvenanceBadge source={selectedNode.source} />
+                  <h3 className="text-base font-bold text-slate-100 mt-0.5">{selectedNode.label}</h3>
+                  <div className="text-xs font-mono text-slate-400 mt-0.5">{selectedNode.id}</div>
                 </div>
-                <h3 className="text-base font-bold text-slate-100">{selectedNode.label}</h3>
-                {selectedNode.status && (
-                  <div className="text-xs font-mono text-amber-400">Status: {selectedNode.status}</div>
+                {selectedNode.severity && (
+                  <SeverityBadge severity={selectedNode.severity} />
                 )}
               </div>
 
-              {/* Node Relationships */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-mono uppercase text-slate-400">Connected Relationships</h4>
-                <div className="space-y-2 text-xs">
+              <div className="pt-2 border-t border-slate-800 space-y-2">
+                <div className="text-[11px] font-mono uppercase text-slate-400">Provenance & Origin:</div>
+                <ProvenanceBadge source={selectedNode.source} />
+              </div>
+
+              {/* Connected Edges */}
+              <div className="space-y-2 pt-2 border-t border-slate-800">
+                <div className="text-[11px] font-mono uppercase text-slate-400">
+                  Connected Graph Relationships:
+                </div>
+                <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                   {graphData.edges
                     .filter(e => e.source === selectedNode.id || e.target === selectedNode.id)
                     .map(e => (
                       <div
                         key={e.id}
-                        className="p-2 bg-slate-950 border border-slate-800 rounded flex items-center justify-between"
+                        className="p-2 bg-slate-950 border border-slate-800 rounded-lg text-xs flex items-center justify-between"
                       >
-                        <span className="font-mono text-slate-300">
+                        <span className="font-mono text-[11px] text-slate-300">
                           {e.source === selectedNode.id ? `→ ${e.type} → ${e.target}` : `← ${e.type} ← ${e.source}`}
                         </span>
                         {e.isCritical && (

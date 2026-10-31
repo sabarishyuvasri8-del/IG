@@ -24,4 +24,13 @@ describe('SENTINEL Frontend Sanity Suite', () => {
     expect(res.data.verdict).toBe('NOT_READY');
     expect(res.data.scoreBreakdown.deductions.length).toBeGreaterThan(0);
   });
+
+  it('should contain complete 8-step guided demo tour specification', async () => {
+    const { DEMO_STEPS } = await import('./components/DemoTour');
+    expect(DEMO_STEPS).toBeDefined();
+    expect(DEMO_STEPS.length).toBe(8);
+    expect(DEMO_STEPS[0].screen).toBe('command-center');
+    expect(DEMO_STEPS[5].screen).toBe('release-guardian');
+    expect(DEMO_STEPS[7].screen).toBe('settings');
+  });
 });

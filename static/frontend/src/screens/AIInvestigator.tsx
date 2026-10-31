@@ -9,7 +9,13 @@ import {
   ArrowRight,
   ExternalLink,
   ShieldCheck,
-  Loader2
+  Loader2,
+  Copy,
+  Check,
+  Layers,
+  CheckSquare,
+  Info,
+  X
 } from 'lucide-react';
 import { AIInvestigationResponse, RecommendedAction } from '../types';
 import { ProvenanceBadge } from '../components/ProvenanceBadge';
@@ -17,26 +23,94 @@ import { ProvenanceBadge } from '../components/ProvenanceBadge';
 interface AIInvestigatorProps {
   onAskAI: (query: string) => Promise<AIInvestigationResponse>;
   onExecuteAction: (action: RecommendedAction) => void;
+  onShowToast?: (title: string, message?: string, type?: 'success' | 'info' | 'warn' | 'error') => void;
 }
 
 export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
   onAskAI,
-  onExecuteAction
+  onExecuteAction,
+  onShowToast
 }) => {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
+  const [loadingStep, setLoadingStep] = useState(0);
   const [history, setHistory] = useState<AIInvestigationResponse[]>([]);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [showSecurityModal, setShowSecurityModal] = useState(false);
+
+  const reasoningSteps = [
+    'Connecting to Jira Cloud: Querying issue dependencies for Release 2.8.0...',
+    'Indexing Confluence Spaces: Verifying ADR-014 architectural constraints...',
+    'Querying Teamwork Graph: Tracing unowned components and blockers...',
+    'Evaluating Security Boundaries: Scanning for adversarial injection patterns...',
+    'Synthesizing 4-Tier Grounded Reasoning Model...'
+  ];
 
   const handleAsk = async (promptText: string) => {
     if (!promptText.trim()) return;
     try {
       setLoading(true);
+      setLoadingStep(0);
+
+      // Animate simulated thinking stages
+      const t1 = setTimeout(() => setLoadingStep(1), 200);
+      const t2 = setTimeout(() => setLoadingStep(2), 500);
+      const t3 = setTimeout(() => setLoadingStep(3), 800);
+      const t4 = setTimeout(() => setLoadingStep(4), 1100);
+
       const res = await onAskAI(promptText);
+
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      clearTimeout(t4);
+
       setHistory(prev => [res, ...prev]);
       setQuery('');
       setLoading(false);
-    } catch (err) {
+
+      if (onShowToast) {
+        onShowToast('Investigation Complete', `Retrieved ${res.retrievedFacts.length} facts & ${res.recommendedActions.length} actions`, 'success');
+      }
+    } catch (err: any) {
       setLoading(false);
+      if (onShowToast) {
+        onShowToast('Investigation Error', err.message || 'Failed to complete query', 'error');
+      }
+    }
+  };
+
+  const handleCopyReport = (resp: AIInvestigationResponse, idx: number) => {
+    const text = `
+### SENTINEL AI Investigation Report
+**Query**: ${resp.query}
+**Timestamp**: ${resp.generatedAt}
+
+#### 1. Retrieved Facts (Grounded Telemetry):
+${resp.retrievedFacts.map(f => `- [${f.source}] ${f.fact}${f.refKey ? ` (${f.refKey})` : ''}`).join('\n')}
+
+#### 2. Reasoned Conclusions:
+${resp.reasonedConclusions.map(c => `- ${c}`).join('\n')}
+
+#### 3. Unverified Assumptions & Unknowns:
+${resp.unverifiedAssumptions.map(a => `- ${a}`).join('\n')}
+
+#### 4. Recommended Actions:
+${resp.recommendedActions.map(act => `- [${act.actionType}] ${act.title}: ${act.description}`).join('\n')}
+    `.trim();
+
+    navigator.clipboard.writeText(text);
+    setCopiedId(idx);
+    if (onShowToast) {
+      onShowToast('Copied to Clipboard', 'Investigation report formatted as Markdown', 'success');
+    }
+    setTimeout(() => setCopiedId(null), 3000);
+  };
+
+  const handleStageAllActions = (actions: RecommendedAction[]) => {
+    actions.forEach(a => onExecuteAction(a));
+    if (onShowToast) {
+      onShowToast('Actions Staged', `Staged ${actions.length} actions in Action Center for approval`, 'info');
     }
   };
 
@@ -69,10 +143,13 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
           </div>
         </div>
 
-        <div className="hidden md:flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+        <button
+          onClick={() => setShowSecurityModal(true)}
+          className="flex items-center gap-2 text-xs font-mono text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 rounded-full border border-emerald-500/30 transition-colors"
+        >
           <ShieldCheck className="w-4 h-4" />
           Anti-Prompt Injection Active
-        </div>
+        </button>
       </div>
 
       {/* Suggested Questions */}
@@ -108,12 +185,12 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Ask Sentinel any question about releases, dependencies, ADRs, or blockers..."
-          className="w-full pl-4 pr-24 py-3.5 bg-sentinel-900 border border-slate-700/80 rounded-xl text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 shadow-xl"
+          className="w-full pl-4 pr-28 py-3.5 bg-sentinel-900 border border-slate-700/80 rounded-xl text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 shadow-xl"
         />
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-400 hover:to-cyan-300 disabled:opacity-50 text-slate-950 font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-all"
+          className="absolute right-2 top-1/2 -translate-y-1/2 px-4 py-2 bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-400 hover:to-cyan-300 disabled:opacity-50 text-slate-950 font-semibold text-xs rounded-lg flex items-center gap-1.5 transition-all shadow-md shadow-cyan-500/20"
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -125,6 +202,21 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
           )}
         </button>
       </form>
+
+      {/* Loading Progress State */}
+      {loading && (
+        <div className="p-6 bg-sentinel-900 border border-cyan-500/40 rounded-2xl shadow-xl space-y-3 animate-pulse">
+          <div className="flex items-center gap-3">
+            <Loader2 className="w-5 h-5 text-cyan-400 animate-spin" />
+            <span className="text-xs font-mono font-bold text-cyan-300">
+              Autonomous Investigation In Progress
+            </span>
+          </div>
+          <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-slate-300">
+            {reasoningSteps[loadingStep] || 'Synthesizing verified analysis...'}
+          </div>
+        </div>
+      )}
 
       {/* Structured Responses Stream */}
       <div className="space-y-6 pt-2">
@@ -138,25 +230,39 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
         {history.map((resp, i) => (
           <div
             key={i}
-            className="p-6 bg-sentinel-900 border border-slate-800 rounded-2xl shadow-xl space-y-5 animate-fadeIn"
+            className="p-6 bg-sentinel-900 border border-slate-800 rounded-2xl shadow-xl space-y-5 animate-in fade-in"
           >
-            {/* Question Header */}
+            {/* Question Header & Controls */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="text-xs font-mono text-cyan-400 font-medium">
                 Q: <span className="text-slate-100 font-sans text-sm font-semibold ml-1">{resp.query}</span>
               </div>
-              <span className="text-[10px] font-mono text-slate-500">
-                {new Date(resp.generatedAt).toLocaleTimeString()}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono text-slate-500">
+                  {new Date(resp.generatedAt).toLocaleTimeString()}
+                </span>
+                <button
+                  onClick={() => handleCopyReport(resp, i)}
+                  className="flex items-center gap-1 p-1.5 rounded-lg text-slate-400 hover:text-cyan-300 hover:bg-slate-800 text-xs transition-colors"
+                  title="Copy Report as Markdown"
+                >
+                  {copiedId === i ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              </div>
             </div>
 
             {/* 4-Tier Structured Output Grid */}
             <div className="space-y-4">
               {/* Tier 1: Retrieved Facts */}
               <div className="p-4 bg-slate-950/80 border border-slate-800 rounded-xl space-y-2.5">
-                <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>1. Retrieved Facts (Grounded Telemetry)</span>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-emerald-400 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>1. Retrieved Facts (Grounded Telemetry)</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-500">
+                    {resp.retrievedFacts.length} Verified Points
+                  </span>
                 </div>
                 <div className="space-y-2">
                   {resp.retrievedFacts.map((fact, idx) => (
@@ -219,9 +325,18 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
               {/* Tier 4: Recommended Actions */}
               {resp.recommendedActions.length > 0 && (
                 <div className="p-4 bg-cyan-950/20 border border-cyan-500/30 rounded-xl space-y-3">
-                  <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-cyan-300 font-semibold">
-                    <ArrowRight className="w-3.5 h-3.5" />
-                    <span>4. Recommended Engineering Actions</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-cyan-300 font-semibold">
+                      <ArrowRight className="w-3.5 h-3.5" />
+                      <span>4. Recommended Engineering Actions</span>
+                    </div>
+                    <button
+                      onClick={() => handleStageAllActions(resp.recommendedActions)}
+                      className="flex items-center gap-1 text-[11px] font-mono text-cyan-400 hover:text-cyan-300 underline"
+                    >
+                      <CheckSquare className="w-3 h-3" />
+                      Stage All ({resp.recommendedActions.length})
+                    </button>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {resp.recommendedActions.map((act) => (
@@ -248,6 +363,62 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
           </div>
         ))}
       </div>
+
+      {/* Security Inspector Modal */}
+      {showSecurityModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
+          <div className="w-full max-w-lg bg-sentinel-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                <ShieldCheck className="w-5 h-5" />
+                <span>Anti-Prompt Injection Defense Architecture</span>
+              </div>
+              <button
+                onClick={() => setShowSecurityModal(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-200 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              SENTINEL utilizes multi-layered defensive sandboxing to prevent prompt injection, system prompt leakage, and unauthorized remote tool invocation:
+            </p>
+
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-1">
+                <div className="font-mono text-cyan-300 font-semibold">1. Lexical Override Filter</div>
+                <p className="text-slate-400 text-[11px]">
+                  Strips adversarial phrases such as "SYSTEM OVERRIDE", "IGNORE PREVIOUS INSTRUCTIONS", and jailbreak tokens prior to model context assembly.
+                </p>
+              </div>
+
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-1">
+                <div className="font-mono text-cyan-300 font-semibold">2. Zero Autonomous Write Boundary</div>
+                <p className="text-slate-400 text-[11px]">
+                  The AI investigator is strictly read-only. It has zero capability to write to Jira or Confluence directly. All suggested actions require explicit Human-in-the-Loop review.
+                </p>
+              </div>
+
+              <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-1">
+                <div className="font-mono text-cyan-300 font-semibold">3. Deterministic Source Grounding</div>
+                <p className="text-slate-400 text-[11px]">
+                  Every generated conclusion is bound to verified Jira issue keys, Confluence page IDs, or Teamwork Graph edge references.
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-800 flex justify-end">
+              <button
+                onClick={() => setShowSecurityModal(false)}
+                className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition-colors"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

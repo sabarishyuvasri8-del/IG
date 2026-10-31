@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { Sidebar, ScreenId } from './components/Sidebar';
 import { ActionApprovalModal } from './components/ActionApprovalModal';
+import { ToastContainer } from './components/ToastContainer';
+import { DemoTour } from './components/DemoTour';
+import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { CommandCenter } from './screens/CommandCenter';
 import { RiskExplorer } from './screens/RiskExplorer';
 import { DependencyMap } from './screens/DependencyMap';
@@ -17,7 +20,8 @@ import {
   ReleaseReport,
   ArchitectureDecision,
   RecommendedAction,
-  IntegrationHealth
+  IntegrationHealth,
+  ToastNotification
 } from './types';
 
 export const App: React.FC = () => {
@@ -36,9 +40,34 @@ export const App: React.FC = () => {
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [health, setHealth] = useState<IntegrationHealth | null>(null);
 
-  // Approval Modal State
+  // Approval Modal & Simulation States
   const [pendingApprovalAction, setPendingApprovalAction] = useState<RecommendedAction | null>(null);
   const [isSimulating, setIsSimulating] = useState(false);
+
+  // Toast Notification System
+  const [toasts, setToasts] = useState<ToastNotification[]>([]);
+
+  // Demo Tour & Shortcuts Modal State
+  const [isDemoTourActive, setIsDemoTourActive] = useState(false);
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+
+  const showToast = (
+    title: string,
+    message?: string,
+    type: 'success' | 'info' | 'warn' | 'error' = 'info'
+  ) => {
+    const id = `toast-${Date.now()}-${Math.random()}`;
+    const newToast: ToastNotification = { id, title, message, type, timestamp: Date.now() };
+    setToasts(prev => [newToast, ...prev].slice(0, 5));
+
+    setTimeout(() => {
+      setToasts(prev => prev.filter(t => t.id !== id));
+    }, 4500);
+  };
+
+  const dismissToast = (id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  };
 
   const loadAllData = async () => {
     try {
@@ -83,6 +112,7 @@ export const App: React.FC = () => {
     } catch (err) {
       console.error('Error loading Sentinel data:', err);
       setIsLoading(false);
+      showToast('Connection Error', 'Failed to synchronize with backend', 'error');
     }
   };
 
@@ -90,9 +120,74 @@ export const App: React.FC = () => {
     loadAllData();
   }, [isSandboxMode]);
 
+  // Global Keyboard Shortcuts Listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if user is typing in an input or textarea
+      if (
+        document.activeElement?.tagName === 'INPUT' ||
+        document.activeElement?.tagName === 'TEXTAREA' ||
+        document.activeElement?.tagName === 'SELECT'
+      ) {
+        if (e.key === 'Escape') {
+          (document.activeElement as HTMLElement).blur();
+        }
+        return;
+      }
+
+      switch (e.key) {
+        case '1':
+          setCurrentScreen('command-center');
+          break;
+        case '2':
+          setCurrentScreen('risk-explorer');
+          break;
+        case '3':
+          setCurrentScreen('dependency-map');
+          break;
+        case '4':
+          setCurrentScreen('ai-investigator');
+          break;
+        case '5':
+          setCurrentScreen('release-guardian');
+          break;
+        case '6':
+          setCurrentScreen('decision-intel');
+          break;
+        case '7':
+          setCurrentScreen('action-center');
+          break;
+        case '8':
+          setCurrentScreen('settings');
+          break;
+        case 't':
+        case 'T':
+          setIsDemoTourActive(prev => !prev);
+          break;
+        case '?':
+          setShowShortcutsModal(prev => !prev);
+          break;
+        case 'Escape':
+          setPendingApprovalAction(null);
+          setShowShortcutsModal(false);
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   const handleToggleSandbox = (enabled: boolean) => {
     bridge.setLocalMode(enabled);
     setIsSandboxMode(enabled);
+    showToast(
+      enabled ? 'Sandbox Mode Enabled' : 'Live Forge Tenant Enabled',
+      enabled ? 'Running simulated benchmark tenant' : 'Connected to real Jira/Confluence tenant',
+      'info'
+    );
   };
 
   const handleSimulateDeployment = async (releaseName: string) => {
@@ -101,29 +196,47 @@ export const App: React.FC = () => {
       const res = await bridge.callBackend<any>('getReleaseReadiness', { releaseName });
       if (res?.success) {
         setReleaseReport(res.data);
+        showToast(
+          'Gate Evaluated',
+          `Release ${releaseName} simulated: Score ${res.data.readinessScore}/100`,
+          res.data.readinessScore >= 65 ? 'success' : 'warn'
+        );
       }
       setIsSimulating(false);
     } catch (err) {
       setIsSimulating(false);
+      showToast('Simulation Failed', 'Could not evaluate release gate', 'error');
     }
   };
 
   const handleExecuteAction = async (action: RecommendedAction) => {
-    const res = await bridge.callBackend<any>('executeAction', {
-      action,
-      executedBy: 'Elena Rostova (Lead)'
-    });
+    try {
+      const res = await bridge.callBackend<any>('executeAction', {
+        action,
+        executedBy: 'Elena Rostova (Lead)'
+      });
 
-    if (res?.success) {
-      // Mark action as EXECUTED in staged list
-      setStagedActions(prev =>
-        prev.map(a => (a.id === action.id ? { ...a, status: 'EXECUTED', resultRef: res.issueKey } : a))
-      );
-      // Refresh audit logs
-      const auditRes = await bridge.callBackend<any>('getAuditLogs');
-      if (auditRes?.success) setAuditLogs(auditRes.data);
-    } else {
-      throw new Error(res?.error || 'Action execution failed');
+      if (res?.success) {
+        // Mark action as EXECUTED in staged list
+        setStagedActions(prev =>
+          prev.map(a => (a.id === action.id ? { ...a, status: 'EXECUTED', resultRef: res.issueKey } : a))
+        );
+
+        // Refresh audit logs
+        const auditRes = await bridge.callBackend<any>('getAuditLogs');
+        if (auditRes?.success) setAuditLogs(auditRes.data);
+
+        showToast(
+          'Action Authorized & Dispatched',
+          `Created Jira mitigation ticket ${res.issueKey || 'ATLAS-3021'}`,
+          'success'
+        );
+      } else {
+        throw new Error(res?.error || 'Action execution failed');
+      }
+    } catch (err: any) {
+      showToast('Execution Error', err.message || 'Failed to dispatch workflow', 'error');
+      throw err;
     }
   };
 
@@ -151,6 +264,15 @@ export const App: React.FC = () => {
 
   return (
     <div className="flex h-screen bg-sentinel-950 text-slate-100 overflow-hidden font-sans">
+      {/* Toast Notification Container */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
+      {/* Keyboard Shortcuts Modal */}
+      <KeyboardShortcutsModal
+        isOpen={showShortcutsModal}
+        onClose={() => setShowShortcutsModal(false)}
+      />
+
       {/* Sidebar */}
       <Sidebar
         activeScreen={currentScreen}
@@ -167,7 +289,19 @@ export const App: React.FC = () => {
           onRefresh={loadAllData}
           isLoading={isLoading}
           onQuickSimulate={() => setCurrentScreen('release-guardian')}
+          onToggleDemoTour={() => setIsDemoTourActive(prev => !prev)}
+          isDemoTourActive={isDemoTourActive}
+          onOpenShortcuts={() => setShowShortcutsModal(true)}
         />
+
+        {/* Guided Demo Walkthrough Bar */}
+        {isDemoTourActive && (
+          <DemoTour
+            currentScreen={currentScreen}
+            onNavigate={setCurrentScreen}
+            onClose={() => setIsDemoTourActive(false)}
+          />
+        )}
 
         <main className="flex-1 overflow-y-auto p-6">
           {currentScreen === 'command-center' && (
@@ -175,6 +309,7 @@ export const App: React.FC = () => {
               data={commandData}
               onNavigate={setCurrentScreen}
               onSelectRisk={risk => setSelectedRisk(risk)}
+              onShowToast={showToast}
             />
           )}
 
@@ -183,6 +318,7 @@ export const App: React.FC = () => {
               risks={risks}
               selectedRisk={selectedRisk}
               onSelectRisk={setSelectedRisk}
+              onShowToast={showToast}
               onMitigate={risk => {
                 const newAction: RecommendedAction = {
                   id: `act-${Date.now()}`,
@@ -202,13 +338,17 @@ export const App: React.FC = () => {
                   status: 'PROPOSED'
                 };
                 setStagedActions(prev => [newAction, ...prev]);
+                showToast('Action Staged', `Staged mitigation for ${risk.title} in Action Center`, 'info');
                 setCurrentScreen('action-center');
               }}
             />
           )}
 
           {currentScreen === 'dependency-map' && (
-            <DependencyMap graphData={graphData} />
+            <DependencyMap
+              graphData={graphData}
+              onShowToast={showToast}
+            />
           )}
 
           {currentScreen === 'ai-investigator' && (
@@ -218,6 +358,7 @@ export const App: React.FC = () => {
                 setStagedActions(prev => [act, ...prev]);
                 setPendingApprovalAction(act);
               }}
+              onShowToast={showToast}
             />
           )}
 
@@ -227,9 +368,11 @@ export const App: React.FC = () => {
               onSimulateDeployment={handleSimulateDeployment}
               onStageAction={act => {
                 setStagedActions(prev => [act, ...prev]);
+                showToast('Mitigation Staged', `Staged: ${act.title}`, 'info');
                 setCurrentScreen('action-center');
               }}
               isSimulating={isSimulating}
+              onShowToast={showToast}
             />
           )}
 
@@ -242,6 +385,7 @@ export const App: React.FC = () => {
               actions={stagedActions}
               auditLogs={auditLogs}
               onOpenApproval={action => setPendingApprovalAction(action)}
+              onShowToast={showToast}
             />
           )}
 
@@ -250,6 +394,7 @@ export const App: React.FC = () => {
               health={health}
               isSandboxMode={isSandboxMode}
               onToggleSandbox={handleToggleSandbox}
+              onShowToast={showToast}
             />
           )}
         </main>

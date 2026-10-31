@@ -159,3 +159,4 @@ Because the Teamwork Graph API is currently in selective preview / EAP:
 Where authorized, Bitbucket repositories and open pull requests are queried via:
 - `GET /2.0/repositories/{workspace}/{repo_slug}/pullrequests`: Ingests open PRs targeting release branches, unreviewed PR counts, and build statuses.
 - Fallback: When Bitbucket is unconfigured, Jira Development Information (`/rest/api/3/issue/{key}?expand=names,renderedFields`) is inspected for associated commits and branches.
+

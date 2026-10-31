@@ -229,3 +229,41 @@ export interface IntegrationHealth {
   };
   environment: 'LIVE_ATLASSIAN_FORGE' | 'LOCAL_SANDBOX';
 }
+
+export interface ToastNotification {
+  id: string;
+  type: 'success' | 'info' | 'warn' | 'error';
+  title: string;
+  message?: string;
+  timestamp: number;
+}
+
+export interface DemoStep {
+  id: number;
+  title: string;
+  screen: 'command-center' | 'risk-explorer' | 'dependency-map' | 'ai-investigator' | 'release-guardian' | 'decision-intel' | 'action-center' | 'settings';
+  subtitle: string;
+  narrative: string;
+  actionHint?: string;
+}
+
+export interface WhatIfScenarioOption {
+  id: string;
+  label: string;
+  category: string;
+  pointsReturned: number;
+  impactDescription: string;
+  resolvedIssueKey?: string;
+  isActive: boolean;
+}
+
+export interface DiagnosticCheckItem {
+  id: string;
+  service: string;
+  endpoint: string;
+  latencyMs: number;
+  status: 'HEALTHY' | 'DEGRADED' | 'OPERATIONAL_SYNTHESIZED';
+  details: string;
+  lastChecked: string;
+}
+

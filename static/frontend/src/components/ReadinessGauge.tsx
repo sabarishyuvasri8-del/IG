@@ -94,3 +94,4 @@ export const ReadinessGauge: React.FC<ReadinessGaugeProps> = ({ score, verdict, 
     </div>
   );
 };
+

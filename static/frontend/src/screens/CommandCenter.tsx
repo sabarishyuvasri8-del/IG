@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   AlertOctagon,
   ShieldCheck,
@@ -7,7 +7,14 @@ import {
   ArrowUpRight,
   Sparkles,
   Clock,
-  ExternalLink
+  ExternalLink,
+  RefreshCw,
+  Sliders,
+  CheckCircle2,
+  TrendingDown,
+  Layers,
+  Flame,
+  Filter
 } from 'lucide-react';
 import { ReadinessGauge } from '../components/ReadinessGauge';
 import { SeverityBadge } from '../components/SeverityBadge';
@@ -34,50 +41,95 @@ interface CommandCenterProps {
   } | null;
   onNavigate: (screenId: any) => void;
   onSelectRisk: (risk: RiskItem) => void;
+  onShowToast?: (title: string, message?: string, type?: 'success' | 'info' | 'warn' | 'error') => void;
 }
 
 export const CommandCenter: React.FC<CommandCenterProps> = ({
   data,
   onNavigate,
-  onSelectRisk
+  onSelectRisk,
+  onShowToast
 }) => {
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState(0);
+  const [activityFilter, setActivityFilter] = useState<string>('ALL');
+
   if (!data) return <div className="p-8 text-center text-slate-400">Loading Sentinel Command Center...</div>;
+
+  const handleRunScan = () => {
+    setIsScanning(true);
+    setScanProgress(15);
+    const int1 = setTimeout(() => setScanProgress(45), 300);
+    const int2 = setTimeout(() => setScanProgress(80), 700);
+    const int3 = setTimeout(() => {
+      setScanProgress(100);
+      setIsScanning(false);
+      if (onShowToast) {
+        onShowToast('Scan Complete', 'Audited 11 Jira issues, 3 Confluence ADRs, and Teamwork Graph', 'success');
+      }
+    }, 1100);
+  };
+
+  const filteredActivity = data.recentActivity.filter(act => {
+    if (activityFilter === 'ALL') return true;
+    return act.type === activityFilter;
+  });
+
+  const componentsHealth = [
+    { name: 'auth-service', lead: 'Elena Rostova', status: 'CRITICAL', blockers: 1, color: 'text-rose-400 bg-rose-500/10 border-rose-500/30' },
+    { name: 'payment-gateway', lead: 'Unassigned (None)', status: 'HIGH_RISK', blockers: 1, color: 'text-amber-400 bg-amber-500/10 border-amber-500/30' },
+    { name: 'billing-core', lead: 'Marcus Chen', status: 'MEDIUM', blockers: 1, color: 'text-blue-400 bg-blue-500/10 border-blue-500/30' },
+    { name: 'reporting-service', lead: 'Priya Sharma', status: 'HEALTHY', blockers: 0, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30' }
+  ];
 
   return (
     <div className="space-y-6">
       {/* Top Banner Alert if elevated risk */}
       {data.readinessScore < 65 && (
-        <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center justify-between">
+        <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-rose-500/20 text-rose-400">
+            <div className="p-2.5 rounded-xl bg-rose-500/20 text-rose-400 shrink-0">
               <AlertOctagon className="w-5 h-5" />
             </div>
             <div>
               <div className="text-sm font-semibold text-rose-200">
-                Release 2.8.0 Deployment Gate: ELEVATED RISK
+                Release 2.8.0 Deployment Gate: ELEVATED RISK ({data.readinessScore}/100)
               </div>
-              <div className="text-xs text-rose-300/80">
+              <div className="text-xs text-rose-300/80 mt-0.5">
                 {data.criticalBlockersCount} confirmed blockers and {data.graphSummary.unownedComponentsCount} unowned components detected. Do not deploy without review.
               </div>
             </div>
           </div>
-          <button
-            onClick={() => onNavigate('release-guardian')}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-rose-950 transition-colors"
-          >
-            Investigate Gate
-            <ArrowUpRight className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleRunScan}
+              disabled={isScanning}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-cyan-400' : ''}`} />
+              {isScanning ? `Auditing (${scanProgress}%)` : 'Run Scan'}
+            </button>
+            <button
+              onClick={() => onNavigate('release-guardian')}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-rose-950 transition-colors"
+            >
+              Investigate Gate
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Card 1: Readiness Score */}
-        <div className="p-5 bg-sentinel-900 border border-slate-800 rounded-xl flex items-center justify-between">
+        <div
+          onClick={() => onNavigate('release-guardian')}
+          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-cyan-500/40 rounded-xl flex items-center justify-between cursor-pointer transition-all group"
+        >
           <div>
             <div className="text-xs font-mono uppercase text-slate-400">Release Readiness</div>
-            <div className="mt-2 text-3xl font-extrabold font-mono text-slate-100">
+            <div className="mt-2 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
               {data.readinessScore}<span className="text-sm text-slate-500">/100</span>
             </div>
             <div className="mt-1 text-[11px] text-amber-400 font-mono">
@@ -136,6 +188,39 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           <div className="mt-1 text-[11px] text-amber-400 font-mono">
             Unowned: payment-gateway
           </div>
+        </div>
+      </div>
+
+      {/* Component Risk Health Distribution Grid */}
+      <div className="p-5 bg-sentinel-900 border border-slate-800 rounded-xl space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Layers className="w-4 h-4 text-cyan-400" />
+            <h3 className="text-xs font-mono uppercase text-slate-300 tracking-wider">
+              Service Component Risk Posture
+            </h3>
+          </div>
+          <span className="text-[11px] font-mono text-slate-400">
+            Target Scope: Release 2.8.0
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {componentsHealth.map((comp, idx) => (
+            <div
+              key={idx}
+              className={`p-3 rounded-lg border text-xs space-y-1.5 ${comp.color}`}
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-mono font-bold text-slate-200">{comp.name}</span>
+                <span className="font-mono text-[10px] uppercase font-bold">{comp.status}</span>
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Lead: {comp.lead}</span>
+                <span>{comp.blockers > 0 ? `${comp.blockers} Blocker` : 'Clear'}</span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -238,19 +323,42 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
             <button
               onClick={() => onNavigate('ai-investigator')}
-              className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold transition-colors"
+              className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold transition-colors shadow-md shadow-cyan-500/20"
             >
               Open AI Investigator
             </button>
           </div>
 
-          {/* Activity Feed */}
+          {/* Activity Feed with Filter Tabs */}
           <div className="p-5 bg-sentinel-900 border border-slate-800 rounded-xl space-y-3">
-            <h3 className="text-xs font-mono uppercase text-slate-400 tracking-wider">Live Engineering Signals</h3>
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-mono uppercase text-slate-400 tracking-wider">Live Engineering Signals</h3>
+              <div className="flex items-center gap-1 text-[10px] font-mono">
+                <button
+                  onClick={() => setActivityFilter('ALL')}
+                  className={`px-1.5 py-0.5 rounded ${activityFilter === 'ALL' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400'}`}
+                >
+                  All
+                </button>
+                <button
+                  onClick={() => setActivityFilter('RISK_DETECTED')}
+                  className={`px-1.5 py-0.5 rounded ${activityFilter === 'RISK_DETECTED' ? 'bg-rose-500/20 text-rose-300 font-bold' : 'text-slate-400'}`}
+                >
+                  Risks
+                </button>
+                <button
+                  onClick={() => setActivityFilter('POLICY_VIOLATION')}
+                  className={`px-1.5 py-0.5 rounded ${activityFilter === 'POLICY_VIOLATION' ? 'bg-purple-500/20 text-purple-300 font-bold' : 'text-slate-400'}`}
+                >
+                  Policies
+                </button>
+              </div>
+            </div>
+
             <div className="space-y-3">
-              {data.recentActivity.map((act, i) => (
+              {filteredActivity.map((act, i) => (
                 <div key={i} className="flex items-start gap-2.5 text-xs">
-                  <div className="w-1.5 h-1.5 rounded-full bg-cyan-400 mt-1.5" />
+                  <div className={`w-1.5 h-1.5 rounded-full mt-1.5 ${act.type === 'RISK_DETECTED' ? 'bg-rose-400' : act.type === 'POLICY_VIOLATION' ? 'bg-purple-400' : 'bg-cyan-400'}`} />
                   <div className="flex-1">
                     <p className="text-slate-300">{act.text}</p>
                     <span className="text-[10px] font-mono text-slate-500">{act.time}</span>

@@ -54,3 +54,4 @@ cd static/frontend && npm run test
 # Run test coverage audit
 npm run test:coverage
 ```
+

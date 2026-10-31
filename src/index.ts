@@ -228,3 +228,4 @@ resolver.define('recommend-mitigations-action', async () => {
 });
 
 export const handler = resolver.getDefinitions();
+

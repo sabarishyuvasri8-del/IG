@@ -65,3 +65,4 @@ SENTINEL strictly enforces read/write bifurcation:
 2. **Safe Logging**:
    - Console logs never print raw authentication tokens, authorization headers, or personally identifiable information (PII).
    - Error messages presented to the user describe the failure cleanly without dumping backend stack traces.
+

@@ -4,3 +4,4 @@ static/frontend/node_modules
 static/frontend/dist
 .DS_Store
 *.log
+

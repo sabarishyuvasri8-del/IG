@@ -232,3 +232,4 @@ export interface IntegrationHealth {
   };
   environment: 'LIVE_ATLASSIAN_FORGE' | 'LOCAL_SANDBOX';
 }
+

@@ -87,3 +87,4 @@ npm install
 npm run dev
 ```
 Open `http://localhost:5173` to test the full enterprise UI, interactive dependency graph, risk calculation engine, and simulated Atlassian data bridge.
+

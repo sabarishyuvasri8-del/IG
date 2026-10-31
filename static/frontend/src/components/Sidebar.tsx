@@ -39,12 +39,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'command-center' as ScreenId,
       label: 'Command Center',
       icon: LayoutDashboard,
+      hotkey: '1',
       badge: null
     },
     {
       id: 'risk-explorer' as ScreenId,
       label: 'Risk Explorer',
       icon: AlertOctagon,
+      hotkey: '2',
       badge: activeRiskCount > 0 ? activeRiskCount : null,
       badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/40'
     },
@@ -52,18 +54,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'dependency-map' as ScreenId,
       label: 'Dependency Map',
       icon: Network,
+      hotkey: '3',
       badge: null
     },
     {
       id: 'ai-investigator' as ScreenId,
       label: 'AI Investigator',
       icon: Bot,
+      hotkey: '4',
       badge: 'Rovo'
     },
     {
       id: 'release-guardian' as ScreenId,
       label: 'Release Guardian',
       icon: ShieldAlert,
+      hotkey: '5',
       badge: blockerCount > 0 ? `${blockerCount} Blockers` : null,
       badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40'
     },
@@ -71,18 +76,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'decision-intel' as ScreenId,
       label: 'Decision Intel (ADR)',
       icon: BookOpen,
+      hotkey: '6',
       badge: null
     },
     {
       id: 'action-center' as ScreenId,
       label: 'Action Center',
       icon: CheckSquare,
+      hotkey: '7',
       badge: null
     },
     {
       id: 'settings' as ScreenId,
       label: 'Integration Settings',
       icon: Settings,
+      hotkey: '8',
       badge: null
     }
   ];
@@ -117,15 +125,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span>{item.label}</span>
               </div>
 
-              {item.badge && (
-                <span
-                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded border font-semibold ${
-                    item.badgeColor || 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
-                  }`}
-                >
-                  {item.badge}
-                </span>
-              )}
+              <div className="flex items-center gap-1.5">
+                {item.badge && (
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded border font-semibold ${
+                      item.badgeColor || 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+                <kbd className="hidden lg:inline-block px-1 rounded bg-slate-950/80 border border-slate-800 text-[10px] font-mono text-slate-500">
+                  {item.hotkey}
+                </kbd>
+              </div>
             </button>
           );
         })}
