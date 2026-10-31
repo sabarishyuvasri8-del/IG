@@ -1,0 +1,23 @@
+{
+  "name": "sentinel-forge-app",
+  "version": "1.0.0",
+  "description": "SENTINEL - Autonomous Engineering Risk Intelligence System for Atlassian Forge",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit",
+    "build:all": "npm run build && cd static/frontend && npm install && npm run build && cd ../.."
+  },
+  "dependencies": {
+    "@forge/api": "^5.1.0",
+    "@forge/resolver": "^1.6.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.12.7",
+    "typescript": "^5.4.5",
+    "vitest": "^1.6.0"
+  }
+}

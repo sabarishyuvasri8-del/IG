@@ -1,0 +1,73 @@
+modules:
+  jira:globalPage:
+    - key: sentinel-command-center
+      title: SENTINEL Risk Intelligence
+      resource: main-ui
+      resolver:
+        function: resolver-fn
+
+  jira:projectPage:
+    - key: sentinel-project-guardian
+      title: SENTINEL Guardian
+      resource: main-ui
+      resolver:
+        function: resolver-fn
+
+  function:
+    - key: resolver-fn
+      handler: index.handler
+
+  rovo:agent:
+    - key: sentinel-risk-agent
+      name: Sentinel Risk Guardian
+      description: Autonomous Engineering Risk Intelligence System that identifies release blockers, cross-team dependencies, and architecture conflicts.
+      prompt: >
+        You are Sentinel, an autonomous engineering risk intelligence assistant.
+        Your mission is to help software engineering teams identify release blockers,
+        unresolved cross-service dependencies, unreviewed architectural decisions, and ownership gaps
+        before changes reach production.
+        Always separate retrieved facts, reasoned conclusions, unverified assumptions, and recommended actions.
+        Grounded strictly in verified Atlassian data.
+      conversationStarters:
+        - "What happens if we deploy version 2.8.0 right now?"
+        - "Are there unresolved blockers or dependency risks in the current sprint?"
+        - "Show me architectural decisions conflicting with recent changes."
+        - "Which components in the upcoming release lack clear ownership?"
+      actions:
+        - investigate-release-risks-action
+        - inspect-dependency-chain-action
+        - recommend-mitigations-action
+
+  action:
+    - key: investigate-release-risks-action
+      name: Investigate Release Risks
+      function: resolver-fn
+      description: Queries connected Jira issues, versions, and blockers to calculate release readiness and risk factors.
+    - key: inspect-dependency-chain-action
+      name: Inspect Dependency Chain
+      function: resolver-fn
+      description: Traverses the engineering dependency graph for a specific issue or component to identify upstream blockers.
+    - key: recommend-mitigations-action
+      name: Recommend Mitigations
+      function: resolver-fn
+      description: Suggests corrective workflows such as creating follow-up tasks, requesting reviews, or assigning owners.
+
+resources:
+  - key: main-ui
+    path: static/frontend/dist
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - read:project:jira
+    - read:issue-details:jira
+    - write:jira-work
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - search:confluence
+    - storage:app
+
+app:
+  id: ari:cloud:atlassian::app/86f0c265-af42-4c03-90dc-9c29429cceb9
+  name: sentinel-risk-intelligence
