@@ -34,11 +34,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="font-extrabold tracking-wider text-base bg-gradient-to-r from-slate-100 via-cyan-200 to-cyan-400 bg-clip-text text-transparent">
                 SENTINEL
               </span>
-              <span className="text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/50">
+              <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/50">
                 v1.0
               </span>
             </div>
-            <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5">
+            <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5 mt-0.5">
               <span>PROJECT: ATLAS (Atlas Platform)</span>
               <span>•</span>
               <span className="text-cyan-400 font-medium">TARGET: v2.8.0</span>
@@ -57,7 +57,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Demo Tour Toggle Button */}
         <button
           onClick={onToggleDemoTour}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+          className={`h-9 flex items-center gap-1.5 px-3 rounded-lg text-xs font-semibold border transition-all ${
             isDemoTourActive
               ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-md shadow-cyan-500/20'
               : 'bg-slate-900 text-slate-300 border-slate-700/80 hover:text-cyan-300 hover:border-cyan-500/40'
@@ -69,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         {/* Environment Badge */}
-        <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono border bg-slate-900 border-slate-700/80">
+        <div className="hidden lg:flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-mono border bg-slate-900 border-slate-700/80">
           <span className={`w-2 h-2 rounded-full ${isSandboxMode ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
           <span className="text-slate-300">
             {isSandboxMode ? 'Sandbox Mode' : 'Live Tenant'}
@@ -79,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Deploy Now Shortcut */}
         <button
           onClick={onQuickSimulate}
-          className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white rounded-lg text-xs font-semibold shadow-lg shadow-rose-600/25 transition-all transform hover:scale-[1.02]"
+          className="h-9 flex items-center gap-2 px-3.5 bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white rounded-lg text-xs font-semibold shadow-lg shadow-rose-600/25 transition-all transform hover:scale-[1.02]"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">What Happens If We Deploy Now?</span>
@@ -89,7 +89,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         {/* Keyboard Shortcuts Button */}
         <button
           onClick={onOpenShortcuts}
-          className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition-colors border border-slate-800"
+          className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition-colors border border-slate-800"
           title="Keyboard Shortcuts (?)"
         >
           <Command className="w-4 h-4" />
@@ -99,7 +99,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <button
           onClick={onRefresh}
           disabled={isLoading}
-          className="p-2 text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition-colors border border-slate-800"
+          className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition-colors border border-slate-800"
           title="Refresh Connected Atlassian Data"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />

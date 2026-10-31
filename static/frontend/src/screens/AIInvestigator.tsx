@@ -123,7 +123,7 @@ ${resp.recommendedActions.map(act => `- [${act.actionType}] ${act.title}: ${act.
   ];
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="w-full space-y-6">
       {/* Top Rovo Agent Header Card */}
       <div className="p-6 bg-gradient-to-r from-slate-900 via-sentinel-900 to-cyan-950/40 border border-cyan-500/30 rounded-2xl flex items-center justify-between">
         <div className="flex items-center gap-4">

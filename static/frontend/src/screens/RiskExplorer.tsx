@@ -85,9 +85,9 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       {/* Search and Filters Bar */}
-      <div className="p-4 bg-sentinel-900 border border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="p-4 bg-sentinel-900 border border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 flex-1 min-w-[280px]">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -96,17 +96,17 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search by risk title, Jira issue key (e.g. AUTH-104), or component..."
-              className="w-full pl-9 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+              className="w-full h-9 pl-9 pr-4 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
             />
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           {/* View Mode Toggle */}
-          <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-xs font-mono">
+          <div className="h-9 flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1 text-xs font-mono">
             <button
               onClick={() => setViewMode('LIST')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded transition-colors ${
+              className={`h-7 flex items-center gap-1 px-2.5 rounded transition-colors ${
                 viewMode === 'LIST'
                   ? 'bg-cyan-500/20 text-cyan-300 font-bold'
                   : 'text-slate-400 hover:text-slate-200'
@@ -117,7 +117,7 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
             </button>
             <button
               onClick={() => setViewMode('MATRIX')}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded transition-colors ${
+              className={`h-7 flex items-center gap-1 px-2.5 rounded transition-colors ${
                 viewMode === 'MATRIX'
                   ? 'bg-cyan-500/20 text-cyan-300 font-bold'
                   : 'text-slate-400 hover:text-slate-200'
@@ -129,12 +129,12 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
           </div>
 
           {/* Severity Filter */}
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="h-9 flex items-center gap-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg px-2.5">
             <span className="text-slate-400 font-mono text-[11px]">Severity:</span>
             <select
               value={severityFilter}
               onChange={e => setSeverityFilter(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500"
+              className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
             >
               <option value="ALL">All Severities</option>
               <option value="CRITICAL">Critical Only</option>
@@ -145,12 +145,12 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
           </div>
 
           {/* Category Filter */}
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="h-9 flex items-center gap-1.5 text-xs bg-slate-950 border border-slate-800 rounded-lg px-2.5">
             <span className="text-slate-400 font-mono text-[11px]">Category:</span>
             <select
               value={categoryFilter}
               onChange={e => setCategoryFilter(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-cyan-500"
+              className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
             >
               <option value="ALL">All Categories</option>
               <option value="RELEASE">Release Risk</option>
@@ -165,7 +165,7 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
           {/* Export JSON Button */}
           <button
             onClick={handleExportJson}
-            className="flex items-center gap-1 px-3 py-1.5 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-semibold transition-colors"
+            className="h-9 flex items-center gap-1 px-3 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-semibold transition-colors"
             title="Download JSON Risk Register"
           >
             <Download className="w-3.5 h-3.5" />
@@ -396,7 +396,7 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                 <div className="pt-4 border-t border-slate-800 flex items-center justify-end">
                   <button
                     onClick={() => onMitigate(activeRisk)}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-400 hover:to-cyan-300 text-slate-950 rounded-lg text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all"
+                    className="h-9 flex items-center gap-2 px-4 bg-gradient-to-r from-cyan-500 to-cyan-400 hover:from-cyan-400 hover:to-cyan-300 text-slate-950 rounded-lg text-xs font-bold shadow-lg shadow-cyan-500/20 transition-all transform hover:scale-[1.01]"
                   >
                     Stage Action in Action Center
                     <ArrowRight className="w-3.5 h-3.5" />

@@ -211,9 +211,9 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="w-full space-y-4">
       {/* Top Controller Bar */}
-      <div className="p-4 bg-sentinel-900 border border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-4">
+      <div className="p-4 bg-sentinel-900 border border-slate-800 rounded-xl flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <Network className="w-5 h-5 text-cyan-400" />
@@ -238,16 +238,16 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
               value={searchNodeQuery}
               onChange={e => setSearchNodeQuery(e.target.value)}
               placeholder="Quick find node..."
-              className="pl-8 pr-3 py-1 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 w-36 focus:w-48 transition-all"
+              className="h-9 pl-8 pr-3 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 w-36 focus:w-48 transition-all"
             />
           </div>
 
           {/* Type Filter */}
-          <div className="flex items-center gap-1.5 text-xs">
+          <div className="h-9 flex items-center bg-slate-950 border border-slate-800 rounded-lg px-2">
             <select
               value={filterType}
               onChange={e => setFilterType(e.target.value)}
-              className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-lg px-2.5 py-1 focus:outline-none focus:border-cyan-500"
+              className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
             >
               <option value="ALL">All Nodes ({graphData.nodes.length})</option>
               <option value="ISSUE">Jira Issues Only</option>
@@ -258,17 +258,17 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
           </div>
 
           {/* Layout Mode Switcher */}
-          <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-xs font-mono">
+          <div className="h-9 flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1 text-xs font-mono">
             <button
               onClick={() => setLayoutMode('TIERED')}
-              className={`px-2 py-0.5 rounded ${layoutMode === 'TIERED' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`h-7 px-2.5 rounded transition-colors ${layoutMode === 'TIERED' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
               title="Architectural Tier Layout"
             >
               Tiered
             </button>
             <button
               onClick={() => setLayoutMode('RADIAL')}
-              className={`px-2 py-0.5 rounded ${layoutMode === 'RADIAL' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`h-7 px-2.5 rounded transition-colors ${layoutMode === 'RADIAL' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
               title="Concentric Radial Layout"
             >
               Radial
@@ -278,43 +278,43 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
           {/* Feature Highlights */}
           <button
             onClick={() => setHighlightBlockers(!highlightBlockers)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors ${
+            className={`h-9 flex items-center gap-1.5 px-3 rounded-lg text-xs font-semibold border transition-colors ${
               highlightBlockers
                 ? 'bg-rose-500/20 border-rose-500/40 text-rose-300'
                 : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
             }`}
             title="Highlight Blocker Chain"
           >
-            <Flame className="w-3.5 h-3.5" />
+            <Flame className="w-3.5 h-3.5 text-rose-400" />
             Blocker Chain
           </button>
 
           {/* Zoom Controls */}
-          <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-0.5">
+          <div className="h-9 flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-lg p-1">
             <button
               onClick={() => setZoom(z => Math.min(2.2, z + 0.15))}
-              className="p-1 text-slate-400 hover:text-cyan-400 rounded transition-colors"
+              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-cyan-400 rounded transition-colors"
               title="Zoom In"
             >
               <ZoomIn className="w-4 h-4" />
             </button>
             <button
               onClick={() => setZoom(z => Math.max(0.4, z - 0.15))}
-              className="p-1 text-slate-400 hover:text-cyan-400 rounded transition-colors"
+              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-cyan-400 rounded transition-colors"
               title="Zoom Out"
             >
               <ZoomOut className="w-4 h-4" />
             </button>
             <button
               onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}
-              className="p-1 text-slate-400 hover:text-cyan-400 rounded transition-colors"
+              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-cyan-400 rounded transition-colors"
               title="Reset View"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={handleExportSvg}
-              className="p-1 text-slate-400 hover:text-cyan-400 rounded transition-colors"
+              className="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-cyan-400 rounded transition-colors"
               title="Export SVG"
             >
               <Download className="w-3.5 h-3.5" />

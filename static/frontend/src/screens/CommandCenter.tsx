@@ -83,16 +83,16 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6">
       {/* Top Banner Alert if elevated risk */}
       {data.readinessScore < 65 && (
         <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="p-2.5 rounded-xl bg-rose-500/20 text-rose-400 shrink-0">
               <AlertOctagon className="w-5 h-5" />
             </div>
-            <div>
-              <div className="text-sm font-semibold text-rose-200">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-rose-200 truncate">
                 Release 2.8.0 Deployment Gate: ELEVATED RISK ({data.readinessScore}/100)
               </div>
               <div className="text-xs text-rose-300/80 mt-0.5">
@@ -100,18 +100,18 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               onClick={handleRunScan}
               disabled={isScanning}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition-colors"
+              className="h-9 flex items-center gap-1.5 px-3 bg-slate-900 hover:bg-slate-800 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin text-cyan-400' : ''}`} />
               {isScanning ? `Auditing (${scanProgress}%)` : 'Run Scan'}
             </button>
             <button
               onClick={() => onNavigate('release-guardian')}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-rose-950 transition-colors"
+              className="h-9 flex items-center gap-1.5 px-3.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold shadow-md shadow-rose-950 transition-colors"
             >
               Investigate Gate
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -121,37 +121,39 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       )}
 
       {/* Metric Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Readiness Score */}
         <div
           onClick={() => onNavigate('release-guardian')}
-          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-cyan-500/40 rounded-xl flex items-center justify-between cursor-pointer transition-all group"
+          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-cyan-500/40 rounded-xl flex items-center justify-between min-h-[140px] cursor-pointer transition-all group shadow-sm"
         >
-          <div>
+          <div className="flex flex-col justify-between h-full">
             <div className="text-xs font-mono uppercase text-slate-400">Release Readiness</div>
-            <div className="mt-2 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
+            <div className="my-1 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
               {data.readinessScore}<span className="text-sm text-slate-500">/100</span>
             </div>
-            <div className="mt-1 text-[11px] text-amber-400 font-mono">
+            <div className="text-[11px] text-amber-400 font-mono">
               Status: {data.verdict.replace(/_/g, ' ')}
             </div>
           </div>
-          <ReadinessGauge score={data.readinessScore} verdict={data.verdict} size={76} />
+          <div className="shrink-0 pl-2">
+            <ReadinessGauge score={data.readinessScore} verdict={data.verdict} size={76} />
+          </div>
         </div>
 
         {/* Card 2: Active Risks */}
         <div
           onClick={() => onNavigate('risk-explorer')}
-          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-slate-700 rounded-xl cursor-pointer transition-all group"
+          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-slate-700 rounded-xl flex flex-col justify-between min-h-[140px] cursor-pointer transition-all group shadow-sm"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono uppercase text-slate-400">Active Risks</span>
             <AlertOctagon className="w-4 h-4 text-rose-400" />
           </div>
-          <div className="mt-2 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
+          <div className="my-1 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
             {data.activeRisksCount}
           </div>
-          <div className="mt-1 text-[11px] text-rose-400 font-mono flex items-center gap-1">
+          <div className="text-[11px] text-rose-400 font-mono flex items-center gap-1">
             <span>{data.criticalBlockersCount} Confirmed Blockers</span>
           </div>
         </div>
@@ -159,16 +161,16 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         {/* Card 3: Unresolved Dependencies */}
         <div
           onClick={() => onNavigate('dependency-map')}
-          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-slate-700 rounded-xl cursor-pointer transition-all group"
+          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-slate-700 rounded-xl flex flex-col justify-between min-h-[140px] cursor-pointer transition-all group shadow-sm"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono uppercase text-slate-400">Dependencies</span>
             <Network className="w-4 h-4 text-cyan-400" />
           </div>
-          <div className="mt-2 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
+          <div className="my-1 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
             {data.graphSummary.blockersCount}
           </div>
-          <div className="mt-1 text-[11px] text-cyan-400 font-mono">
+          <div className="text-[11px] text-cyan-400 font-mono">
             {data.graphSummary.totalNodes} Graph Nodes Mapped
           </div>
         </div>
@@ -176,16 +178,16 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
         {/* Card 4: Governance / Ownership */}
         <div
           onClick={() => onNavigate('decision-intel')}
-          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-slate-700 rounded-xl cursor-pointer transition-all group"
+          className="p-5 bg-sentinel-900 border border-slate-800 hover:border-slate-700 rounded-xl flex flex-col justify-between min-h-[140px] cursor-pointer transition-all group shadow-sm"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono uppercase text-slate-400">Ownership Gaps</span>
             <Users className="w-4 h-4 text-amber-400" />
           </div>
-          <div className="mt-2 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
+          <div className="my-1 text-3xl font-extrabold font-mono text-slate-100 group-hover:text-cyan-300 transition-colors">
             {data.graphSummary.unownedComponentsCount}
           </div>
-          <div className="mt-1 text-[11px] text-amber-400 font-mono">
+          <div className="text-[11px] text-amber-400 font-mono truncate">
             Unowned: payment-gateway
           </div>
         </div>
@@ -209,15 +211,15 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
           {componentsHealth.map((comp, idx) => (
             <div
               key={idx}
-              className={`p-3 rounded-lg border text-xs space-y-1.5 ${comp.color}`}
+              className={`p-3.5 rounded-xl border text-xs min-h-[88px] flex flex-col justify-between ${comp.color}`}
             >
               <div className="flex items-center justify-between">
                 <span className="font-mono font-bold text-slate-200">{comp.name}</span>
                 <span className="font-mono text-[10px] uppercase font-bold">{comp.status}</span>
               </div>
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
+              <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2">
                 <span>Lead: {comp.lead}</span>
-                <span>{comp.blockers > 0 ? `${comp.blockers} Blocker` : 'Clear'}</span>
+                <span className="font-medium">{comp.blockers > 0 ? `${comp.blockers} Blocker` : 'Clear'}</span>
               </div>
             </div>
           ))}
@@ -309,46 +311,48 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             <div className="space-y-2">
               <button
                 onClick={() => onNavigate('ai-investigator')}
-                className="w-full text-left p-2.5 bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/40 rounded-lg text-xs text-slate-300 hover:text-cyan-200 transition-colors"
+                className="w-full text-left p-2.5 bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/40 rounded-lg text-xs text-slate-300 hover:text-cyan-200 transition-colors flex items-center justify-between group"
               >
-                "Can we safely release 2.8.0 without auth changes?"
+                <span>"Can we safely release 2.8.0 without auth changes?"</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 shrink-0 ml-1 transition-colors" />
               </button>
               <button
                 onClick={() => onNavigate('ai-investigator')}
-                className="w-full text-left p-2.5 bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/40 rounded-lg text-xs text-slate-300 hover:text-cyan-200 transition-colors"
+                className="w-full text-left p-2.5 bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-cyan-500/40 rounded-lg text-xs text-slate-300 hover:text-cyan-200 transition-colors flex items-center justify-between group"
               >
-                "Which unresolved issues block payment integration?"
+                <span>"Which unresolved issues block payment integration?"</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-cyan-400 shrink-0 ml-1 transition-colors" />
               </button>
             </div>
 
             <button
               onClick={() => onNavigate('ai-investigator')}
-              className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold transition-colors shadow-md shadow-cyan-500/20"
+              className="w-full h-9 flex items-center justify-center bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold transition-colors shadow-md shadow-cyan-500/20"
             >
               Open AI Investigator
             </button>
           </div>
 
           {/* Activity Feed with Filter Tabs */}
-          <div className="p-5 bg-sentinel-900 border border-slate-800 rounded-xl space-y-3">
+          <div className="p-5 bg-sentinel-900 border border-slate-800 rounded-xl space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-mono uppercase text-slate-400 tracking-wider">Live Engineering Signals</h3>
               <div className="flex items-center gap-1 text-[10px] font-mono">
                 <button
                   onClick={() => setActivityFilter('ALL')}
-                  className={`px-1.5 py-0.5 rounded ${activityFilter === 'ALL' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400'}`}
+                  className={`px-2 py-1 rounded transition-colors ${activityFilter === 'ALL' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
                 >
                   All
                 </button>
                 <button
                   onClick={() => setActivityFilter('RISK_DETECTED')}
-                  className={`px-1.5 py-0.5 rounded ${activityFilter === 'RISK_DETECTED' ? 'bg-rose-500/20 text-rose-300 font-bold' : 'text-slate-400'}`}
+                  className={`px-2 py-1 rounded transition-colors ${activityFilter === 'RISK_DETECTED' ? 'bg-rose-500/20 text-rose-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
                 >
                   Risks
                 </button>
                 <button
                   onClick={() => setActivityFilter('POLICY_VIOLATION')}
-                  className={`px-1.5 py-0.5 rounded ${activityFilter === 'POLICY_VIOLATION' ? 'bg-purple-500/20 text-purple-300 font-bold' : 'text-slate-400'}`}
+                  className={`px-2 py-1 rounded transition-colors ${activityFilter === 'POLICY_VIOLATION' ? 'bg-purple-500/20 text-purple-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
                 >
                   Policies
                 </button>
@@ -358,10 +362,10 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             <div className="space-y-3">
               {filteredActivity.map((act, i) => (
                 <div key={i} className="flex items-start gap-2.5 text-xs">
-                  <div className={`w-1.5 h-1.5 rounded-full mt-1.5 ${act.type === 'RISK_DETECTED' ? 'bg-rose-400' : act.type === 'POLICY_VIOLATION' ? 'bg-purple-400' : 'bg-cyan-400'}`} />
-                  <div className="flex-1">
-                    <p className="text-slate-300">{act.text}</p>
-                    <span className="text-[10px] font-mono text-slate-500">{act.time}</span>
+                  <div className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${act.type === 'RISK_DETECTED' ? 'bg-rose-400' : act.type === 'POLICY_VIOLATION' ? 'bg-purple-400' : 'bg-cyan-400'}`} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-slate-300 leading-snug">{act.text}</p>
+                    <span className="text-[10px] font-mono text-slate-500 mt-0.5 block">{act.time}</span>
                   </div>
                 </div>
               ))}

@@ -174,21 +174,21 @@ export const DemoTour: React.FC<DemoTourProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => setIsAutoPlaying(!isAutoPlaying)}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border transition-colors ${
+            className={`h-8 flex items-center gap-1.5 px-2.5 rounded-lg text-[11px] font-mono font-semibold border transition-colors ${
               isAutoPlaying
                 ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300'
                 : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
             }`}
             title={isAutoPlaying ? 'Pause Auto-Play' : 'Auto-Play Storyline'}
           >
-            {isAutoPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+            {isAutoPlaying ? <Pause className="w-3 h-3 text-cyan-400" /> : <Play className="w-3 h-3" />}
             {isAutoPlaying ? 'Playing' : 'Auto-Tour'}
           </button>
 
           <button
             onClick={handlePrev}
             disabled={currentStepIndex === 0}
-            className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 border border-slate-700 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 border border-slate-700 transition-colors"
             title="Previous Step"
           >
             <ChevronLeft className="w-4 h-4" />
@@ -196,18 +196,18 @@ export const DemoTour: React.FC<DemoTourProps> = ({
 
           <button
             onClick={handleNext}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-md shadow-cyan-500/20 transition-all"
+            className="h-8 flex items-center gap-1 px-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-md shadow-cyan-500/20 transition-all"
             title="Next Step"
           >
             Next
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
 
-          <div className="h-4 w-px bg-slate-800 mx-1" />
+          <div className="h-4 w-px bg-slate-800 mx-0.5" />
 
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 transition-colors"
             title="Exit Demo Tour"
           >
             <X className="w-4 h-4" />

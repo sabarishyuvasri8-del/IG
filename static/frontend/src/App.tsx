@@ -303,100 +303,102 @@ export const App: React.FC = () => {
           />
         )}
 
-        <main className="flex-1 overflow-y-auto p-6">
-          {currentScreen === 'command-center' && (
-            <CommandCenter
-              data={commandData}
-              onNavigate={setCurrentScreen}
-              onSelectRisk={risk => setSelectedRisk(risk)}
-              onShowToast={showToast}
-            />
-          )}
+        <main className="flex-1 overflow-y-auto p-6 lg:p-8 overscroll-contain">
+          <div className="w-full max-w-7xl mx-auto space-y-6">
+            {currentScreen === 'command-center' && (
+              <CommandCenter
+                data={commandData}
+                onNavigate={setCurrentScreen}
+                onSelectRisk={risk => setSelectedRisk(risk)}
+                onShowToast={showToast}
+              />
+            )}
 
-          {currentScreen === 'risk-explorer' && (
-            <RiskExplorer
-              risks={risks}
-              selectedRisk={selectedRisk}
-              onSelectRisk={setSelectedRisk}
-              onShowToast={showToast}
-              onMitigate={risk => {
-                const newAction: RecommendedAction = {
-                  id: `act-${Date.now()}`,
-                  title: `Mitigate: ${risk.title}`,
-                  actionType: risk.category === 'OWNERSHIP' ? 'ASSIGN_ISSUE' : 'CREATE_JIRA_ISSUE',
-                  targetEntityKey: risk.relatedIssueKeys[0] || 'ATLAS',
-                  targetEntityType: 'ISSUE',
-                  description: risk.recommendedMitigation,
-                  reason: risk.description,
-                  supportingEvidence: risk.evidence[0]?.snippet || 'Flagged during automated risk scan.',
-                  payload: {
-                    projectKey: 'ATLAS',
-                    issueKey: risk.relatedIssueKeys[0],
-                    summary: `Mitigation: ${risk.title}`,
-                    priority: 'High'
-                  },
-                  status: 'PROPOSED'
-                };
-                setStagedActions(prev => [newAction, ...prev]);
-                showToast('Action Staged', `Staged mitigation for ${risk.title} in Action Center`, 'info');
-                setCurrentScreen('action-center');
-              }}
-            />
-          )}
+            {currentScreen === 'risk-explorer' && (
+              <RiskExplorer
+                risks={risks}
+                selectedRisk={selectedRisk}
+                onSelectRisk={setSelectedRisk}
+                onShowToast={showToast}
+                onMitigate={risk => {
+                  const newAction: RecommendedAction = {
+                    id: `act-${Date.now()}`,
+                    title: `Mitigate: ${risk.title}`,
+                    actionType: risk.category === 'OWNERSHIP' ? 'ASSIGN_ISSUE' : 'CREATE_JIRA_ISSUE',
+                    targetEntityKey: risk.relatedIssueKeys[0] || 'ATLAS',
+                    targetEntityType: 'ISSUE',
+                    description: risk.recommendedMitigation,
+                    reason: risk.description,
+                    supportingEvidence: risk.evidence[0]?.snippet || 'Flagged during automated risk scan.',
+                    payload: {
+                      projectKey: 'ATLAS',
+                      issueKey: risk.relatedIssueKeys[0],
+                      summary: `Mitigation: ${risk.title}`,
+                      priority: 'High'
+                    },
+                    status: 'PROPOSED'
+                  };
+                  setStagedActions(prev => [newAction, ...prev]);
+                  showToast('Action Staged', `Staged mitigation for ${risk.title} in Action Center`, 'info');
+                  setCurrentScreen('action-center');
+                }}
+              />
+            )}
 
-          {currentScreen === 'dependency-map' && (
-            <DependencyMap
-              graphData={graphData}
-              onShowToast={showToast}
-            />
-          )}
+            {currentScreen === 'dependency-map' && (
+              <DependencyMap
+                graphData={graphData}
+                onShowToast={showToast}
+              />
+            )}
 
-          {currentScreen === 'ai-investigator' && (
-            <AIInvestigator
-              onAskAI={handleAskAI}
-              onExecuteAction={act => {
-                setStagedActions(prev => [act, ...prev]);
-                setPendingApprovalAction(act);
-              }}
-              onShowToast={showToast}
-            />
-          )}
+            {currentScreen === 'ai-investigator' && (
+              <AIInvestigator
+                onAskAI={handleAskAI}
+                onExecuteAction={act => {
+                  setStagedActions(prev => [act, ...prev]);
+                  setPendingApprovalAction(act);
+                }}
+                onShowToast={showToast}
+              />
+            )}
 
-          {currentScreen === 'release-guardian' && (
-            <ReleaseGuardian
-              report={releaseReport}
-              onSimulateDeployment={handleSimulateDeployment}
-              onStageAction={act => {
-                setStagedActions(prev => [act, ...prev]);
-                showToast('Mitigation Staged', `Staged: ${act.title}`, 'info');
-                setCurrentScreen('action-center');
-              }}
-              isSimulating={isSimulating}
-              onShowToast={showToast}
-            />
-          )}
+            {currentScreen === 'release-guardian' && (
+              <ReleaseGuardian
+                report={releaseReport}
+                onSimulateDeployment={handleSimulateDeployment}
+                onStageAction={act => {
+                  setStagedActions(prev => [act, ...prev]);
+                  showToast('Mitigation Staged', `Staged: ${act.title}`, 'info');
+                  setCurrentScreen('action-center');
+                }}
+                isSimulating={isSimulating}
+                onShowToast={showToast}
+              />
+            )}
 
-          {currentScreen === 'decision-intel' && (
-            <DecisionIntel decisions={decisions} />
-          )}
+            {currentScreen === 'decision-intel' && (
+              <DecisionIntel decisions={decisions} />
+            )}
 
-          {currentScreen === 'action-center' && (
-            <ActionCenter
-              actions={stagedActions}
-              auditLogs={auditLogs}
-              onOpenApproval={action => setPendingApprovalAction(action)}
-              onShowToast={showToast}
-            />
-          )}
+            {currentScreen === 'action-center' && (
+              <ActionCenter
+                actions={stagedActions}
+                auditLogs={auditLogs}
+                onOpenApproval={action => setPendingApprovalAction(action)}
+                onShowToast={showToast}
+              />
+            )}
 
-          {currentScreen === 'settings' && (
-            <SettingsScreen
-              health={health}
-              isSandboxMode={isSandboxMode}
-              onToggleSandbox={handleToggleSandbox}
-              onShowToast={showToast}
-            />
-          )}
+            {currentScreen === 'settings' && (
+              <SettingsScreen
+                health={health}
+                isSandboxMode={isSandboxMode}
+                onToggleSandbox={handleToggleSandbox}
+                onShowToast={showToast}
+              />
+            )}
+          </div>
         </main>
       </div>
 

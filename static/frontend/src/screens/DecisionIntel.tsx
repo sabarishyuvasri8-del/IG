@@ -48,7 +48,7 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
   const conflictsCount = decisions.filter(d => d.violatingIssues && d.violatingIssues.length > 0).length;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="w-full space-y-6">
       {/* Header Info */}
       <div className="p-6 bg-sentinel-900 border border-slate-800 rounded-2xl flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
@@ -61,12 +61,12 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {/* Filter Pills */}
-          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+          <div className="h-9 flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
             <button
               onClick={() => setActiveTab('ALL')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
+              className={`h-7 px-3 rounded-lg font-semibold transition-colors ${
                 activeTab === 'ALL'
                   ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
                   : 'text-slate-400 hover:text-slate-200'
@@ -76,7 +76,7 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
             </button>
             <button
               onClick={() => setActiveTab('CONFLICTS')}
-              className={`px-3 py-1 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
+              className={`h-7 px-3 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
                 activeTab === 'CONFLICTS'
                   ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
                   : 'text-slate-400 hover:text-slate-200'
@@ -94,20 +94,22 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Search ADRs..."
-              className="pl-8 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-purple-500 w-36 focus:w-48 transition-all"
+              className="h-9 pl-8 pr-3 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-purple-500 w-36 focus:w-48 transition-all"
             />
           </div>
 
-          <select
-            value={statusFilter}
-            onChange={e => setStatusFilter(e.target.value)}
-            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-purple-500"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="ACCEPTED">Accepted / Active</option>
-            <option value="PROPOSED">Proposed</option>
-            <option value="DEPRECATED">Deprecated</option>
-          </select>
+          <div className="h-9 flex items-center bg-slate-950 border border-slate-800 rounded-lg px-2.5">
+            <select
+              value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value)}
+              className="bg-transparent text-slate-200 text-xs focus:outline-none cursor-pointer"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="ACCEPTED">Accepted / Active</option>
+              <option value="PROPOSED">Proposed</option>
+              <option value="DEPRECATED">Deprecated</option>
+            </select>
+          </div>
         </div>
       </div>
 

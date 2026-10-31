@@ -110,32 +110,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               key={item.id}
               onClick={() => onSelectScreen(item.id)}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-medium transition-all group ${
+              className={`w-full h-10 flex items-center justify-between px-3 rounded-lg text-xs font-medium transition-all group ${
                 isActive
                   ? 'bg-slate-900 text-cyan-300 border border-cyan-500/30 shadow-md shadow-cyan-950/50'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
               }`}
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
                 <Icon
-                  className={`w-4 h-4 transition-colors ${
+                  className={`w-4 h-4 shrink-0 transition-colors ${
                     isActive ? 'text-cyan-400' : 'text-slate-400 group-hover:text-slate-200'
                   }`}
                 />
-                <span>{item.label}</span>
+                <span className="truncate">{item.label}</span>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0 ml-2">
                 {item.badge && (
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded border font-semibold ${
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded border font-semibold ${
                       item.badgeColor || 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
                     }`}
                   >
                     {item.badge}
                   </span>
                 )}
-                <kbd className="hidden lg:inline-block px-1 rounded bg-slate-950/80 border border-slate-800 text-[10px] font-mono text-slate-500">
+                <kbd className="hidden lg:inline-flex items-center justify-center w-4 h-4 rounded bg-slate-950/80 border border-slate-800 text-[10px] font-mono text-slate-500">
                   {item.hotkey}
                 </kbd>
               </div>

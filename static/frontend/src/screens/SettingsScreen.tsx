@@ -62,7 +62,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="w-full space-y-6">
       {/* Header */}
       <div className="p-6 bg-sentinel-900 border border-slate-800 rounded-2xl flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
@@ -110,7 +110,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           <button
             onClick={handleRunDiagnostics}
             disabled={isRunningDiagnostics}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-950 hover:bg-slate-800 text-cyan-300 border border-slate-800 hover:border-cyan-500/40 rounded-lg text-xs font-semibold transition-colors"
+            className="h-9 flex items-center gap-1.5 px-3.5 bg-slate-950 hover:bg-slate-800 text-cyan-300 border border-slate-800 hover:border-cyan-500/40 rounded-lg text-xs font-semibold transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRunningDiagnostics ? 'animate-spin text-cyan-400' : ''}`} />
             {isRunningDiagnostics ? 'Probing Subsystems...' : 'Run Diagnostics Self-Test'}

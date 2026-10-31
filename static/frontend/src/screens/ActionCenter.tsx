@@ -70,7 +70,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
   const pendingCount = actions.filter(a => a.status === 'PROPOSED').length;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="w-full space-y-6">
       {/* Header Info Banner */}
       <div className="p-6 bg-sentinel-900 border border-slate-800 rounded-2xl flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
@@ -83,12 +83,12 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <div className="h-9 flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
           <button
             onClick={() => setActiveTab('STAGED')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+            className={`h-7 px-3 rounded-lg text-xs font-semibold transition-colors ${
               activeTab === 'STAGED'
-                ? 'bg-cyan-500 text-slate-950 shadow-md'
+                ? 'bg-cyan-500 text-slate-950 shadow-md font-bold'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -96,9 +96,9 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
           </button>
           <button
             onClick={() => setActiveTab('AUDIT')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+            className={`h-7 px-3 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 ${
               activeTab === 'AUDIT'
-                ? 'bg-cyan-500 text-slate-950 shadow-md'
+                ? 'bg-cyan-500 text-slate-950 shadow-md font-bold'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -115,22 +115,22 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
               <h3 className="text-xs font-mono uppercase text-slate-400 tracking-wider">
                 Pending Authorization ({pendingCount} Actions)
               </h3>
-              <div className="flex items-center gap-1 text-[11px] font-mono">
+              <div className="h-8 flex items-center gap-1 text-[11px] font-mono bg-slate-950 border border-slate-800 rounded-lg p-1">
                 <button
                   onClick={() => setActionStatusFilter('ALL')}
-                  className={`px-2 py-0.5 rounded ${actionStatusFilter === 'ALL' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400'}`}
+                  className={`h-6 px-2 rounded transition-colors ${actionStatusFilter === 'ALL' ? 'bg-cyan-500/20 text-cyan-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
                 >
                   All
                 </button>
                 <button
                   onClick={() => setActionStatusFilter('PROPOSED')}
-                  className={`px-2 py-0.5 rounded ${actionStatusFilter === 'PROPOSED' ? 'bg-amber-500/20 text-amber-300 font-bold' : 'text-slate-400'}`}
+                  className={`h-6 px-2 rounded transition-colors ${actionStatusFilter === 'PROPOSED' ? 'bg-amber-500/20 text-amber-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
                 >
                   Pending ({pendingCount})
                 </button>
                 <button
                   onClick={() => setActionStatusFilter('EXECUTED')}
-                  className={`px-2 py-0.5 rounded ${actionStatusFilter === 'EXECUTED' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-slate-400'}`}
+                  className={`h-6 px-2 rounded transition-colors ${actionStatusFilter === 'EXECUTED' ? 'bg-emerald-500/20 text-emerald-300 font-bold' : 'text-slate-400 hover:text-slate-200'}`}
                 >
                   Executed
                 </button>
@@ -206,7 +206,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                     ) : (
                       <button
                         onClick={() => onOpenApproval(action)}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold transition-all shadow-md shadow-cyan-500/20"
+                        className="h-9 flex items-center gap-1.5 px-3.5 bg-cyan-500 hover:bg-cyan-400 text-slate-950 rounded-lg text-xs font-bold transition-all shadow-md shadow-cyan-500/20 transform hover:scale-[1.01]"
                       >
                         Review & Authorize
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -226,7 +226,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
               <h3 className="text-sm font-semibold text-slate-100">Forge Storage Write Audit Trail</h3>
               <p className="text-xs text-slate-400">Immutable record of all user-approved actions dispatched to Atlassian APIs</p>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -234,19 +234,19 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                   value={auditSearch}
                   onChange={e => setAuditSearch(e.target.value)}
                   placeholder="Filter audit log..."
-                  className="pl-8 pr-3 py-1 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 w-44"
+                  className="h-9 pl-8 pr-3 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 w-44"
                 />
               </div>
 
               <button
                 onClick={handleExportAuditLogs}
-                className="flex items-center gap-1 px-3 py-1 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-semibold transition-colors"
+                className="h-9 flex items-center gap-1.5 px-3 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg text-xs font-semibold transition-colors"
               >
-                <Download className="w-3 h-3" />
+                <Download className="w-3.5 h-3.5" />
                 Export
               </button>
 
-              <div className="flex items-center gap-1 text-xs font-mono text-emerald-400">
+              <div className="h-9 flex items-center gap-1.5 px-2.5 bg-slate-950 border border-slate-800 rounded-lg text-xs font-mono text-emerald-400">
                 <ShieldCheck className="w-4 h-4" />
                 storage:app verified
               </div>

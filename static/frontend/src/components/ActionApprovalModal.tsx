@@ -109,7 +109,7 @@ export const ActionApprovalModal: React.FC<ActionApprovalModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isExecuting}
-            className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+            className="h-9 px-4 flex items-center justify-center text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
           >
             Cancel
           </button>
@@ -117,7 +117,7 @@ export const ActionApprovalModal: React.FC<ActionApprovalModalProps> = ({
             type="button"
             onClick={handleExecute}
             disabled={isExecuting}
-            className="flex items-center gap-2 px-4 py-2 text-xs font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-cyan-300 hover:from-cyan-300 hover:to-cyan-200 rounded-lg shadow-lg shadow-cyan-500/20 transition-all"
+            className="h-9 flex items-center gap-2 px-4 text-xs font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-cyan-300 hover:from-cyan-300 hover:to-cyan-200 rounded-lg shadow-lg shadow-cyan-500/20 transition-all transform hover:scale-[1.01]"
           >
             {isExecuting ? (
               <>
