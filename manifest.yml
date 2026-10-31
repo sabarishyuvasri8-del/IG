@@ -69,5 +69,6 @@ permissions:
     - storage:app
 
 app:
-  id: ari:cloud:atlassian::app/86f0c265-af42-4c03-90dc-9c29429cceb9
-  name: sentinel-risk-intelligence
+  id: ari:cloud:ecosystem::app/86f0c265-af42-4c03-90dc-9c29429cceb9
+  runtime:
+    name: nodejs22.x

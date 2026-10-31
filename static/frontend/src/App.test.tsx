@@ -1,0 +1,27 @@
+import { describe, it, expect } from 'vitest';
+
+describe('SENTINEL Frontend Sanity Suite', () => {
+  it('should initialize bridge client and local fallback mode', async () => {
+    const { bridge } = await import('./bridge/bridgeClient');
+    expect(bridge).toBeDefined();
+    expect(typeof bridge.callBackend).toBe('function');
+  });
+
+  it('should retrieve mock command center telemetry in local dev mode', async () => {
+    const { bridge } = await import('./bridge/bridgeClient');
+    bridge.setLocalMode(true);
+    const res = await bridge.callBackend<any>('getCommandCenterData');
+    expect(res.success).toBe(true);
+    expect(res.data.readinessScore).toBe(42);
+    expect(res.data.activeRisksCount).toBeGreaterThan(0);
+  });
+
+  it('should retrieve release readiness report with deductive breakdown', async () => {
+    const { bridge } = await import('./bridge/bridgeClient');
+    bridge.setLocalMode(true);
+    const res = await bridge.callBackend<any>('getReleaseReadiness', { releaseName: '2.8.0' });
+    expect(res.success).toBe(true);
+    expect(res.data.verdict).toBe('NOT_READY');
+    expect(res.data.scoreBreakdown.deductions.length).toBeGreaterThan(0);
+  });
+});
