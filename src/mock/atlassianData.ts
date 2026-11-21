@@ -485,6 +485,10 @@ export const MOCK_RISKS: RiskItem[] = [
   }
 ];
 
+/** Daily active-risk count for the trailing 7 days (oldest → last).
+ *  Invariant: last entry must match the live risk count shown in the UI. */
+export const MOCK_RISK_HISTORY: number[] = [14, 13, 15, 14, 12, 12, 10];
+
 export const MOCK_RELEASE_REPORT_280: ReleaseReport = {
   releaseId: 'rel-280',
   releaseName: '2.8.0',

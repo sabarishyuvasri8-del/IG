@@ -7,7 +7,6 @@ import {
 } from '../types/index.js';
 import { JiraIssue } from '../services/jiraService.js';
 import { ArchitectureDecision } from '../types/index.js';
-import { MOCK_RISKS } from '../mock/atlassianData.js';
 
 export class RiskEngine {
   /**
@@ -125,8 +124,9 @@ export class RiskEngine {
       }
     }
 
-    // If no risks detected from raw inputs, fallback to baseline mock risks for demonstration
-    return risks.length > 0 ? risks : MOCK_RISKS;
+    // Return actual risks. An empty result means the release genuinely looks healthy;
+    // demo data must never be synthesized silently on the backend.
+    return risks;
   }
 }
 

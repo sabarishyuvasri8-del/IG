@@ -46,6 +46,7 @@ resolver.define('getCommandCenterData', async () => {
         unresolvedDependenciesCount: processedGraph.summary.blockersCount,
         topRisks: risks.slice(0, 5),
         graphSummary: processedGraph.summary,
+        riskHistory: risks.length > 0 ? undefined : undefined,
         recentActivity: [
           { type: 'RISK_DETECTED', text: 'Critical blocker identified: AUTH-104 blocks PAY-209', time: '10m ago' },
           { type: 'POLICY_VIOLATION', text: 'ADR-014 Dual-Auth Review missing for PR #42', time: '25m ago' },
@@ -55,8 +56,11 @@ resolver.define('getCommandCenterData', async () => {
     };
   } catch (err: any) {
     console.error('Resolver getCommandCenterData error:', err);
+    // Degraded, not "success": the UI keeps rendering but knows this data is fabricated fallback.
     return {
       success: true,
+      degraded: true,
+      error: err?.message || 'Live integration unavailable; serving synthetic fallback data',
       data: {
         projectName: 'Atlas Platform Core',
         activeRisksCount: MOCK_RISKS.length,
@@ -80,8 +84,14 @@ resolver.define('getRisks', async () => {
     const decisions = await confluenceService.getArchitectureDecisions();
     const risks = riskEngine.evaluateRisks({ issues, components, decisions, targetReleaseName: '2.8.0' });
     return { success: true, data: risks };
-  } catch (err) {
-    return { success: true, data: MOCK_RISKS };
+  } catch (err: any) {
+    console.error('Resolver getRisks error:', err);
+    return {
+      success: true,
+      degraded: true,
+      error: err?.message || 'Live integration unavailable; serving synthetic fallback data',
+      data: MOCK_RISKS
+    };
   }
 });
 
@@ -98,8 +108,9 @@ resolver.define('getDependencyGraph', async () => {
         status: raw.status
       }
     };
-  } catch (err) {
-    return { success: false, error: 'Failed to process dependency graph' };
+  } catch (err: any) {
+    console.error('Resolver getDependencyGraph error:', err);
+    return { success: false, degraded: false, error: err?.message || 'Failed to process dependency graph' };
   }
 });
 
@@ -123,8 +134,14 @@ resolver.define('getReleaseReadiness', async ({ payload }: { payload: { releaseI
     });
 
     return { success: true, data: report };
-  } catch (err) {
-    return { success: true, data: MOCK_RELEASE_REPORT_280 };
+  } catch (err: any) {
+    console.error('Resolver getReleaseReadiness error:', err);
+    return {
+      success: true,
+      degraded: true,
+      error: err?.message || 'Live integration unavailable; serving synthetic fallback data',
+      data: MOCK_RELEASE_REPORT_280
+    };
   }
 });
 
@@ -143,14 +160,65 @@ resolver.define('getArchitectureDecisions', async () => {
   try {
     const decisions = await confluenceService.getArchitectureDecisions();
     return { success: true, data: decisions };
-  } catch (err) {
-    return { success: true, data: MOCK_ADRS };
+  } catch (err: any) {
+    console.error('Resolver getArchitectureDecisions error:', err);
+    return {
+      success: true,
+      degraded: true,
+      error: err?.message || 'Live integration unavailable; serving synthetic fallback data',
+      data: MOCK_ADRS
+    };
   }
 });
 
 // 7. Action Center: Execute Human-Approved Workflows
+// Server-side validation gate: the frontend approval modal is not a security boundary.
+const ALLOWED_ACTION_TYPES = ['CREATE_JIRA_ISSUE', 'ADD_COMMENT', 'REQUEST_REVIEW', 'ASSIGN_ISSUE', 'LINK_BLOCKER'];
+const ALLOWED_PRIORITIES = ['Highest', 'High', 'Medium', 'Low', 'Lowest'];
+
+function validateAction(action: any): string | null {
+  if (!action || typeof action !== 'object') return 'Action payload missing or malformed';
+  if (!action.id || typeof action.id !== 'string') return 'Action is missing a valid proposal id';
+  if (!ALLOWED_ACTION_TYPES.includes(action.actionType)) return `Unapproved action type: ${action.actionType}`;
+  if (!action.payload && action.actionType !== 'REQUEST_REVIEW') return 'Action payload details missing';
+
+  if (action.actionType === 'ADD_COMMENT' && !(action.payload?.comment || action.description)) {
+    return 'ADD_COMMENT action requires a comment body';
+  }
+  if (action.actionType === 'ADD_COMMENT') {
+    const issueKey = action.payload?.issueKey || action.targetEntityKey;
+    if (!issueKey || !/^[A-Z][A-Z0-9_]+-\d+$/.test(issueKey)) return `Invalid target issue key: ${issueKey}`;
+  }
+  if (action.actionType === 'CREATE_JIRA_ISSUE') {
+    const projectKey = action.payload?.projectKey || 'ATLAS';
+    if (!/^[A-Z][A-Za-z0-9_]+$/.test(projectKey)) return `Invalid project key: ${projectKey}`;
+    const summary = action.payload?.summary || action.title;
+    if (!summary || summary.length > 255) return 'Issue summary missing or exceeds 255 characters';
+    const priority = action.payload?.priority || 'High';
+    if (!ALLOWED_PRIORITIES.includes(priority)) return `Invalid priority: ${priority}`;
+  }
+  return null;
+}
+
 resolver.define('executeAction', async ({ payload }: { payload: { action: any; executedBy: string } }) => {
   const { action, executedBy } = payload;
+
+  const validationError = validateAction(action);
+  if (validationError) {
+    console.warn(`executeAction rejected: ${validationError}`);
+    await storageService.recordActionAudit({
+      id: `audit-${Date.now()}`,
+      actionId: action?.id || 'unknown',
+      actionType: action?.actionType || 'UNKNOWN',
+      targetKey: action?.targetEntityKey,
+      executedBy: executedBy || 'User',
+      executedAt: new Date().toISOString(),
+      status: 'REJECTED',
+      details: validationError
+    });
+    return { success: false, error: validationError };
+  }
+
   let result: { success: boolean; issueKey?: string; error?: string } = { success: false };
 
   if (action.actionType === 'CREATE_JIRA_ISSUE') {

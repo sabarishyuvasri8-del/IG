@@ -36,9 +36,9 @@ Traditional project management tools tell you *what* is happening. **SENTINEL** 
    - Every risk is grounded in concrete evidentiary facts with clickable links to Atlassian objects.
 
 4. **SENTINEL AI Investigator**:
-   - Grounded conversational engineering assistant.
+   - Structured engineering Q&A (deterministic rule-based implementation).
    - Strict 4-part response architecture: *Retrieved Facts, Reasoned Conclusions, Unverified Assumptions, Recommended Actions*.
-   - Built-in defenses against prompt injection and hallucinated issue keys.
+   - Query sanitization against prompt injection patterns and hallucinated issue keys.
 
 5. **Decision Intelligence**:
    - Ingests Confluence Architecture Decision Records (ADRs) and RFCs.
@@ -86,7 +86,7 @@ SENTINEL Platform
     │   │   ├── DecisionIntel.tsx    # Screen 6: ADR knowledge base & conflict alerts
     │   │   ├── ActionCenter.tsx     # Screen 7: Human-in-the-Loop write workflows
     │   │   └── SettingsScreen.tsx   # Screen 8: Integration status & diagnostics
-    │   ├── components/              # Reusable UI component library (Cards, Badges, Modals, GraphCanvas)
+    │   ├── components/              # Reusable UI component library (Cards, Badges, Modals)
     │   ├── bridge/                  # Dual-mode bridge (Live Forge bridge + Dev sandbox simulator)
     │   └── mock/                    # Authenticated sample dataset for local preview & offline demo
 ```
@@ -94,7 +94,7 @@ SENTINEL Platform
 ---
 
 ## Documentation Index
-- [ARCHITECTURE.md](file:///Users/sabarish/Atlas/ARCHITECTURE.md) — Comprehensive system architecture and data flows.
+- [ARCHITECTURE.md](file:///Users/sabarish/Atlas/ARCHITECTURE.md) — System architecture and data flows.
 - [IMPLEMENTATION_PLAN.md](file:///Users/sabarish/Atlas/IMPLEMENTATION_PLAN.md) — Phased milestones and feature status checklist.
 - [API_INTEGRATIONS.md](file:///Users/sabarish/Atlas/API_INTEGRATIONS.md) — Jira, Confluence, Teamwork Graph, Rovo, and MCP specifications.
 - [SECURITY.md](file:///Users/sabarish/Atlas/SECURITY.md) — Zero-trust design, prompt injection defenses, least privilege, audit trails.

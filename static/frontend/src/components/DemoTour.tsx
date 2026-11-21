@@ -34,8 +34,8 @@ export const DEMO_STEPS: DemoStep[] = [
     title: 'Risk Explorer',
     screen: 'risk-explorer',
     subtitle: 'Step 2: Multi-Factor Risk Investigation',
-    narrative: 'Inspect critical blocker AUTH-104 which blocks payment processing in PAY-209. Filter by severity, explore the 2D Risk Matrix, and review direct Jira provenance.',
-    actionHint: 'Select the AUTH-104 risk card to inspect linked Jira issues and blast radius.'
+    narrative: 'Inspect critical blocker AUTH-104 which blocks payment processing in PAY-209. Filter by severity and classification, and review direct Jira provenance for every fact.',
+    actionHint: 'Select a risk card to inspect its evidence chain, then stage a mitigation action.'
   },
   {
     id: 3,
@@ -66,8 +66,8 @@ export const DEMO_STEPS: DemoStep[] = [
     title: 'Release Guardian',
     screen: 'release-guardian',
     subtitle: 'Step 6: "What Happens If We Deploy Now?" Simulator',
-    narrative: 'The hackathon signature feature. Run release readiness simulations and toggle the interactive "What-If Risk Sandbox" to see the score jump from 42 to 94 in real time!',
-    actionHint: 'Check the mitigation boxes in the What-If Sandbox to resolve AUTH-104 and ADR-014.'
+    narrative: 'The signature feature. Run a gate analysis on any release to get an explainable 0-100 readiness score with a full deduction ledger.',
+    actionHint: 'Run the gate analysis, then stage a mitigation for a confirmed blocker.'
   },
   {
     id: 7,
@@ -82,8 +82,8 @@ export const DEMO_STEPS: DemoStep[] = [
     title: 'Audit & Integration Diagnostics',
     screen: 'settings',
     subtitle: 'Step 8: Verifiable Audit Trail & Health Self-Test',
-    narrative: 'Every executed action is recorded in immutable Forge key-value storage. View real-time connection telemetry across Jira, Confluence, Teamwork Graph, and Rovo.',
-    actionHint: 'Click "Run Diagnostic Self-Test" to test live ping latency against all 5 services.'
+    narrative: 'Every executed action is recorded in the audit trail. View connection status across Jira, Confluence, Bitbucket, Teamwork Graph, and the Rovo agent.',
+    actionHint: 'Run full diagnostics, then toggle Sandbox mode to compare live vs simulated data.'
   }
 ];
 
@@ -132,12 +132,12 @@ export const DemoTour: React.FC<DemoTourProps> = ({
   };
 
   return (
-    <div className="bg-gradient-to-r from-slate-950 via-sentinel-900 to-cyan-950/70 border-b border-cyan-500/30 px-6 py-3 shadow-2xl relative z-40 transition-all duration-300">
+    <div className="bg-gradient-to-r from-sentinel-950 via-sentinel-900 to-cyan-950/60 border-b border-cyan-500/25 px-6 py-3 shadow-panel relative z-40">
       <div className="flex flex-wrap items-center justify-between gap-4">
         {/* Left: Step Info & Narrative */}
         <div className="flex items-center gap-3.5 flex-1 min-w-[320px]">
           <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center shrink-0">
-            <Compass className="w-5 h-5 text-cyan-400 animate-spin-slow" />
+            <Compass className="w-5 h-5 text-cyan-400" />
           </div>
           <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-2">

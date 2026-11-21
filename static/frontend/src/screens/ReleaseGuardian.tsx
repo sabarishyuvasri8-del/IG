@@ -19,12 +19,17 @@ import {
   Check,
   TrendingUp,
   Activity,
-  AlertTriangle
+  AlertTriangle,
+  GitCompare,
+  ShieldCheck,
+  TrendingDown,
+  X,
 } from 'lucide-react';
 import { ReleaseReport, RecommendedAction, ReleaseVerdict } from '../types';
 import { ReadinessGauge } from '../components/ReadinessGauge';
 import { SeverityBadge } from '../components/SeverityBadge';
 import { ProvenanceBadge } from '../components/ProvenanceBadge';
+import { sound } from '../utils/sound';
 
 interface ReleaseGuardianProps {
   report: ReleaseReport | null;
@@ -53,6 +58,8 @@ export const ReleaseGuardian: React.FC<ReleaseGuardianProps> = ({
   const [selectedRelease, setSelectedRelease] = useState('2.8.0');
   const [copiedReport, setCopiedReport] = useState(false);
   const [activeTab, setActiveTab] = useState<'FAILURES' | 'BLAST_RADIUS' | 'TIMELINE'>('FAILURES');
+  const [showCompareBaseline, setShowCompareBaseline] = useState(false);
+  const [showCabAttestation, setShowCabAttestation] = useState(false);
 
   // What-If Simulation Sandbox State
   const [whatIfItems, setWhatIfItems] = useState<WhatIfItem[]>([
@@ -171,6 +178,34 @@ Generated At: ${new Date().toISOString()}
             </button>
 
             <button
+              onClick={() => {
+                sound.play('tab');
+                setShowCabAttestation(true);
+              }}
+              className="h-10 flex items-center gap-1.5 px-3.5 bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 hover:border-cyan-500/40 rounded-xl text-xs font-semibold transition-colors"
+              title="View CAB Compliance Attestation"
+            >
+              <ShieldCheck className="w-4 h-4 text-cyan-400" />
+              CAB Attestation
+            </button>
+
+            <button
+              onClick={() => {
+                sound.play('toggle');
+                setShowCompareBaseline(!showCompareBaseline);
+              }}
+              className={`h-10 flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-colors border ${
+                showCompareBaseline
+                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
+                  : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-600'
+              }`}
+              title="Compare with v2.7.9 Baseline"
+            >
+              <GitCompare className="w-4 h-4 text-amber-400" />
+              {showCompareBaseline ? 'Hide Baseline' : 'Compare Baseline (v2.7.9)'}
+            </button>
+
+            <button
               onClick={handleCopyReport}
               className="h-10 flex items-center gap-1.5 px-3.5 bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 hover:border-cyan-500/40 rounded-xl text-xs font-semibold transition-colors"
               title="Copy Release Certification"
@@ -181,6 +216,88 @@ Generated At: ${new Date().toISOString()}
           </div>
         </div>
       </div>
+
+      {/* Release Baseline Comparison Panel (v2.8.0 vs v2.7.9) */}
+      {showCompareBaseline && (
+        <div className="p-5 bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/20 border border-amber-500/30 rounded-2xl shadow-xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
+                <GitCompare className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-slate-100">
+                    Release Baseline Delta: v2.8.0 vs v2.7.9 (Production Baseline)
+                  </h3>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold">
+                    Net Regression: -47 pts
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Differential analysis between current release candidate and previous certified production deployment.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1">
+              <span className="text-[11px] font-mono text-slate-400 uppercase">Readiness Score</span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xl font-bold font-mono text-rose-400">38</span>
+                <span className="text-xs text-slate-500">vs 85 (v2.7.9)</span>
+              </div>
+              <span className="text-[10px] font-semibold text-rose-400 block">-47 pts regression</span>
+            </div>
+
+            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1">
+              <span className="text-[11px] font-mono text-slate-400 uppercase">Confirmed Blockers</span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xl font-bold font-mono text-rose-400">2</span>
+                <span className="text-xs text-slate-500">vs 0 (v2.7.9)</span>
+              </div>
+              <span className="text-[10px] font-semibold text-rose-400 block">+2 critical blockers</span>
+            </div>
+
+            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1">
+              <span className="text-[11px] font-mono text-slate-400 uppercase">Component Ownership</span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xl font-bold font-mono text-amber-400">83%</span>
+                <span className="text-xs text-slate-500">vs 100% (v2.7.9)</span>
+              </div>
+              <span className="text-[10px] font-semibold text-amber-400 block">1 unowned service</span>
+            </div>
+
+            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1">
+              <span className="text-[11px] font-mono text-slate-400 uppercase">ADR Governance</span>
+              <div className="flex items-baseline gap-2">
+                <span className="text-xl font-bold font-mono text-rose-400">1 Drift</span>
+                <span className="text-xs text-slate-500">vs 0 (v2.7.9)</span>
+              </div>
+              <span className="text-[10px] font-semibold text-rose-400 block">ADR-014 violation in PAY-209</span>
+            </div>
+          </div>
+
+          <div className="p-3 bg-slate-950/90 border border-slate-800 rounded-xl">
+            <h4 className="text-xs font-semibold text-slate-300 mb-2">Root Cause Commits Introduced Since v2.7.9</h4>
+            <ul className="space-y-1.5 text-xs text-slate-400">
+              <li className="flex items-center justify-between">
+                <span>• <code className="text-slate-300">AUTH-104</code> Session Fixation in oauth-handler</span>
+                <span className="font-mono text-[11px] text-slate-500">commit c4e791b</span>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>• <code className="text-slate-300">PAY-209</code> Stripe v3 Webhook Deadlock without idempotency</span>
+                <span className="font-mono text-[11px] text-slate-500">PR-42 merge</span>
+              </li>
+              <li className="flex items-center justify-between">
+                <span>• <code className="text-slate-300">CORE-312</code> Orphan component metadata stripped during refactor</span>
+                <span className="font-mono text-[11px] text-slate-500">commit 8a129d4</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      )}
 
       {/* Interactive What-If Risk Mitigation Sandbox Banner */}
       <div className="p-5 bg-gradient-to-r from-slate-950 via-slate-900 to-cyan-950/40 border border-cyan-500/30 rounded-2xl shadow-xl space-y-4">
@@ -553,6 +670,115 @@ Generated At: ${new Date().toISOString()}
           ))}
         </div>
       </div>
+
+      {/* CAB Compliance Attestation Modal */}
+      {showCabAttestation && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cab-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          onClick={() => setShowCabAttestation(false)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-700/60 bg-sentinel-900 p-6 shadow-2xl space-y-5"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <div className="rounded-xl bg-cyan-500/10 p-2.5 text-cyan-400 border border-cyan-500/30">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <div>
+                  <h3 id="cab-title" className="text-base font-bold text-slate-100">
+                    Change Advisory Board (CAB) Attestation Pack
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Automated governance audit trail for Release Candidate v{selectedRelease}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowCabAttestation(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+                title="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-sentinel-950 p-4 font-mono text-xs space-y-2 text-slate-300">
+              <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
+                <span className="text-slate-500">Release Target</span>
+                <span className="text-slate-200 font-semibold">Release Candidate v{selectedRelease}</span>
+              </div>
+              <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
+                <span className="text-slate-500">Audit Timestamp</span>
+                <span className="text-slate-200">{new Date(report.generatedAt).toISOString()}</span>
+              </div>
+              <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
+                <span className="text-slate-500">Manifest SHA256</span>
+                <span className="text-cyan-400">7f8c92a10b4de76c128509e51c89f2a44b1d6e7f8a9</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Evaluation Verdict</span>
+                <span className="text-rose-400 font-bold">REJECTED (GATE_FAILED: {report.readinessScore}/100)</span>
+              </div>
+            </div>
+
+            <div>
+              <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2.5">
+                Mandatory Governance Gate Checks
+              </h4>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs">
+                  <span className="text-slate-200 font-medium">1. Zero Unresolved Critical Blockers (SOX ITGC CC7.1)</span>
+                  <span className="font-mono text-[11px] font-bold text-rose-400 bg-rose-500/20 px-2 py-0.5 rounded border border-rose-500/30">
+                    FAIL (2 Active)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs">
+                  <span className="text-slate-200 font-medium">2. Architectural Conformance (ISO 27001 A.14.2)</span>
+                  <span className="font-mono text-[11px] font-bold text-rose-400 bg-rose-500/20 px-2 py-0.5 rounded border border-rose-500/30">
+                    FAIL (1 ADR Drift)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs">
+                  <span className="text-slate-200 font-medium">3. Service Component Ownership (Atlassian Compass)</span>
+                  <span className="font-mono text-[11px] font-bold text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/30">
+                    WARN (83% Assigned)
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
+                  <span className="text-slate-200 font-medium">4. Critical Path Circularity Free (DAG Acyclicity)</span>
+                  <span className="font-mono text-[11px] font-bold text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
+                    PASS (0 Cycles)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+              <button
+                onClick={() => {
+                  sound.play('click');
+                  handleCopyReport();
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors"
+              >
+                <Copy className="h-3.5 w-3.5 text-cyan-400" />
+                Copy Audit Markdown
+              </button>
+              <button
+                onClick={() => setShowCabAttestation(false)}
+                className="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-colors"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,76 +1,115 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Command, X } from 'lucide-react';
+import { Button } from './ui';
+import { cn } from '../utils/cn';
 
 interface KeyboardShortcutsModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const GROUPS: { heading: string; items: { key: string; description: string }[] }[] = [
+  {
+    heading: 'Navigation',
+    items: [
+      { key: '1', description: 'Command Center' },
+      { key: '2', description: 'Risk Explorer' },
+      { key: '3', description: 'Dependency Map' },
+      { key: '4', description: 'AI Investigator' },
+      { key: '5', description: 'Release Guardian' },
+      { key: '6', description: 'Decision Intelligence' },
+      { key: '7', description: 'Action Center' },
+      { key: '8', description: 'Settings' },
+    ],
+  },
+  {
+    heading: 'Global',
+    items: [
+      { key: '⌘K', description: 'Command palette — search everything' },
+      { key: 'P', description: 'Open / close the palette (no meta key)' },
+      { key: 'T', description: 'Toggle guided demo tour' },
+      { key: '?', description: 'Show / hide this panel' },
+      { key: 'Esc', description: 'Dismiss modals' },
+    ],
+  },
+];
+
 export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
   isOpen,
-  onClose
+  onClose,
 }) => {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isOpen) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  const shortcuts = [
-    { key: '1', description: 'Command Center Dashboard' },
-    { key: '2', description: 'Risk Intelligence Explorer' },
-    { key: '3', description: 'Interactive Dependency Map' },
-    { key: '4', description: 'SENTINEL AI Investigator (Rovo)' },
-    { key: '5', description: 'Release Guardian (Deployment Simulator)' },
-    { key: '6', description: 'Decision Intelligence & ADRs' },
-    { key: '7', description: 'Action Center & Governance' },
-    { key: '8', description: 'Integration Diagnostics & Settings' },
-    { key: 'T', description: 'Toggle Hackathon Guided Walkthrough' },
-    { key: '?', description: 'Show / Hide Keyboard Shortcuts' },
-    { key: 'Esc', description: 'Dismiss Modals & Drawers' }
-  ];
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-md bg-sentinel-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative space-y-5">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-cyan-500/10 border border-cyan-500/30 rounded-xl text-cyan-400">
-              <Command className="w-4 h-4" />
-            </div>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
+      <div
+        className="absolute inset-0 bg-sentinel-950/80 backdrop-blur-sm animate-fade-in"
+        onClick={onClose}
+      />
+      <div
+        className={cn(
+          'relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-600/50 bg-sentinel-850 shadow-lift animate-scale-in'
+        )}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-700/40 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+              <Command size={15} strokeWidth={1.8} />
+            </span>
             <div>
-              <h3 className="text-sm font-bold text-slate-100">Keyboard Shortcuts</h3>
-              <p className="text-[11px] text-slate-400">Enterprise navigation hotkeys</p>
+              <h3 className="text-sm font-bold text-slate-50">Keyboard Shortcuts</h3>
+              <p className="text-[11px] text-slate-500">Navigate without leaving the keyboard</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-700/40 hover:text-slate-200"
+            aria-label="Close shortcuts"
           >
-            <X className="w-4 h-4" />
+            <X size={16} />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-2">
-          {shortcuts.map((sc, i) => (
-            <div
-              key={i}
-              className="flex items-center justify-between p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 text-xs"
-            >
-              <span className="text-slate-300">{sc.description}</span>
-              <kbd className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 font-mono text-[11px] text-cyan-300 font-bold shadow-sm">
-                {sc.key}
-              </kbd>
+        {/* Body */}
+        <div className="space-y-5 px-6 py-5">
+          {GROUPS.map(group => (
+            <div key={group.heading}>
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                {group.heading}
+              </p>
+              <div className="space-y-1">
+                {group.items.map(sc => (
+                  <div
+                    key={sc.key}
+                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] text-slate-300 transition-colors hover:bg-slate-700/20"
+                  >
+                    <span>{sc.description}</span>
+                    <kbd className="rounded-md border border-slate-600/60 bg-sentinel-900 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
+                      {sc.key}
+                    </kbd>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
 
-        <div className="pt-2 border-t border-slate-800 flex justify-end">
-          <button
-            onClick={onClose}
-            className="h-9 px-4 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition-colors"
-          >
+        {/* Footer */}
+        <div className="flex justify-end border-t border-slate-700/40 px-6 py-3.5">
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Close
-          </button>
+          </Button>
         </div>
       </div>
     </div>
   );
 };
-

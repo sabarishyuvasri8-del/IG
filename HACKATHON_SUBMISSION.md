@@ -14,7 +14,7 @@
 The engineering organization is preparing to deploy **Version 2.8.0** to production today.
 Developer A has refactored the Authentication Service (`AUTH-104`).
 Developer B has committed payment integration updates (`PAY-209`).
-At first glance, sprint burn-down charts look acceptable. But what is truly lurking below the surface?
+At first glance, sprint burn-down charts look acceptable.
 
 ### Step-by-Step Live Demonstration Walkthrough
 
@@ -43,13 +43,13 @@ At first glance, sprint burn-down charts look acceptable. But what is truly lurk
 ### 2.2 Atlassian Teamwork Graph Integration
 - Connects to Atlassian Teamwork Graph GraphQL endpoint (`/graphql/twg`) via `@forge/api`.
 - Discovers entity relationships across work items, teams, and components.
-- Transparent fallback: Where Teamwork Graph EAP access is pending, gracefully synthesizes graph relationships from Jira link types and labels all data provenance explicitly.
+- Transparent fallback: Where Teamwork Graph EAP access is pending, SENTINEL synthesizes graph relationships from Jira link types and labels all data provenance explicitly.
 
 ### 2.3 Atlassian Model Context Protocol (MCP) Server
-- SENTINEL provides an enterprise-grade MCP Server in `mcp-server/` allowing external AI clients (Claude Desktop, Antigravity, Cursor, Windsurf, custom runners) to connect directly through their live Atlassian Cloud account.
+- SENTINEL provides an MCP Server in `mcp-server/` allowing external AI clients (Claude Desktop, Antigravity, Cursor, Windsurf, custom runners) to connect directly through their live Atlassian Cloud account.
 - **Multi-Auth Account Connectivity**: Users authenticate with `ATLASSIAN_SITE_URL`, `ATLASSIAN_EMAIL`, and `ATLASSIAN_API_TOKEN` (Basic Auth) or `ATLASSIAN_BEARER_TOKEN` (PAT / OAuth 3LO) to run live risk intelligence over their own Jira issues, Confluence ADRs, and components.
 - **Dual Transport Support**: Zero-config `stdio` for local desktop clients and HTTP `sse` (Server-Sent Events on configurable port) for cloud/remote agent deployments with an embedded status dashboard.
-- **Exposed Tools (16 Enterprise Tools)**:
+- **Exposed Tools (16 tools)**:
   - `sentinel_test_connection`: Verifies Atlassian Cloud credentials, latency, and accessible projects.
   - `sentinel_get_release_readiness`: 100-point explainable readiness score and transparent deductions.
   - `sentinel_simulate_deployment_what_if`: Signature "What Happens If We Deploy Now?" simulator.
@@ -60,7 +60,7 @@ At first glance, sprint burn-down charts look acceptable. But what is truly lurk
   - `sentinel_investigate_issue`: 360° deep investigation with 4-tier structured reasoning.
   - `sentinel_stage_mitigation_action`: Human-in-the-loop mitigation staging (zero autonomous writes).
   - `sentinel_execute_approved_action`: Executes Jira creation/linking with human authorization (`confirmed: true`).
-  - `sentinel_get_audit_trail`: Immutable SOC2 compliance audit log.
+  - `sentinel_get_audit_trail`: Append-only audit log export for compliance review.
   - `sentinel_jql_search_issues`: Arbitrary JQL search enriched with SENTINEL risk scoring.
   - `sentinel_analyze_pr_impact`: Pre-merge PR architecture drift & ADR policy compliance analyzer.
   - `sentinel_generate_release_notes`: Changelog-grounded executive release notes with risk disclosures.

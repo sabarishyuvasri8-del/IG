@@ -5,7 +5,7 @@
 
 ## 1. Executive Architecture Summary
 
-**SENTINEL** is an enterprise-grade engineering risk intelligence platform built for Atlassian Forge. It ingests, normalizes, and correlates engineering metadata across Jira, Confluence, Bitbucket, and the Atlassian Teamwork Graph to answer the critical questions:
+**SENTINEL** is an engineering risk intelligence platform built for Atlassian Forge. It ingests, normalizes, and correlates engineering metadata across Jira, Confluence, Bitbucket, and the Atlassian Teamwork Graph to answer the critical questions:
 - *What could go wrong?*
 - *Why could it happen?*
 - *Which components and teams are affected?*
@@ -149,7 +149,7 @@ flowchart TD
   - `LINK_ISSUES` (create `blocks` / `depends on` relationship in Jira)
 - Safety Model:
   - All write actions require explicit human confirmation with preview diff.
-  - Comprehensive action audit history recorded in Forge Key-Value storage.
+  - Action audit history recorded in Forge Key-Value storage.
 
 ---
 

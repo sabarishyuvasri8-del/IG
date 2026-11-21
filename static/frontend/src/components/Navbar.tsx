@@ -1,109 +1,241 @@
-import React from 'react';
-import { Shield, Sparkles, Activity, RefreshCw, Compass, Command } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  RefreshCw,
+  PlayCircle,
+  CircleHelp,
+  Compass,
+  Cloud,
+  CloudOff,
+  Search,
+  CircleCheck,
+  Menu,
+  Volume2,
+  VolumeX,
+  Clock,
+  PanelLeftClose,
+  PanelLeft,
+  ChevronRight,
+} from 'lucide-react';
+import { Button, IconButton } from './ui';
+import { cn } from '../utils/cn';
+import { sound } from '../utils/sound';
 
-interface NavbarProps {
+/** Relative "x s ago" label that ticks every 5s. */
+const relative = (ts: number | null): string => {
+  if (!ts) return 'never';
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+};
+
+const SyncStatus: React.FC<{ lastSyncedAt: number | null; isLoading: boolean }> = ({
+  lastSyncedAt,
+  isLoading,
+}) => {
+  const [, forceTick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => forceTick(n => n + 1), 5000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <span
+      className={cn(
+        'hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium lg:inline-flex',
+        isLoading
+          ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300'
+          : 'border-slate-700/40 bg-sentinel-900/60 text-slate-400'
+      )}
+      title={lastSyncedAt ? `Last sync: ${new Date(lastSyncedAt).toLocaleTimeString()}` : 'Not synced yet'}
+    >
+      {isLoading ? (
+        <RefreshCw size={12} className="animate-spin" />
+      ) : (
+        <CircleCheck size={12} className="text-emerald-400" />
+      )}
+      <span className="tabular-nums">{isLoading ? 'Syncing…' : `Synced ${relative(lastSyncedAt)}`}</span>
+    </span>
+  );
+};
+
+export const Navbar: React.FC<{
   currentScreenTitle: string;
   isSandboxMode: boolean;
   onRefresh: () => void;
   isLoading: boolean;
+  lastSyncedAt: number | null;
+  onOpenPalette: () => void;
   onQuickSimulate: () => void;
   onToggleDemoTour: () => void;
   isDemoTourActive: boolean;
   onOpenShortcuts: () => void;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({
+  onToggleMobileMenu?: () => void;
+  onToggleCollapse?: () => void;
+  isSidebarCollapsed?: boolean;
+}> = ({
   currentScreenTitle,
   isSandboxMode,
   onRefresh,
   isLoading,
+  lastSyncedAt,
+  onOpenPalette,
   onQuickSimulate,
   onToggleDemoTour,
   isDemoTourActive,
-  onOpenShortcuts
+  onOpenShortcuts,
+  onToggleMobileMenu,
+  onToggleCollapse,
+  isSidebarCollapsed,
 }) => {
+  const [soundEnabled, setSoundEnabled] = useState(sound.isEnabled());
+
+  const handleToggleSound = () => {
+    const next = sound.toggle();
+    setSoundEnabled(next);
+  };
+
   return (
-    <header className="h-16 px-6 bg-sentinel-950/80 backdrop-blur border-b border-slate-800/80 flex items-center justify-between sticky top-0 z-40">
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-            <Shield className="w-5 h-5 text-slate-950 font-bold" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold tracking-wider text-base bg-gradient-to-r from-slate-100 via-cyan-200 to-cyan-400 bg-clip-text text-transparent">
-                SENTINEL
-              </span>
-              <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/50">
-                v1.0
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5 mt-0.5">
-              <span>PROJECT: ATLAS (Atlas Platform)</span>
-              <span>•</span>
-              <span className="text-cyan-400 font-medium">TARGET: v2.8.0</span>
-            </div>
-          </div>
-        </div>
+    <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-700/40 bg-sentinel-900/60 px-4 sm:px-6 py-2.5 sm:py-3 backdrop-blur">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        {onToggleMobileMenu && (
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              onToggleMobileMenu();
+            }}
+            aria-label="Open navigation drawer"
+            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/60 bg-sentinel-850 text-slate-300 transition-colors hover:border-slate-600 hover:text-white lg:hidden"
+          >
+            <Menu size={16} strokeWidth={1.8} />
+          </button>
+        )}
 
-        <div className="hidden md:block h-5 w-px bg-slate-800 mx-2" />
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={() => {
+              sound.play('click');
+              onToggleCollapse();
+            }}
+            aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isSidebarCollapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
+            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700/60 bg-sentinel-850 text-slate-400 hover:text-slate-200 transition-colors"
+          >
+            {isSidebarCollapsed ? (
+              <PanelLeft size={16} strokeWidth={1.8} />
+            ) : (
+              <PanelLeftClose size={16} strokeWidth={1.8} />
+            )}
+          </button>
+        )}
 
-        <div className="hidden md:block text-sm font-semibold text-slate-200">
-          {currentScreenTitle}
-        </div>
+        {/* Breadcrumb Navigation */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-slate-400">
+          <span className="hidden sm:inline font-medium text-slate-400">Atlas Core</span>
+          <ChevronRight size={13} className="hidden sm:inline text-slate-600" />
+          <h2 className="truncate text-[14px] sm:text-[15px] font-semibold tracking-tight text-slate-100">
+            {currentScreenTitle}
+          </h2>
+        </nav>
       </div>
 
-      <div className="flex items-center gap-2.5">
-        {/* Demo Tour Toggle Button */}
-        <button
-          onClick={onToggleDemoTour}
-          className={`h-9 flex items-center gap-1.5 px-3 rounded-lg text-xs font-semibold border transition-all ${
-            isDemoTourActive
-              ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50 shadow-md shadow-cyan-500/20'
-              : 'bg-slate-900 text-slate-300 border-slate-700/80 hover:text-cyan-300 hover:border-cyan-500/40'
-          }`}
-          title="Interactive Hackathon Demo Walkthrough"
+      <div className="flex items-center gap-1.5 sm:gap-2.5">
+        {/* Release SLA Milestone indicator */}
+        <span
+          title="Release 2.8.0 Deployment Target: Nov 22, 2026"
+          className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono text-slate-400 bg-white/[0.03] border border-white/[0.06]"
         >
-          <Compass className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="hidden sm:inline">Guided Demo Tour</span>
+          <Clock size={12} className="text-amber-400" />
+          <span>Release in 3d</span>
+        </span>
+
+        <SyncStatus lastSyncedAt={lastSyncedAt} isLoading={isLoading} />
+
+        {/* Palette trigger */}
+        <button
+          onClick={() => {
+            sound.play('click');
+            onOpenPalette();
+          }}
+          title="Command palette (⌘K)"
+          className="hidden items-center gap-2 rounded-lg border border-slate-700/50 bg-sentinel-900/80 px-2.5 sm:px-3 py-1.5 text-[12px] text-slate-500 transition-colors duration-150 hover:border-cyan-500/40 hover:text-slate-300 sm:flex"
+        >
+          <Search size={13} strokeWidth={1.8} />
+          <span className="hidden md:inline">Search everything…</span>
+          <kbd className="rounded border border-slate-600/60 bg-sentinel-850 px-1.5 font-mono text-[10px] font-bold text-slate-400">
+            ⌘K
+          </kbd>
         </button>
 
-        {/* Environment Badge */}
-        <div className="hidden lg:flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-mono border bg-slate-900 border-slate-700/80">
-          <span className={`w-2 h-2 rounded-full ${isSandboxMode ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
-          <span className="text-slate-300">
-            {isSandboxMode ? 'Sandbox Mode' : 'Live Tenant'}
-          </span>
-        </div>
-
-        {/* Deploy Now Shortcut */}
-        <button
-          onClick={onQuickSimulate}
-          className="h-9 flex items-center gap-2 px-3.5 bg-gradient-to-r from-rose-600 to-rose-500 hover:from-rose-500 hover:to-rose-400 text-white rounded-lg text-xs font-semibold shadow-lg shadow-rose-600/25 transition-all transform hover:scale-[1.02]"
+        {/* Environment pill */}
+        <span
+          className={cn(
+            'hidden items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold md:inline-flex',
+            isSandboxMode
+              ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+              : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-300'
+          )}
         >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">What Happens If We Deploy Now?</span>
-          <span className="sm:hidden">Deploy Gate</span>
-        </button>
+          {isSandboxMode ? <CloudOff size={12} /> : <Cloud size={12} />}
+          {isSandboxMode ? 'SANDBOX' : 'LIVE'}
+        </span>
 
-        {/* Keyboard Shortcuts Button */}
-        <button
-          onClick={onOpenShortcuts}
-          className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition-colors border border-slate-800"
-          title="Keyboard Shortcuts (?)"
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            sound.play('click');
+            onQuickSimulate();
+          }}
+          className="hidden sm:inline-flex"
         >
-          <Command className="w-4 h-4" />
-        </button>
+          <PlayCircle size={15} />
+          Deploy Check
+        </Button>
 
-        {/* Refresh */}
-        <button
-          onClick={onRefresh}
+        {/* Audio feedback toggle */}
+        <IconButton
+          icon={soundEnabled ? <Volume2 size={16} strokeWidth={1.8} /> : <VolumeX size={16} strokeWidth={1.8} className="text-slate-500" />}
+          label={soundEnabled ? 'Mute audio feedback' : 'Enable audio feedback'}
+          onClick={handleToggleSound}
+          active={soundEnabled}
+        />
+
+        <IconButton
+          icon={<Compass size={16} strokeWidth={1.8} />}
+          label="Toggle guided demo tour"
+          onClick={() => {
+            sound.play('click');
+            onToggleDemoTour();
+          }}
+          active={isDemoTourActive}
+        />
+        <IconButton
+          icon={<CircleHelp size={16} strokeWidth={1.8} />}
+          label="Keyboard shortcuts (?)"
+          onClick={() => {
+            sound.play('click');
+            onOpenShortcuts();
+          }}
+        />
+        <IconButton
+          icon={
+            <RefreshCw
+              size={16}
+              strokeWidth={1.8}
+              className={isLoading ? 'animate-spin text-cyan-400' : undefined}
+            />
+          }
+          label="Refresh data"
+          onClick={() => {
+            sound.play('click');
+            onRefresh();
+          }}
           disabled={isLoading}
-          className="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-cyan-400 hover:bg-slate-800/80 rounded-lg transition-colors border border-slate-800"
-          title="Refresh Connected Atlassian Data"
-        >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-cyan-400' : ''}`} />
-        </button>
+        />
       </div>
     </header>
   );

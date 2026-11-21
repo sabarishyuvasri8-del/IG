@@ -4,7 +4,8 @@ import {
   MOCK_GRAPH_NODES,
   MOCK_GRAPH_EDGES,
   MOCK_ADRS,
-  MOCK_INTEGRATION_HEALTH
+  MOCK_INTEGRATION_HEALTH,
+  MOCK_RISK_HISTORY
 } from '../../../../src/mock/atlassianData.js';
 import { graphEngine } from '../../../../src/engine/graphEngine.js';
 import { aiInvestigator } from '../../../../src/engine/aiInvestigator.js';
@@ -19,8 +20,10 @@ class BridgeClient {
 
   isLocalMode(): boolean {
     if (this.forcedLocalMode) return true;
+    if (typeof window === 'undefined') return true;
     try {
-      return typeof window === 'undefined' || !(window as any).__bridge__ && !(window as any).parent;
+      const forgeBridge = (window as any).__bridge;
+      return !forgeBridge || typeof forgeBridge.callBridge !== 'function';
     } catch {
       return true;
     }
@@ -66,6 +69,7 @@ class BridgeClient {
             unresolvedDependenciesCount: processed.summary.blockersCount,
             topRisks: MOCK_RISKS.slice(0, 5),
             graphSummary: processed.summary,
+            riskHistory: MOCK_RISK_HISTORY,
             recentActivity: [
               { type: 'RISK_DETECTED', text: 'Critical blocker identified: AUTH-104 blocks PAY-209', time: '10m ago' },
               { type: 'POLICY_VIOLATION', text: 'ADR-014 Dual-Auth Review missing for PR #42', time: '25m ago' },

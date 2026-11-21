@@ -164,7 +164,7 @@ Where authorized, Bitbucket repositories and open pull requests are queried via:
 
 ## 7. Model Context Protocol (MCP) Server Integration
 
-SENTINEL provides a full-stretched Model Context Protocol (MCP) server in [`mcp-server/`](file:///Users/sabarish/Atlas/mcp-server/) conforming to the official `@modelcontextprotocol/sdk` standard.
+SENTINEL provides a complete Model Context Protocol (MCP) server in [`mcp-server/`](file:///Users/sabarish/Atlas/mcp-server/) conforming to the official `@modelcontextprotocol/sdk` standard.
 
 ### User Account Authentication
 External AI clients connect using the user's Atlassian credentials via environment variables or CLI flags (`--url`, `--email`, `--token`, `--bearer`, `--transport`, `--port`):
@@ -178,7 +178,7 @@ External AI clients connect using the user's Atlassian credentials via environme
 
 When credentials are provided, SENTINEL authenticates via HTTP Basic Auth or Bearer Token (`api.asUser` equivalent) and queries real live Jira Cloud issues, components, versions, and Confluence ADRs. If credentials are not supplied, the server falls back gracefully to simulated benchmark mode with explicit source provenance tagging.
 
-### Exposed MCP Tools (16 Enterprise Tools)
+### Exposed MCP Tools (16 tools)
 1. `sentinel_test_connection`: Tests authentication against Atlassian Cloud and returns user profile, site URL, latency, and accessible projects.
 2. `sentinel_get_release_readiness`: Evaluates 100-point release readiness score, verdict, and transparent deduction breakdown.
 3. `sentinel_simulate_deployment_what_if`: Signature "What Happens If We Deploy Now?" feature. Simulates hypothetical mitigation of blockers and recalculates score and outage probability in real time.
@@ -189,7 +189,7 @@ When credentials are provided, SENTINEL authenticates via HTTP Basic Auth or Bea
 8. `sentinel_investigate_issue`: Deep 360° investigation of a Jira issue with 4-tier structured reasoning (Facts, Conclusions, Assumptions, Recommendations).
 9. `sentinel_stage_mitigation_action`: Stages a mitigation workflow for human approval (zero unconfirmed autonomous writes).
 10. `sentinel_execute_approved_action`: Human-in-the-Loop execution on Jira Cloud with immutable local audit logging (`.sentinel_audit_log.json`). Requires `confirmed: true`.
-11. `sentinel_get_audit_trail`: Retrieves the immutable audit log for enterprise SOC2 compliance.
+11. `sentinel_get_audit_trail`: Retrieves the append-only audit log for compliance export.
 12. `sentinel_jql_search_issues`: Arbitrary JQL query execution with automated SENTINEL risk scoring and blocker enrichment.
 13. `sentinel_analyze_pr_impact`: Evaluates in-flight PRs or branch changes against Confluence ADR policies and component ownership before merging.
 14. `sentinel_generate_release_notes`: Generates executive, changelog-grounded release notes combining completed features, in-flight blockers, governed ADRs, and risk disclosures.

@@ -26,7 +26,7 @@ This document tracks the phased development milestones and live feature implemen
 | **Deterministic Risk Engine** | Engine | 🧪 Tested | 7 categories, severity × blast radius scoring, zero arbitrary percentages. Unit tested. |
 | **Dependency Graph Engine** | Engine | 🧪 Tested | Topological sorting, BFS critical path traversal, circular dependency detection. 100% test coverage. |
 | **Decision Intelligence (ADR Matching)** | Engine | 🧪 Tested | Flags architecture conflicts between Jira/PRs and Confluence ADRs. Unit tested. |
-| **"What Happens If We Deploy Now?"** | Signature | 🧪 Tested | Comprehensive release simulation, readiness score (0-100), failure mode breakdown. Unit tested. |
+| **"What Happens If We Deploy Now?"** | Signature | 🧪 Tested | Release simulation, readiness score (0-100), failure mode breakdown. Unit tested. |
 | **Screen 1: Command Center** | Frontend | 🧪 Tested | Dark-first enterprise dashboard with health metrics, blocker highlights, and activity feed. |
 | **Screen 2: Risk Explorer** | Frontend | 🧪 Tested | Categorized risk cards, severity filters, evidence drawer with direct Jira links. |
 | **Screen 3: Dependency Map** | Frontend | 🧪 Tested | Interactive SVG graph with node selection, circular path highlighting, zoom/pan controls, and legend. |
@@ -36,8 +36,8 @@ This document tracks the phased development milestones and live feature implemen
 | **Screen 7: Action Center** | Frontend | 🧪 Tested | Human-in-the-Loop approval modals, Jira issue/comment execution, audit history in Forge storage. |
 | **Screen 8: Integration Settings** | Frontend | 🧪 Tested | Connection health status, scope diagnostics, environment switcher. |
 | **Atlassian Rovo Agent Integration** | Bonus | 🧪 Tested | `rovo:agent` definition + 3 exposed Forge actions. |
-| **MCP Integration Interface** | Bonus | 🧪 Tested | Full-stretched enterprise Model Context Protocol (MCP) server in `mcp-server/` with 16 tools, dynamic resource templates, prompts, dual transport (stdio + SSE), multi-auth (Basic + Bearer), and CLI diagnostics. 34/34 monorepo tests passing. |
-| **Unit & Integration Test Suite** | Testing | 🧪 Tested | 34/34 passing tests across backend, frontend, and MCP integration test runners. |
+| **MCP Integration Interface** | Bonus | 🧪 Tested | Complete Model Context Protocol (MCP) server in `mcp-server/` with 16 tools, dynamic resource templates, prompts, dual transport (stdio + SSE), multi-auth (Basic + Bearer), and CLI diagnostics. Root + frontend suites passing (27 tests, 2026-11-06). |
+| **Unit & Integration Test Suite** | Testing | 🧪 Tested | Root engine suite (23 tests) + frontend App suite (4 tests) passing; MCP suite requires root `dist/` rebuild first. |
 
 ---
 
@@ -72,7 +72,7 @@ This document tracks the phased development milestones and live feature implemen
 - [x] MCP-compatible tool definitions.
 
 ### Phase 6 — Advanced Interface (Custom UI)
-- [x] Dark-first enterprise UI system (deep navy/charcoal, electric blue/cyan accents).
+- [x] True-black enterprise UI system (true black base, cyan/electric-blue accents).
 - [x] Screen 1: Command Center.
 - [x] Screen 2: Risk Explorer.
 - [x] Screen 3: Dependency Map (interactive SVG).
@@ -93,11 +93,10 @@ This document tracks the phased development milestones and live feature implemen
 - [x] Devpost submission materials.
 
 ### Phase 9 — Enterprise UI Enhancements & Interactive Demo Suite
-- [x] Guided Demo Tour: 8-step interactive narrative walkthrough with auto-play and step pills.
-- [x] "What Happens If We Deploy Now?" What-If Sandbox: Interactive toggles recalculating readiness score (42 -> 100) and failure probability in real-time.
-- [x] Dependency Map Physics & Dragging: Draggable SVG nodes, Tiered/Radial layout presets, Blocker Chain pulsing highlight, and SVG export.
-- [x] Enterprise 2D Risk Matrix: Severity vs Blast Radius interactive heatmap view with JSON export.
-- [x] Grounded AI Reasoning Stream: Multi-step animated thinking progress, anti-prompt injection inspector, and Markdown export.
-- [x] ADR Conflict Analysis Studio: Side-by-side policy mandate vs in-flight PR code drift inspection.
-- [x] Subsystem Diagnostics Ping: Real-time latency probes across Jira, Confluence, Teamwork Graph, Rovo, and Forge storage.
-- [x] Global Hotkeys & Toast System: Numeric navigation (1-8), quick tour (T), shortcuts modal (?), and action toasts.
+### Phase 10 — UI Redesign (2026-11-06)
+- [x] Full interface redesign on a shared design kit (`static/frontend/src/components/ui.tsx`).
+- [x] Shared visual tokens reworked to a true-black theme; Guided Demo Tour and shortcut modal restyled.
+- [x] Replaced in redesign: What-If Risk Sandbox toggles (Release Guardian now runs gate analysis + mitigation staging), 2D Risk Matrix heatmap, AI reasoning-stream modals, and the side-by-side ADR Conflict Analysis Studio (replaced by conflict panels on ADR cards).
+- [x] Dependency Map physics kept: draggable SVG nodes, Tiered/Radial/Flow layout presets, blocker chain highlighting, SVG export.
+- [x] Subsystem diagnostics: runs are simulated (1.2s spinner + summary), not live latency probes.
+- [x] Guided Demo Tour kept (8 steps, restyled). Global hotkeys (1-8, T, ?) and toasts kept.

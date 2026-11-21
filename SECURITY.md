@@ -22,6 +22,8 @@ In enterprise environments, Jira issue summaries, descriptions, Confluence text,
 
 SENTINEL mitigates this via a multi-tiered defense:
 
+> Note: the default release implements this pipeline deterministically (rule-based responses, query sanitization, structured output). The LLM pipeline applies when an external model gateway is configured.
+
 ```mermaid
 flowchart LR
     INPUT["Untrusted Jira/Confluence Content"] --> SANITIZE["Input Sanitizer & Stripper"]

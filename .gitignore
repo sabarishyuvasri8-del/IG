@@ -7,4 +7,8 @@ mcp-server/dist
 .sentinel_audit_log.json
 .DS_Store
 *.log
+.agents/
+skills-lock.json
+.vercel
+
 

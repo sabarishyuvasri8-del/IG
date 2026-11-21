@@ -1,139 +1,177 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  ShieldCheck,
+  AlertCircle,
+  ExternalLink,
+  Bot,
+  FileText,
+  ArrowRight,
+} from 'lucide-react';
 import { RecommendedAction } from '../types';
-import { CheckCircle2, XCircle, AlertTriangle, ArrowRight, Loader2 } from 'lucide-react';
+import { Button, EnvKey } from './ui';
+import { cn } from '../utils/cn';
 
-interface ActionApprovalModalProps {
+const TYPE_LABELS: Record<RecommendedAction['actionType'], string> = {
+  CREATE_JIRA_ISSUE: 'Create Jira Issue',
+  ADD_COMMENT: 'Add Jira Comment',
+  ASSIGN_ISSUE: 'Assign Component Lead',
+  LINK_ISSUES: 'Link Issues',
+  REQUEST_REVIEW: 'Request Architecture Review',
+};
+
+export const ActionApprovalModal: React.FC<{
   action: RecommendedAction | null;
   onClose: () => void;
-  onConfirm: (action: RecommendedAction) => Promise<void>;
-}
+  onConfirm: (action: RecommendedAction) => void | Promise<void>;
+}> = ({ action, onClose, onConfirm }) => {
+  const [justification, setJustification] = useState('');
+  const [confirmCheck, setConfirmCheck] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-export const ActionApprovalModal: React.FC<ActionApprovalModalProps> = ({
-  action,
-  onClose,
-  onConfirm
-}) => {
-  const [isExecuting, setIsExecuting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (action) {
+      setJustification('');
+      setConfirmCheck(false);
+      setSubmitting(false);
+    }
+  }, [action]);
+
+  // Escape to dismiss
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    if (action) window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [action, onClose]);
 
   if (!action) return null;
 
-  const handleExecute = async () => {
+  const handleConfirm = async () => {
+    setSubmitting(true);
     try {
-      setIsExecuting(true);
-      setError(null);
       await onConfirm(action);
-      setIsExecuting(false);
       onClose();
-    } catch (err: any) {
-      setIsExecuting(false);
-      setError(err.message || 'Action execution failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  const targetKey = action.payload?.issueKey || action.targetEntityKey;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="relative w-full max-w-xl bg-sentinel-900 border border-slate-700/80 rounded-xl shadow-2xl p-6 overflow-hidden">
-        {/* Glow accent */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500" />
+    <div className="fixed inset-0 z-[90] flex items-center justify-center">
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-sentinel-950/80 backdrop-blur-sm animate-fade-in" onClick={onClose} />
 
-        <div className="flex items-start justify-between pb-4 border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
+      {/* Dialog */}
+      <div className="relative mx-4 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-600/50 bg-sentinel-850 shadow-lift animate-scale-in">
+        {/* Header */}
+        <div className="flex items-start justify-between border-b border-slate-700/40 px-6 py-4">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 shadow-glow-accent">
+              <ShieldCheck size={18} />
+            </span>
             <div>
-              <h3 className="text-base font-semibold text-slate-100">
-                Human-in-the-Loop Approval Required
-              </h3>
-              <p className="text-xs text-slate-400">
-                Consequential write action requires explicit authorized confirmation
-              </p>
+              <h3 className="text-base font-bold text-slate-50">Approve Write Action</h3>
+              <p className="text-xs text-slate-500">Human-in-the-Loop authorization required</p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            disabled={isExecuting}
-            className="text-slate-400 hover:text-slate-200 transition-colors p-1"
-          >
-            ✕
+          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-700/40 hover:text-slate-200" aria-label="Close">
+            <X size={18} />
           </button>
         </div>
 
-        <div className="py-4 space-y-4 text-sm">
+        {/* Body */}
+        <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+          {/* Action summary */}
+          <div className="rounded-xl border border-slate-700/50 bg-sentinel-900/70 p-4">
+            <div className="flex items-center gap-2">
+              <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-[11px] font-bold text-cyan-300 uppercase tracking-wider border border-cyan-500/20">
+                {TYPE_LABELS[action.actionType] ?? action.actionType}
+              </span>
+              {targetKey && <EnvKey>{targetKey}</EnvKey>}
+            </div>
+            <p className="mt-3 text-sm font-semibold text-slate-100">{action.title}</p>
+            <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
+              {action.description || action.reason}
+            </p>
+          </div>
+
+          {/* Evidence trace */}
           <div>
-            <label className="text-xs font-mono text-slate-400 uppercase tracking-wider">Proposed Action</label>
-            <div className="mt-1 font-semibold text-slate-200">{action.title}</div>
-            <p className="mt-1 text-xs text-slate-300">{action.description}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 p-3 bg-sentinel-950/70 border border-slate-800/80 rounded-lg text-xs">
-            <div>
-              <span className="text-slate-500 font-mono">Action Type:</span>
-              <div className="mt-0.5 font-mono text-cyan-300">{action.actionType}</div>
-            </div>
-            <div>
-              <span className="text-slate-500 font-mono">Target Entity:</span>
-              <div className="mt-0.5 font-mono text-slate-200">{action.targetEntityType}: {action.targetEntityKey}</div>
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+              <FileText size={12} /> Supporting Evidence
+            </p>
+            <div className="rounded-xl border border-slate-700/40 bg-sentinel-900/50 px-4 py-3">
+              <p className="text-[13px] leading-relaxed text-slate-300">{action.supportingEvidence}</p>
             </div>
           </div>
 
+          {/* AI provenance callout */}
+          <div className="flex items-start gap-2.5 rounded-xl border border-violet-500/25 bg-violet-500/10 px-4 py-3">
+            <Bot size={16} className="mt-0.5 shrink-0 text-violet-400" />
+            <p className="text-xs leading-relaxed text-violet-300">
+              This proposal was synthesized by SENTINEL from your Jira and Confluence data. Review it
+              the way you would review a colleague's suggestion — content is not executed until you
+              authorize it here.
+            </p>
+          </div>
+
+          {/* Justification */}
           <div>
-            <label className="text-xs font-mono text-slate-400 uppercase tracking-wider">Reason & Evidentiary Grounding</label>
-            <div className="mt-1 p-2.5 bg-sentinel-950/50 border border-slate-800/60 rounded text-xs text-slate-300">
-              <span className="text-amber-400 font-medium">Why: </span>
-              {action.reason}
-              <div className="mt-1.5 pt-1.5 border-t border-slate-800/80 text-[11px] text-slate-400">
-                <span className="text-cyan-400 font-mono">Evidence: </span>
-                {action.supportingEvidence}
-              </div>
-            </div>
+            <label htmlFor="justification" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+              Justification (recorded in audit log)
+            </label>
+            <textarea
+              id="justification"
+              rows={2}
+              value={justification}
+              onChange={e => setJustification(e.target.value)}
+              placeholder="Why is this action needed?"
+              className="w-full resize-none rounded-lg border border-slate-700/50 bg-sentinel-900/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-cyan-500/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
+            />
           </div>
 
-          <div>
-            <label className="text-xs font-mono text-slate-400 uppercase tracking-wider">Payload Preview (To be dispatched to Jira REST)</label>
-            <pre className="mt-1 p-2.5 bg-slate-950 rounded border border-slate-800 text-[11px] font-mono text-emerald-400 overflow-x-auto max-h-32">
-              {JSON.stringify(action.payload, null, 2)}
-            </pre>
-          </div>
+          {/* Explicit acknowledgement */}
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-700/50 bg-sentinel-900/50 px-4 py-3">
+            <input
+              type="checkbox"
+              checked={confirmCheck}
+              onChange={e => setConfirmCheck(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-cyan-500"
+            />
+            <span className="text-[13px] leading-snug text-slate-300">
+              I understand this will{' '}
+              <span className="font-semibold text-slate-100">
+                write directly to the connected Jira project
+              </span>{' '}
+              on my behalf.
+            </span>
+          </label>
+        </div>
 
-          {error && (
-            <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded text-xs text-rose-300">
-              {error}
-            </div>
+        {/* Footer */}
+        <div
+          className={cn(
+            'flex items-center justify-between gap-3 border-t border-slate-700/40 px-6 py-4',
+            !confirmCheck && 'opacity-60'
           )}
-        </div>
-
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isExecuting}
-            className="h-9 px-4 flex items-center justify-center text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
-          >
+        >
+          <Button variant="ghost" onClick={onClose} disabled={submitting}>
             Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleExecute}
-            disabled={isExecuting}
-            className="h-9 flex items-center gap-2 px-4 text-xs font-semibold text-slate-950 bg-gradient-to-r from-cyan-400 to-cyan-300 hover:from-cyan-300 hover:to-cyan-200 rounded-lg shadow-lg shadow-cyan-500/20 transition-all transform hover:scale-[1.01]"
+          </Button>
+          <Button
+            variant="primary"
+            onClick={handleConfirm}
+            disabled={!confirmCheck || submitting}
           >
-            {isExecuting ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Executing in Jira...
-              </>
-            ) : (
-              <>
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Approve & Execute Action
-              </>
-            )}
-          </button>
+            {submitting ? 'Dispatching…' : 'Authorize & Dispatch'}
+            {!submitting && <ArrowRight size={15} />}
+          </Button>
         </div>
       </div>
     </div>
   );
 };
-

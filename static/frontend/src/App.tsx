@@ -1,19 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Navbar } from './components/Navbar';
 import { Sidebar, ScreenId } from './components/Sidebar';
 import { ActionApprovalModal } from './components/ActionApprovalModal';
 import { ToastContainer } from './components/ToastContainer';
 import { DemoTour } from './components/DemoTour';
 import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
-import { CommandCenter } from './screens/CommandCenter';
-import { RiskExplorer } from './screens/RiskExplorer';
-import { DependencyMap } from './screens/DependencyMap';
-import { AIInvestigator } from './screens/AIInvestigator';
-import { ReleaseGuardian } from './screens/ReleaseGuardian';
-import { DecisionIntel } from './screens/DecisionIntel';
-import { ActionCenter } from './screens/ActionCenter';
-import { SettingsScreen } from './screens/SettingsScreen';
+import { CommandPalette } from './components/CommandPalette';
+import { Skeleton } from './components/ui';
 import { bridge } from './bridge/bridgeClient';
+import { sound } from './utils/sound';
+
+// Screens are code-split: only the active screen's chunk is fetched.
+const CommandCenter = lazy(() => import('./screens/CommandCenter').then(m => ({ default: m.CommandCenter })));
+const RiskExplorer = lazy(() => import('./screens/RiskExplorer').then(m => ({ default: m.RiskExplorer })));
+const DependencyMap = lazy(() => import('./screens/DependencyMap').then(m => ({ default: m.DependencyMap })));
+const AIInvestigator = lazy(() => import('./screens/AIInvestigator').then(m => ({ default: m.AIInvestigator })));
+const ReleaseGuardian = lazy(() => import('./screens/ReleaseGuardian').then(m => ({ default: m.ReleaseGuardian })));
+const DecisionIntel = lazy(() => import('./screens/DecisionIntel').then(m => ({ default: m.DecisionIntel })));
+const ActionCenter = lazy(() => import('./screens/ActionCenter').then(m => ({ default: m.ActionCenter })));
+const SettingsScreen = lazy(() => import('./screens/SettingsScreen').then(m => ({ default: m.SettingsScreen })));
 import {
   RiskItem,
   DependencyGraphData,
@@ -23,6 +28,19 @@ import {
   IntegrationHealth,
   ToastNotification
 } from './types';
+
+// Chunk-load placeholder matching the design kit's skeleton language
+const ScreenFallback: React.FC = () => (
+  <div className="space-y-6 animate-fade-in">
+    <Skeleton className="h-24 w-full" />
+    <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+      <Skeleton className="h-28 w-full lg:col-span-2" />
+      <Skeleton className="h-28 w-full" />
+      <Skeleton className="h-28 w-full" />
+    </div>
+    <Skeleton className="h-64 w-full" />
+  </div>
+);
 
 export const App: React.FC = () => {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('command-center');
@@ -50,12 +68,21 @@ export const App: React.FC = () => {
   // Demo Tour & Shortcuts Modal State
   const [isDemoTourActive, setIsDemoTourActive] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+
+  // Unified data freshness + simulation history
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const [simHistory, setSimHistory] = useState<
+    { releaseName: string; readinessScore: number; verdict: string; generatedAt: number }[]
+  >([]);
 
   const showToast = (
     title: string,
     message?: string,
     type: 'success' | 'info' | 'warn' | 'error' = 'info'
   ) => {
+    sound.play(type === 'error' || type === 'warn' ? 'alert' : 'success');
     const id = `toast-${Date.now()}-${Math.random()}`;
     const newToast: ToastNotification = { id, title, message, type, timestamp: Date.now() };
     setToasts(prev => [newToast, ...prev].slice(0, 5));
@@ -108,7 +135,30 @@ export const App: React.FC = () => {
       if (auditRes?.success) setAuditLogs(auditRes.data);
       if (healthRes?.success) setHealth(healthRes.data);
 
+      // Surface degraded (fallback mock) responses instead of silently faking healthy data
+      const degradedRes = [cmdRes, risksRes, reportRes, decisionsRes].find(r => r?.degraded);
+      if (degradedRes) {
+        showToast(
+          'Degraded Integrations',
+          degradedRes.error || 'Live Atlassian data unavailable — showing synthetic fallback data',
+          'warn'
+        );
+      }
+
       setIsLoading(false);
+      setLastSyncedAt(Date.now());
+      // Seed/refresh the simulation history ledger with the current release
+      if (reportRes?.success) {
+        setSimHistory(prev => {
+          const entry = {
+            releaseName: reportRes.data.releaseName,
+            readinessScore: reportRes.data.readinessScore,
+            verdict: reportRes.data.verdict,
+            generatedAt: Date.now()
+          };
+          return [entry, ...prev.filter(p => p.releaseName !== entry.releaseName)].slice(0, 10);
+        });
+      }
     } catch (err) {
       console.error('Error loading Sentinel data:', err);
       setIsLoading(false);
@@ -135,7 +185,19 @@ export const App: React.FC = () => {
         return;
       }
 
+      // ⌘K / Ctrl+K — command palette (also while focused in inputs)
+      if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setIsPaletteOpen(prev => !prev);
+        return;
+      }
+
       switch (e.key) {
+        case 'p':
+        case 'P':
+          if (e.shiftKey) return;
+          setIsPaletteOpen(prev => !prev);
+          break;
         case '1':
           setCurrentScreen('command-center');
           break;
@@ -196,6 +258,17 @@ export const App: React.FC = () => {
       const res = await bridge.callBackend<any>('getReleaseReadiness', { releaseName });
       if (res?.success) {
         setReleaseReport(res.data);
+        setSimHistory(prev =>
+          [
+            {
+              releaseName,
+              readinessScore: res.data.readinessScore,
+              verdict: res.data.verdict,
+              generatedAt: Date.now()
+            },
+            ...prev
+          ].slice(0, 10)
+        );
         showToast(
           'Gate Evaluated',
           `Release ${releaseName} simulated: Score ${res.data.readinessScore}/100`,
@@ -250,15 +323,15 @@ export const App: React.FC = () => {
 
   const getScreenTitle = () => {
     switch (currentScreen) {
-      case 'command-center': return 'Executive Command Center';
-      case 'risk-explorer': return 'Risk Intelligence Explorer';
-      case 'dependency-map': return 'Interactive Dependency Map';
-      case 'ai-investigator': return 'SENTINEL AI Investigator';
-      case 'release-guardian': return 'Release Guardian: What Happens If We Deploy Now?';
-      case 'decision-intel': return 'Decision Intelligence & ADR Knowledge Base';
-      case 'action-center': return 'Action Center & Governance Workflows';
-      case 'settings': return 'Integration Architecture & Settings';
-      default: return 'SENTINEL Risk Intelligence';
+      case 'command-center': return 'Command Center';
+      case 'risk-explorer': return 'Risk Explorer';
+      case 'dependency-map': return 'Dependency Map';
+      case 'ai-investigator': return 'AI Investigator';
+      case 'release-guardian': return 'Release Guardian';
+      case 'decision-intel': return 'Decision Intelligence';
+      case 'action-center': return 'Action Center';
+      case 'settings': return 'Settings';
+      default: return 'Risk Intelligence';
     }
   };
 
@@ -276,9 +349,14 @@ export const App: React.FC = () => {
       {/* Sidebar */}
       <Sidebar
         activeScreen={currentScreen}
-        onSelectScreen={setCurrentScreen}
+        onSelectScreen={screen => {
+          setCurrentScreen(screen);
+          setIsMobileSidebarOpen(false);
+        }}
         activeRiskCount={risks.length}
         blockerCount={risks.filter(r => r.classification === 'CONFIRMED_BLOCKER').length}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
 
       {/* Main Area */}
@@ -288,10 +366,13 @@ export const App: React.FC = () => {
           isSandboxMode={isSandboxMode}
           onRefresh={loadAllData}
           isLoading={isLoading}
+          lastSyncedAt={lastSyncedAt}
+          onOpenPalette={() => setIsPaletteOpen(true)}
           onQuickSimulate={() => setCurrentScreen('release-guardian')}
           onToggleDemoTour={() => setIsDemoTourActive(prev => !prev)}
           isDemoTourActive={isDemoTourActive}
           onOpenShortcuts={() => setShowShortcutsModal(true)}
+          onToggleMobileMenu={() => setIsMobileSidebarOpen(prev => !prev)}
         />
 
         {/* Guided Demo Walkthrough Bar */}
@@ -303,8 +384,9 @@ export const App: React.FC = () => {
           />
         )}
 
-        <main className="flex-1 overflow-y-auto p-6 lg:p-8 overscroll-contain">
-          <div className="w-full max-w-7xl mx-auto space-y-6">
+        <main className="flex-1 overflow-y-auto p-5 lg:p-6 overscroll-contain">
+          <div className="mx-auto w-full max-w-[1400px] space-y-5">
+            <Suspense fallback={<ScreenFallback />}>
             {currentScreen === 'command-center' && (
               <CommandCenter
                 data={commandData}
@@ -378,7 +460,15 @@ export const App: React.FC = () => {
             )}
 
             {currentScreen === 'decision-intel' && (
-              <DecisionIntel decisions={decisions} />
+              <DecisionIntel
+                decisions={decisions}
+                onStageAction={act => {
+                  setStagedActions(prev => [act, ...prev]);
+                  showToast('Mitigation Staged', `Staged: ${act.title}`, 'info');
+                  setCurrentScreen('action-center');
+                }}
+                onShowToast={showToast}
+              />
             )}
 
             {currentScreen === 'action-center' && (
@@ -398,9 +488,24 @@ export const App: React.FC = () => {
                 onShowToast={showToast}
               />
             )}
+            </Suspense>
           </div>
         </main>
       </div>
+
+      {/* ⌘K Command Palette */}
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        onClose={() => setIsPaletteOpen(false)}
+        risks={risks}
+        decisions={decisions}
+        actions={stagedActions}
+        onNavigate={setCurrentScreen}
+        onSelectRisk={setSelectedRisk}
+        onRefresh={loadAllData}
+        onToggleDemoTour={() => setIsDemoTourActive(prev => !prev)}
+        onOpenShortcuts={() => setShowShortcutsModal(true)}
+      />
 
       {/* Human-in-the-Loop Write Approval Modal */}
       <ActionApprovalModal

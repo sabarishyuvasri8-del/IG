@@ -1,68 +1,49 @@
 import React from 'react';
-import { CheckCircle2, AlertTriangle, AlertOctagon, Info, X } from 'lucide-react';
+import { X, CheckCircle2, Info, AlertTriangle, XCircle } from 'lucide-react';
 import { ToastNotification } from '../types';
+import { cn } from '../utils/cn';
 
-interface ToastContainerProps {
-  toasts: ToastNotification[];
-  onDismiss: (id: string) => void;
-}
-
-export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) => {
-  if (toasts.length === 0) return null;
-
-  return (
-    <div className="fixed top-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
-      {toasts.map(toast => {
-        const getStyles = () => {
-          switch (toast.type) {
-            case 'success':
-              return {
-                bg: 'bg-emerald-950/90 border-emerald-500/40 text-emerald-200',
-                icon: <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              };
-            case 'warn':
-              return {
-                bg: 'bg-amber-950/90 border-amber-500/40 text-amber-200',
-                icon: <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-              };
-            case 'error':
-              return {
-                bg: 'bg-rose-950/90 border-rose-500/40 text-rose-200',
-                icon: <AlertOctagon className="w-4 h-4 text-rose-400 shrink-0" />
-              };
-            default:
-              return {
-                bg: 'bg-slate-900/90 border-cyan-500/40 text-cyan-200',
-                icon: <Info className="w-4 h-4 text-cyan-400 shrink-0" />
-              };
-          }
-        };
-
-        const style = getStyles();
-
-        return (
-          <div
-            key={toast.id}
-            className={`pointer-events-auto flex items-start gap-3 p-3.5 rounded-xl border shadow-xl backdrop-blur-md transition-all duration-200 animate-in fade-in slide-in-from-top-2 ${style.bg}`}
-          >
-            <div className="mt-0.5">{style.icon}</div>
-            <div className="flex-1 min-w-0">
-              <div className="text-xs font-bold leading-tight">{toast.title}</div>
-              {toast.message && (
-                <div className="text-[11px] text-slate-300 mt-0.5 leading-snug">{toast.message}</div>
-              )}
-            </div>
-            <button
-              onClick={() => onDismiss(toast.id)}
-              className="text-slate-400 hover:text-slate-200 transition-colors p-0.5 rounded"
-              title="Dismiss"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        );
-      })}
-    </div>
-  );
+const toastMeta = {
+  success: { icon: CheckCircle2, className: 'border-emerald-500/30 bg-emerald-950/90 text-emerald-300', iconBg: 'bg-emerald-500/15 text-emerald-400' },
+  info:    { icon: Info,        className: 'border-blue-500/30 bg-blue-950/90 text-blue-300',        iconBg: 'bg-blue-500/15 text-blue-400' },
+  warn:    { icon: AlertTriangle, className: 'border-amber-500/30 bg-amber-950/90 text-amber-300',    iconBg: 'bg-amber-500/15 text-amber-400' },
+  error:   { icon: XCircle,     className: 'border-rose-500/30 bg-rose-950/90 text-rose-300',        iconBg: 'bg-rose-500/15 text-rose-400' },
 };
 
+export const ToastContainer: React.FC<{
+  toasts: ToastNotification[];
+  onDismiss: (id: string) => void;
+}> = ({ toasts, onDismiss }) => (
+  <div className="pointer-events-none fixed bottom-6 right-6 z-[100] flex w-96 flex-col gap-2.5">
+    {toasts.map(toast => {
+      const meta = toastMeta[toast.type] ?? toastMeta.info;
+      const Icon = meta.icon;
+      return (
+        <div
+          key={toast.id}
+          className={cn(
+            'pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lift backdrop-blur-lg animate-toast-in',
+            meta.className
+          )}
+        >
+          <span className={cn('mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg', meta.iconBg)}>
+            <Icon size={15} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-semibold text-slate-100">{toast.title}</p>
+            {toast.message && (
+              <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-400">{toast.message}</p>
+            )}
+          </div>
+          <button
+            onClick={() => onDismiss(toast.id)}
+            className="shrink-0 rounded p-1 text-slate-500 transition-colors hover:bg-white/5 hover:text-slate-200"
+            aria-label="Dismiss notification"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      );
+    })}
+  </div>
+);

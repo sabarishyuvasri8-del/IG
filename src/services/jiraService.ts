@@ -35,6 +35,24 @@ export class JiraService {
   }
 
   /**
+   * Escapes user-supplied values before embedding them in JQL literals and
+   * rejects values outside the expected shape. Without this, a malicious
+   * releaseName/projectKey could alter query semantics (JQL injection).
+   */
+  private sanitizeJqlValue(value: string, field: string): string {
+    const trimmed = String(value ?? '').trim();
+    if (!trimmed || trimmed.length > 64) {
+      throw new Error(`Invalid ${field}: must be a non-empty string of at most 64 characters`);
+    }
+    // Disallow JQL control characters and operator keywords entirely.
+    if (/[\\"'<>(){};]|--|\s+(AND|OR|NOT|ORDER|CONTAINS|IN)\s+/i.test(trimmed)) {
+      throw new Error(`Invalid ${field}: contains illegal characters or JQL operators`);
+    }
+    // Escape any remaining quotes/backslashes for safe single or double-quoted literals.
+    return trimmed.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  }
+
+  /**
    * Fetches issues for a project or release version.
    */
   async getIssuesByRelease(projectKey: string, versionName?: string): Promise<JiraIssue[]> {
@@ -43,9 +61,10 @@ export class JiraService {
     }
 
     try {
+      const safeProjectKey = this.sanitizeJqlValue(projectKey, 'projectKey');
       const jql = versionName
-        ? `project = "${projectKey}" AND fixVersion = "${versionName}" ORDER BY priority DESC`
-        : `project = "${projectKey}" ORDER BY updated DESC`;
+        ? `project = "${safeProjectKey}" AND fixVersion = "${this.sanitizeJqlValue(versionName, 'versionName')}" ORDER BY priority DESC`
+        : `project = "${safeProjectKey}" ORDER BY updated DESC`;
 
       const response = await api.asUser().requestJira(route`/rest/api/3/search?jql=${jql}&maxResults=50&fields=summary,status,priority,issuetype,components,fixVersions,assignee,reporter,issuelinks,created,updated,duedate`);
 
@@ -86,7 +105,8 @@ export class JiraService {
     }
 
     try {
-      const response = await api.asUser().requestJira(route`/rest/api/3/project/${projectKey}/components`);
+      const safeProjectKey = this.sanitizeJqlValue(projectKey, 'projectKey');
+      const response = await api.asUser().requestJira(route`/rest/api/3/project/${safeProjectKey}/components`);
       if (!response.ok) {
         return MOCK_COMPONENTS;
       }
@@ -106,7 +126,8 @@ export class JiraService {
     }
 
     try {
-      const response = await api.asUser().requestJira(route`/rest/api/3/project/${projectKey}/versions`);
+      const safeProjectKey = this.sanitizeJqlValue(projectKey, 'projectKey');
+      const response = await api.asUser().requestJira(route`/rest/api/3/project/${safeProjectKey}/versions`);
       if (!response.ok) {
         return [MOCK_RELEASE_280];
       }
@@ -177,6 +198,11 @@ export class JiraService {
   async addComment(issueKey: string, commentText: string): Promise<{ success: boolean; error?: string }> {
     if (!this.isLiveEnvironment()) {
       return { success: true };
+    }
+
+    // Path-parameter defense: issueKey is interpolated into the endpoint URL.
+    if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(String(issueKey))) {
+      return { success: false, error: `Invalid issue key: ${issueKey}` };
     }
 
     try {

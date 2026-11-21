@@ -1,0 +1,7 @@
+{
+  "buildCommand": "cd static/frontend && npm install && npm run build",
+  "outputDirectory": "static/frontend/dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

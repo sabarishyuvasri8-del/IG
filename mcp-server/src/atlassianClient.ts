@@ -222,7 +222,7 @@ export class AtlassianClient {
         url: `${atlassianConfig.siteUrl}/browse/${iss.key}`
       }));
     } catch (err: any) {
-      throw new Error(`JQL Search Error: ${err.message}`);
+      throw new Error(`JQL Search Error: ${err.message}`, { cause: err });
     }
   }
 
@@ -264,7 +264,7 @@ export class AtlassianClient {
         url: `${atlassianConfig.siteUrl}/browse/${iss.key}`
       };
     } catch (err: any) {
-      throw new Error(`Failed to fetch Jira issue ${issueKey}: ${err.message}`);
+      throw new Error(`Failed to fetch Jira issue ${issueKey}: ${err.message}`, { cause: err });
     }
   }
 

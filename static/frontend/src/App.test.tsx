@@ -33,4 +33,21 @@ describe('SENTINEL Frontend Sanity Suite', () => {
     expect(DEMO_STEPS[5].screen).toBe('release-guardian');
     expect(DEMO_STEPS[7].screen).toBe('settings');
   });
+
+  it('should initialize synthesized web audio sound effects safely', async () => {
+    const { sound } = await import('./utils/sound');
+    expect(sound).toBeDefined();
+    expect(typeof sound.isEnabled).toBe('function');
+    expect(typeof sound.toggle).toBe('function');
+    expect(typeof sound.play).toBe('function');
+    // Sound play in non-browser/test env should not throw
+    expect(() => sound.play('click')).not.toThrow();
+  });
+
+  it('should render App component without crashing', async () => {
+    const React = await import('react');
+    const { renderToString } = await import('react-dom/server');
+    const { App } = await import('./App');
+    expect(() => renderToString(React.createElement(App))).not.toThrow();
+  });
 });

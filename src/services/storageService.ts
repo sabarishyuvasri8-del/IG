@@ -8,7 +8,7 @@ export interface AuditLogEntry {
   targetKey: string;
   executedBy: string;
   executedAt: string;
-  status: 'SUCCESS' | 'FAILED';
+  status: 'SUCCESS' | 'FAILED' | 'REJECTED';
   details?: string;
 }
 
