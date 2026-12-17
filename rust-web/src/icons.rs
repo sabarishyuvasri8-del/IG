@@ -17,6 +17,10 @@ pub enum IconKind {
     ChevronLeft,
     ChevronRight,
     ArrowRight,
+    Search,
+    Check,
+    RotateCcw,
+    Copy,
 }
 
 #[component]
@@ -44,6 +48,10 @@ pub fn LineIcon(kind: IconKind) -> impl IntoView {
         IconKind::ChevronLeft => "M10 3.5 5.5 8 10 12.5",
         IconKind::ChevronRight => "M6 3.5 10.5 8 6 12.5",
         IconKind::ArrowRight => "M3 8h10m0 0-4-4m4 4-4 4",
+        IconKind::Search => "M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm3.5-1L14 14",
+        IconKind::Check => "M3.2 8.2 6.4 11.4 12.8 4.6",
+        IconKind::RotateCcw => "M3.2 6.5A5 5 0 1 1 4.5 11M3 3.5v3h3",
+        IconKind::Copy => "M5.5 5.5h7v7h-7v-7Zm-2 4.5V3.5a1 1 0 0 1 1-1H11",
     };
 
     view! {

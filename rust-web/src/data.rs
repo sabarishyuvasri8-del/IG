@@ -64,6 +64,8 @@ pub struct RiskItem {
     pub root_cause: &'static str,
     pub mitigation: &'static str,
     pub impact_delta: i32,
+    pub action_id: &'static str,
+    pub adr_id: Option<&'static str>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -75,6 +77,7 @@ pub struct GraphNode {
     pub y: i32,
     pub health: &'static str,
     pub risk_id: Option<&'static str>,
+    pub action_id: Option<&'static str>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -82,7 +85,7 @@ pub struct GraphEdge {
     pub from: &'static str,
     pub to: &'static str,
     pub relation: &'static str,
-    pub critical: bool,
+    pub critical_action: Option<&'static str>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -93,6 +96,8 @@ pub struct ArchDecision {
     pub owner: &'static str,
     pub decision_text: &'static str,
     pub runtime_text: &'static str,
+    pub action_id: &'static str,
+    pub risk_id: &'static str,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -103,6 +108,8 @@ pub struct RecommendedAction {
     pub channel: &'static str,
     pub priority: Severity,
     pub delta: &'static str,
+    pub points: i32,
+    pub risk_id: &'static str,
     pub payload_json: &'static str,
 }
 
@@ -113,6 +120,7 @@ pub struct ServiceHealth {
     pub error_rate: &'static str,
     pub readiness: u8,
     pub status: &'static str,
+    pub action_id: Option<&'static str>,
 }
 
 #[derive(Clone, PartialEq, Debug)]
@@ -139,6 +147,8 @@ pub fn initial_risks() -> Vec<RiskItem> {
             root_cause: "refresh_ttl_hours set to 168h vs 24h limit",
             mitigation: "Clamp TTL to 24h + sliding rotation",
             impact_delta: 14,
+            action_id: "act-1",
+            adr_id: Some("ADR-014"),
         },
         RiskItem {
             id: "r2",
@@ -153,6 +163,8 @@ pub fn initial_risks() -> Vec<RiskItem> {
             root_cause: "Redis deduplication expires in 15m vs 72h retry SLA",
             mitigation: "Move idempotency key to Postgres (72h)",
             impact_delta: 11,
+            action_id: "act-2",
+            adr_id: Some("ADR-019"),
         },
         RiskItem {
             id: "r3",
@@ -167,6 +179,8 @@ pub fn initial_risks() -> Vec<RiskItem> {
             root_cause: "Missing depth and complexity limit on subgraph",
             mitigation: "Enforce max depth 4 and cost ceiling 500",
             impact_delta: 7,
+            action_id: "act-3",
+            adr_id: Some("ADR-022"),
         },
         RiskItem {
             id: "r4",
@@ -181,30 +195,32 @@ pub fn initial_risks() -> Vec<RiskItem> {
             root_cause: "Playwright canary job omits X-Sentinel-Canary",
             mitigation: "Inject header into CI synthetic matrix",
             impact_delta: 4,
+            action_id: "act-4",
+            adr_id: None,
         },
     ]
 }
 
 pub fn graph_nodes() -> Vec<GraphNode> {
     vec![
-        GraphNode { id: "edge", label: "API Edge", kind: "Ingress", x: 110, y: 150, health: "Degraded", risk_id: Some("r3") },
-        GraphNode { id: "auth", label: "Auth", kind: "Tier-0", x: 310, y: 72, health: "Blocked", risk_id: Some("r1") },
-        GraphNode { id: "billing", label: "Billing", kind: "Tier-0", x: 310, y: 228, health: "Blocked", risk_id: Some("r2") },
-        GraphNode { id: "ledger", label: "Ledger", kind: "Data", x: 525, y: 72, health: "Healthy", risk_id: None },
-        GraphNode { id: "stripe", label: "Stripe", kind: "External", x: 525, y: 228, health: "Warn", risk_id: Some("r2") },
-        GraphNode { id: "release", label: "2.8.0", kind: "Gate", x: 690, y: 150, health: "Hold", risk_id: Some("r4") },
+        GraphNode { id: "edge", label: "API Edge", kind: "Ingress", x: 110, y: 150, health: "Degraded", risk_id: Some("r3"), action_id: Some("act-3") },
+        GraphNode { id: "auth", label: "Auth", kind: "Tier-0", x: 310, y: 72, health: "Blocked", risk_id: Some("r1"), action_id: Some("act-1") },
+        GraphNode { id: "billing", label: "Billing", kind: "Tier-0", x: 310, y: 228, health: "Blocked", risk_id: Some("r2"), action_id: Some("act-2") },
+        GraphNode { id: "ledger", label: "Ledger", kind: "Data", x: 525, y: 72, health: "Healthy", risk_id: None, action_id: None },
+        GraphNode { id: "stripe", label: "Stripe", kind: "External", x: 525, y: 228, health: "Warn", risk_id: Some("r2"), action_id: Some("act-2") },
+        GraphNode { id: "release", label: "2.8.0", kind: "Gate", x: 690, y: 150, health: "Hold", risk_id: Some("r4"), action_id: Some("act-4") },
     ]
 }
 
 pub fn graph_edges() -> Vec<GraphEdge> {
     vec![
-        GraphEdge { from: "edge", to: "auth", relation: "JWT", critical: true },
-        GraphEdge { from: "edge", to: "billing", relation: "RPC", critical: true },
-        GraphEdge { from: "auth", to: "ledger", relation: "Audit", critical: false },
-        GraphEdge { from: "billing", to: "stripe", relation: "Webhook", critical: true },
-        GraphEdge { from: "auth", to: "release", relation: "Gate", critical: true },
-        GraphEdge { from: "billing", to: "release", relation: "Gate", critical: true },
-        GraphEdge { from: "ledger", to: "release", relation: "Attest", critical: false },
+        GraphEdge { from: "edge", to: "auth", relation: "JWT", critical_action: Some("act-1") },
+        GraphEdge { from: "edge", to: "billing", relation: "RPC", critical_action: Some("act-2") },
+        GraphEdge { from: "auth", to: "ledger", relation: "Audit", critical_action: None },
+        GraphEdge { from: "billing", to: "stripe", relation: "Webhook", critical_action: Some("act-2") },
+        GraphEdge { from: "auth", to: "release", relation: "Gate", critical_action: Some("act-1") },
+        GraphEdge { from: "billing", to: "release", relation: "Gate", critical_action: Some("act-2") },
+        GraphEdge { from: "ledger", to: "release", relation: "Attest", critical_action: None },
     ]
 }
 
@@ -217,6 +233,8 @@ pub fn initial_decisions() -> Vec<ArchDecision> {
             owner: "Security",
             decision_text: "refresh_ttl_hours <= 24h",
             runtime_text: "refresh_ttl_hours = 168h",
+            action_id: "act-1",
+            risk_id: "r1",
         },
         ArchDecision {
             id: "ADR-019",
@@ -225,6 +243,8 @@ pub fn initial_decisions() -> Vec<ArchDecision> {
             owner: "Payments",
             decision_text: "Retention >= 72h durable",
             runtime_text: "Redis TTL 15m",
+            action_id: "act-2",
+            risk_id: "r2",
         },
         ArchDecision {
             id: "ADR-022",
@@ -233,6 +253,8 @@ pub fn initial_decisions() -> Vec<ArchDecision> {
             owner: "Platform",
             decision_text: "Depth <= 4 · Cost <= 500",
             runtime_text: "Enforce mode off",
+            action_id: "act-3",
+            risk_id: "r3",
         },
     ]
 }
@@ -246,6 +268,8 @@ pub fn initial_actions() -> Vec<RecommendedAction> {
             channel: "GitHub",
             priority: Severity::Critical,
             delta: "+14%",
+            points: 14,
+            risk_id: "r1",
             payload_json: r#"{
   "repo": "atlas/auth-gateway",
   "pr": 482,
@@ -259,6 +283,8 @@ pub fn initial_actions() -> Vec<RecommendedAction> {
             channel: "Jira",
             priority: Severity::Critical,
             delta: "+11%",
+            points: 11,
+            risk_id: "r2",
             payload_json: r#"{
   "issue": "PAY-209",
   "retention_hours": 72,
@@ -272,6 +298,8 @@ pub fn initial_actions() -> Vec<RecommendedAction> {
             channel: "Helm",
             priority: Severity::High,
             delta: "+7%",
+            points: 7,
+            risk_id: "r3",
             payload_json: r#"{
   "max_depth": 4,
   "max_cost": 500,
@@ -285,6 +313,8 @@ pub fn initial_actions() -> Vec<RecommendedAction> {
             channel: "CI",
             priority: Severity::Medium,
             delta: "+4%",
+            points: 4,
+            risk_id: "r4",
             payload_json: r##"{
   "workflow": "deploy.yml",
   "header": "X-Sentinel-Canary: true"
@@ -295,10 +325,10 @@ pub fn initial_actions() -> Vec<RecommendedAction> {
 
 pub fn service_health_rows() -> Vec<ServiceHealth> {
     vec![
-        ServiceHealth { name: "Auth Gateway", latency_ms: 42, error_rate: "0.02%", readiness: 61, status: "Drift" },
-        ServiceHealth { name: "Billing Core", latency_ms: 118, error_rate: "0.41%", readiness: 68, status: "TTL" },
-        ServiceHealth { name: "API Edge", latency_ms: 29, error_rate: "0.05%", readiness: 84, status: "Dry-run" },
-        ServiceHealth { name: "Audit Ledger", latency_ms: 16, error_rate: "0.00%", readiness: 99, status: "Pass" },
+        ServiceHealth { name: "Auth Gateway", latency_ms: 42, error_rate: "0.02%", readiness: 61, status: "Drift", action_id: Some("act-1") },
+        ServiceHealth { name: "Billing Core", latency_ms: 118, error_rate: "0.41%", readiness: 68, status: "TTL", action_id: Some("act-2") },
+        ServiceHealth { name: "API Edge", latency_ms: 29, error_rate: "0.05%", readiness: 84, status: "Dry-run", action_id: Some("act-3") },
+        ServiceHealth { name: "Audit Ledger", latency_ms: 16, error_rate: "0.00%", readiness: 99, status: "Pass", action_id: None },
     ]
 }
 

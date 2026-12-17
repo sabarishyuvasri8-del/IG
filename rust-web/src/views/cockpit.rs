@@ -1,7 +1,7 @@
 use leptos::prelude::*;
 
 use crate::audio::{play_sound, SoundEffect};
-use crate::components::{ReadinessGauge, SeverityBadge};
+use crate::components::{ProactiveBanner, ReadinessGauge, SeverityBadge};
 use crate::data::{
     graph_edges, graph_nodes, initial_decisions, service_health_rows, ArchDecision, AuditEntry,
     RecommendedAction, RiskItem, ScreenId, Severity,
@@ -17,88 +17,131 @@ pub fn CockpitView(
     set_selected_risk_id: WriteSignal<String>,
     actions: ReadSignal<Vec<RecommendedAction>>,
     completed_action_ids: ReadSignal<Vec<String>>,
+    what_if_ids: ReadSignal<Vec<String>>,
+    set_what_if_ids: WriteSignal<Vec<String>>,
+    cab_signed: ReadSignal<bool>,
+    set_cab_signed: WriteSignal<bool>,
     audit_logs: ReadSignal<Vec<AuditEntry>>,
     readiness_score: Signal<i32>,
+    projected_score: Signal<i32>,
     sound_enabled: ReadSignal<bool>,
     set_sound_enabled: WriteSignal<bool>,
     sandbox_mode: ReadSignal<bool>,
     set_sandbox_mode: WriteSignal<bool>,
     on_request_approve: Callback<RecommendedAction>,
+    on_run_all: Callback<()>,
+    on_reset: Callback<()>,
 ) -> impl IntoView {
     view! {
-        {move || match screen.get() {
-            ScreenId::Overview => view! {
-                <OverviewScreen
-                    risks=risks
-                    readiness_score=readiness_score
-                    audit_logs=audit_logs
-                    on_select_screen=on_select_screen
-                    set_selected_risk_id=set_selected_risk_id
-                    sound_enabled=sound_enabled
-                />
-            }.into_any(),
-            ScreenId::Risks => view! {
-                <RisksScreen
-                    risks=risks
-                    selected_risk_id=selected_risk_id
-                    set_selected_risk_id=set_selected_risk_id
-                    sound_enabled=sound_enabled
-                    on_select_screen=on_select_screen
-                />
-            }.into_any(),
-            ScreenId::Graph => view! {
-                <GraphScreen
-                    risks=risks
-                    set_selected_risk_id=set_selected_risk_id
-                    on_select_screen=on_select_screen
-                    sound_enabled=sound_enabled
-                />
-            }.into_any(),
-            ScreenId::Readiness => view! {
-                <ReadinessScreen
-                    risks=risks
-                    actions=actions
-                    completed_action_ids=completed_action_ids
-                    readiness_score=readiness_score
-                    sound_enabled=sound_enabled
-                    on_request_approve=on_request_approve
-                />
-            }.into_any(),
-            ScreenId::Investigator => view! {
-                <InvestigatorScreen
-                    risks=risks
-                    selected_risk_id=selected_risk_id
-                    set_selected_risk_id=set_selected_risk_id
-                    sound_enabled=sound_enabled
-                />
-            }.into_any(),
-            ScreenId::Decisions => view! {
-                <DecisionsScreen sound_enabled=sound_enabled />
-            }.into_any(),
-            ScreenId::Actions => view! {
-                <ActionsScreen
-                    actions=actions
-                    completed_action_ids=completed_action_ids
-                    audit_logs=audit_logs
-                    sound_enabled=sound_enabled
-                    on_request_approve=on_request_approve
-                />
-            }.into_any(),
-            ScreenId::Settings => view! {
-                <SettingsScreen
-                    sound_enabled=sound_enabled
-                    set_sound_enabled=set_sound_enabled
-                    sandbox_mode=sandbox_mode
-                    set_sandbox_mode=set_sandbox_mode
-                />
-            }.into_any(),
-        }}
+        <div style="display:flex;flex-direction:column;gap:16px;">
+            <ProactiveBanner
+                actions=actions
+                completed_action_ids=completed_action_ids
+                readiness_score=readiness_score
+                cab_signed=cab_signed
+                sound_enabled=sound_enabled
+                on_request_approve=on_request_approve
+                on_select_screen=on_select_screen
+                on_reset=on_reset
+            />
+
+            {move || match screen.get() {
+                ScreenId::Overview => view! {
+                    <OverviewScreen
+                        risks=risks
+                        completed_action_ids=completed_action_ids
+                        readiness_score=readiness_score
+                        audit_logs=audit_logs
+                        on_select_screen=on_select_screen
+                        set_selected_risk_id=set_selected_risk_id
+                        sound_enabled=sound_enabled
+                    />
+                }.into_any(),
+                ScreenId::Risks => view! {
+                    <RisksScreen
+                        risks=risks
+                        actions=actions
+                        completed_action_ids=completed_action_ids
+                        selected_risk_id=selected_risk_id
+                        set_selected_risk_id=set_selected_risk_id
+                        sound_enabled=sound_enabled
+                        on_select_screen=on_select_screen
+                        on_request_approve=on_request_approve
+                    />
+                }.into_any(),
+                ScreenId::Graph => view! {
+                    <GraphScreen
+                        risks=risks
+                        actions=actions
+                        completed_action_ids=completed_action_ids
+                        set_selected_risk_id=set_selected_risk_id
+                        on_select_screen=on_select_screen
+                        on_request_approve=on_request_approve
+                        sound_enabled=sound_enabled
+                    />
+                }.into_any(),
+                ScreenId::Readiness => view! {
+                    <ReadinessScreen
+                        risks=risks
+                        actions=actions
+                        completed_action_ids=completed_action_ids
+                        what_if_ids=what_if_ids
+                        set_what_if_ids=set_what_if_ids
+                        cab_signed=cab_signed
+                        set_cab_signed=set_cab_signed
+                        projected_score=projected_score
+                        sound_enabled=sound_enabled
+                        on_request_approve=on_request_approve
+                    />
+                }.into_any(),
+                ScreenId::Investigator => view! {
+                    <InvestigatorScreen
+                        risks=risks
+                        actions=actions
+                        completed_action_ids=completed_action_ids
+                        selected_risk_id=selected_risk_id
+                        set_selected_risk_id=set_selected_risk_id
+                        on_request_approve=on_request_approve
+                        sound_enabled=sound_enabled
+                    />
+                }.into_any(),
+                ScreenId::Decisions => view! {
+                    <DecisionsScreen
+                        actions=actions
+                        completed_action_ids=completed_action_ids
+                        on_request_approve=on_request_approve
+                        sound_enabled=sound_enabled
+                    />
+                }.into_any(),
+                ScreenId::Actions => view! {
+                    <ActionsScreen
+                        actions=actions
+                        completed_action_ids=completed_action_ids
+                        audit_logs=audit_logs
+                        sound_enabled=sound_enabled
+                        on_request_approve=on_request_approve
+                        on_run_all=on_run_all
+                        on_reset=on_reset
+                    />
+                }.into_any(),
+                ScreenId::Settings => view! {
+                    <SettingsScreen
+                        sound_enabled=sound_enabled
+                        set_sound_enabled=set_sound_enabled
+                        sandbox_mode=sandbox_mode
+                        set_sandbox_mode=set_sandbox_mode
+                        on_reset=on_reset
+                    />
+                }.into_any(),
+            }}
+        </div>
     }
 }
 
 #[component]
 fn OverviewScreen(
     risks: ReadSignal<Vec<RiskItem>>,
+    completed_action_ids: ReadSignal<Vec<String>>,
     readiness_score: Signal<i32>,
     audit_logs: ReadSignal<Vec<AuditEntry>>,
     on_select_screen: Callback<ScreenId>,
@@ -107,7 +150,19 @@ fn OverviewScreen(
 ) -> impl IntoView {
     let services = service_health_rows();
     let crit_count = Signal::derive(move || {
-        risks.get().iter().filter(|r| r.severity == Severity::Critical).count()
+        let done = completed_action_ids.get();
+        risks
+            .get()
+            .iter()
+            .filter(|r| r.severity == Severity::Critical && !done.contains(&r.action_id.to_string()))
+            .count()
+    });
+    let drift_count = Signal::derive(move || {
+        let done = completed_action_ids.get();
+        ["act-1", "act-2"]
+            .iter()
+            .filter(|id| !done.contains(&id.to_string()))
+            .count()
     });
 
     view! {
@@ -120,12 +175,24 @@ fn OverviewScreen(
                 </div>
                 <div class="apple-card">
                     <div class="t-meta">"Critical"</div>
-                    <div class="t-stat" style="margin-top:8px;color:var(--red-text);">{move || crit_count.get()}</div>
+                    <div
+                        class="t-stat"
+                        style="margin-top:8px;"
+                        style:color=move || if crit_count.get() == 0 { "var(--green-text)" } else { "var(--red-text)" }
+                    >
+                        {move || crit_count.get()}
+                    </div>
                     <div class="t-meta" style="margin-top:6px;">"Tier-0 holds"</div>
                 </div>
                 <div class="apple-card">
                     <div class="t-meta">"ADR drift"</div>
-                    <div class="t-stat" style="margin-top:8px;color:var(--orange-text);">"2"</div>
+                    <div
+                        class="t-stat"
+                        style="margin-top:8px;"
+                        style:color=move || if drift_count.get() == 0 { "var(--green-text)" } else { "var(--orange-text)" }
+                    >
+                        {move || drift_count.get()}
+                    </div>
                     <div class="t-meta mono" style="margin-top:6px;">"014 · 019"</div>
                 </div>
                 <div class="apple-card">
@@ -158,6 +225,8 @@ fn OverviewScreen(
                             key=|r| r.id
                             children=move |risk| {
                                 let rid = risk.id.to_string();
+                                let aid = risk.action_id.to_string();
+                                let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                                 view! {
                                     <button
                                         class="apple-list-row"
@@ -170,12 +239,23 @@ fn OverviewScreen(
                                         <div style="min-width:0;padding-right:12px;">
                                             <div style="display:flex;align-items:center;gap:8px;">
                                                 <span class="t-meta mono" style="color:var(--accent-text);">{risk.ticket}</span>
-                                                <span style="font-size:13.5px;font-weight:500;">{risk.title}</span>
+                                                <span
+                                                    style="font-size:13.5px;font-weight:500;"
+                                                    style:text-decoration=move || if is_done.get() { "line-through" } else { "none" }
+                                                    style:opacity=move || if is_done.get() { "0.6" } else { "1" }
+                                                >
+                                                    {risk.title}
+                                                </span>
                                             </div>
                                             <div class="t-meta" style="margin-top:2px;">{risk.service}</div>
                                         </div>
                                         <div style="display:flex;align-items:center;gap:8px;">
-                                            <SeverityBadge severity=risk.severity />
+                                            <Show
+                                                when=move || !is_done.get()
+                                                fallback=|| view! { <span class="badge badge-green">"Resolved"</span> }
+                                            >
+                                                <SeverityBadge severity=risk.severity />
+                                            </Show>
                                             <LineIcon kind=IconKind::ChevronRight />
                                         </div>
                                     </button>
@@ -209,14 +289,22 @@ fn OverviewScreen(
                     <div class="t-headline" style="margin-bottom:12px;">"Services"</div>
                     <div class="apple-list" style="border:0;box-shadow:none;">
                         {services.into_iter().map(|svc| {
-                            let badge = if svc.readiness >= 90 { "badge badge-green" } else if svc.readiness >= 80 { "badge badge-orange" } else { "badge badge-red" };
+                            let act_opt = svc.action_id.map(|s| s.to_string());
+                            let base_badge = if svc.readiness >= 90 { "badge badge-green" } else if svc.readiness >= 80 { "badge badge-orange" } else { "badge badge-red" };
                             view! {
                                 <div class="apple-list-row">
                                     <div>
                                         <div style="font-size:13.5px;font-weight:500;">{svc.name}</div>
                                         <div class="t-meta mono">{format!("{} ms · {}", svc.latency_ms, svc.error_rate)}</div>
                                     </div>
-                                    <span class=badge>{format!("{}% · {}", svc.readiness, svc.status)}</span>
+                                    {move || {
+                                        let fixed = act_opt.as_ref().map(|id| completed_action_ids.get().contains(id)).unwrap_or(false);
+                                        if fixed {
+                                            view! { <span class="badge badge-green">"99% · Pass"</span> }.into_any()
+                                        } else {
+                                            view! { <span class=base_badge>{format!("{}% · {}", svc.readiness, svc.status)}</span> }.into_any()
+                                        }
+                                    }}
                                 </div>
                             }
                         }).collect_view()}
@@ -251,10 +339,13 @@ fn OverviewScreen(
 #[component]
 fn RisksScreen(
     risks: ReadSignal<Vec<RiskItem>>,
+    actions: ReadSignal<Vec<RecommendedAction>>,
+    completed_action_ids: ReadSignal<Vec<String>>,
     selected_risk_id: ReadSignal<String>,
     set_selected_risk_id: WriteSignal<String>,
     sound_enabled: ReadSignal<bool>,
     on_select_screen: Callback<ScreenId>,
+    on_request_approve: Callback<RecommendedAction>,
 ) -> impl IntoView {
     let (filter, set_filter) = signal("All".to_string());
     let (query, set_query) = signal(String::new());
@@ -262,13 +353,15 @@ fn RisksScreen(
     let filtered_risks = Signal::derive(move || {
         let f = filter.get();
         let q = query.get().to_lowercase();
+        let done = completed_action_ids.get();
         risks
             .get()
             .into_iter()
             .filter(|r| {
+                let is_done = done.contains(&r.action_id.to_string());
                 let matches_sev = match f.as_str() {
-                    "Critical" => r.severity == Severity::Critical,
-                    "High" => r.severity == Severity::High,
+                    "Critical" => r.severity == Severity::Critical && !is_done,
+                    "Open" => !is_done,
                     _ => true,
                 };
                 let matches_q = q.is_empty()
@@ -290,7 +383,7 @@ fn RisksScreen(
         <div class="anim-enter" style="display:flex;flex-direction:column;gap:16px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                 <div class="apple-segmented">
-                    {["All", "Critical", "High"].into_iter().map(|key| {
+                    {["All", "Open", "Critical"].into_iter().map(|key| {
                         let k = key.to_string();
                         let k_click = k.clone();
                         view! {
@@ -326,6 +419,8 @@ fn RisksScreen(
                         children=move |risk| {
                             let rid = risk.id.to_string();
                             let rid_cmp = rid.clone();
+                            let aid = risk.action_id.to_string();
+                            let is_done = move || completed_action_ids.get().contains(&aid);
                             view! {
                                 <button
                                     class="apple-list-row"
@@ -338,7 +433,12 @@ fn RisksScreen(
                                     <div>
                                         <div style="display:flex;align-items:center;gap:8px;">
                                             <span class="t-meta mono" style="color:var(--accent-text);">{risk.ticket}</span>
-                                            <SeverityBadge severity=risk.severity />
+                                            <Show
+                                                when=move || !is_done()
+                                                fallback=|| view! { <span class="badge badge-green">"Resolved"</span> }
+                                            >
+                                                <SeverityBadge severity=risk.severity />
+                                            </Show>
                                         </div>
                                         <div style="font-size:13.5px;font-weight:500;margin-top:4px;">{risk.title}</div>
                                         <div class="t-meta" style="margin-top:2px;">{format!("{} · Score {}", risk.service, risk.score)}</div>
@@ -351,57 +451,76 @@ fn RisksScreen(
 
                 <div class="apple-card">
                     {move || match active_risk.get() {
-                        Some(r) => view! {
-                            <div>
-                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                                    <span class="t-meta mono" style="color:var(--accent-text);">
-                                        {format!("{} · {}", r.ticket, r.owner)}
-                                    </span>
-                                    <SeverityBadge severity=r.severity />
-                                </div>
-                                <h2 class="t-title-2" style="margin-top:8px;">{r.title}</h2>
+                        Some(r) => {
+                            let aid = r.action_id.to_string();
+                            let is_done = completed_action_ids.get().contains(&aid);
+                            let linked_action = actions.get().into_iter().find(|a| a.id == r.action_id);
+                            view! {
+                                <div>
+                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                        <span class="t-meta mono" style="color:var(--accent-text);">
+                                            {format!("{} · {}", r.ticket, r.owner)}
+                                        </span>
+                                        {if is_done {
+                                            view! { <span class="badge badge-green">"Resolved"</span> }.into_any()
+                                        } else {
+                                            view! { <SeverityBadge severity=r.severity /> }.into_any()
+                                        }}
+                                    </div>
+                                    <h2 class="t-title-2" style="margin-top:8px;">{r.title}</h2>
 
-                                <div class="apple-list" style="margin-top:16px;background:var(--bg-grouped);">
-                                    <div class="apple-list-row">
-                                        <span class="t-meta">"Source A"</span>
-                                        <span class="mono" style="font-size:12.5px;">{r.source_a}</span>
+                                    <div class="apple-list" style="margin-top:16px;background:var(--bg-grouped);">
+                                        <div class="apple-list-row">
+                                            <span class="t-meta">"Source A"</span>
+                                            <span class="mono" style="font-size:12.5px;">{r.source_a}</span>
+                                        </div>
+                                        <div class="apple-list-row">
+                                            <span class="t-meta">"Source B"</span>
+                                            <span class="mono" style="font-size:12.5px;">{r.source_b}</span>
+                                        </div>
+                                        <div class="apple-list-row">
+                                            <span class="t-meta">"Cause"</span>
+                                            <span style="font-size:13px;text-align:right;max-width:72%;">{r.root_cause}</span>
+                                        </div>
+                                        <div class="apple-list-row">
+                                            <span class="t-meta">"Fix"</span>
+                                            <span style="font-size:13px;color:var(--green-text);font-weight:500;text-align:right;max-width:72%;">{r.mitigation}</span>
+                                        </div>
                                     </div>
-                                    <div class="apple-list-row">
-                                        <span class="t-meta">"Source B"</span>
-                                        <span class="mono" style="font-size:12.5px;">{r.source_b}</span>
-                                    </div>
-                                    <div class="apple-list-row">
-                                        <span class="t-meta">"Cause"</span>
-                                        <span style="font-size:13px;text-align:right;max-width:72%;">{r.root_cause}</span>
-                                    </div>
-                                    <div class="apple-list-row">
-                                        <span class="t-meta">"Fix"</span>
-                                        <span style="font-size:13px;color:var(--green-text);font-weight:500;text-align:right;max-width:72%;">{r.mitigation}</span>
-                                    </div>
-                                </div>
 
-                                <div style="margin-top:16px;display:flex;gap:8px;">
-                                    <button
-                                        class="btn btn-primary"
-                                        on:click=move |_| {
-                                            play_sound(SoundEffect::Tab, sound_enabled.get());
-                                            on_select_screen.run(ScreenId::Investigator);
-                                        }
-                                    >
-                                        "Trace"
-                                    </button>
-                                    <button
-                                        class="btn btn-secondary"
-                                        on:click=move |_| {
-                                            play_sound(SoundEffect::Tab, sound_enabled.get());
-                                            on_select_screen.run(ScreenId::Actions);
-                                        }
-                                    >
-                                        "Stage fix"
-                                    </button>
+                                    <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+                                        <button
+                                            class="btn btn-secondary"
+                                            on:click=move |_| {
+                                                play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                on_select_screen.run(ScreenId::Investigator);
+                                            }
+                                        >
+                                            "Trace"
+                                        </button>
+                                        {if !is_done {
+                                            if let Some(act) = linked_action {
+                                                view! {
+                                                    <button
+                                                        class="btn btn-primary"
+                                                        on:click=move |_| {
+                                                            play_sound(SoundEffect::Click, sound_enabled.get());
+                                                            on_request_approve.run(act.clone());
+                                                        }
+                                                    >
+                                                        {format!("Fix ({})", act.delta)}
+                                                    </button>
+                                                }.into_any()
+                                            } else {
+                                                ().into_any()
+                                            }
+                                        } else {
+                                            ().into_any()
+                                        }}
+                                    </div>
                                 </div>
-                            </div>
-                        }.into_any(),
+                            }.into_any()
+                        },
                         None => view! { <div class="t-sub">"No risks matched"</div> }.into_any(),
                     }}
                 </div>
@@ -413,8 +532,11 @@ fn RisksScreen(
 #[component]
 fn GraphScreen(
     risks: ReadSignal<Vec<RiskItem>>,
+    actions: ReadSignal<Vec<RecommendedAction>>,
+    completed_action_ids: ReadSignal<Vec<String>>,
     set_selected_risk_id: WriteSignal<String>,
     on_select_screen: Callback<ScreenId>,
+    on_request_approve: Callback<RecommendedAction>,
     sound_enabled: ReadSignal<bool>,
 ) -> impl IntoView {
     let nodes = graph_nodes();
@@ -427,19 +549,34 @@ fn GraphScreen(
         node_lookup.iter().find(|n| n.id == target).cloned()
     });
 
+    let blocked_count = Signal::derive(move || {
+        let done = completed_action_ids.get();
+        ["act-1", "act-2"]
+            .iter()
+            .filter(|id| !done.contains(&id.to_string()))
+            .count()
+    });
+
     view! {
         <div class="anim-enter grid-split">
             <div class="apple-card">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
                     <span class="t-headline">"Service topology"</span>
-                    <span class="badge badge-red">"2 blocked"</span>
+                    <Show
+                        when=move || blocked_count.get() == 0
+                        fallback=move || view! { <span class="badge badge-red">{format!("{} blocked", blocked_count.get())}</span> }
+                    >
+                        <span class="badge badge-green">"Clear"</span>
+                    </Show>
                 </div>
 
                 <svg viewBox="0 0 800 300" style="width:100%;height:auto;background:var(--bg-grouped);border-radius:var(--r-md);border:0.5px solid var(--separator);">
                     {edges.into_iter().map(|edge| {
                         let from = nodes.iter().find(|n| n.id == edge.from).unwrap();
                         let to = nodes.iter().find(|n| n.id == edge.to).unwrap();
-                        let stroke = if edge.critical { "var(--red)" } else { "var(--separator-strong)" };
+                        let crit_aid = edge.critical_action.map(|s| s.to_string());
+                        let crit_aid_dash = crit_aid.clone();
+                        let crit_aid_cls = crit_aid.clone();
                         let mx = (from.x + to.x) / 2;
                         let my = (from.y + to.y) / 2 - 8;
                         view! {
@@ -449,10 +586,19 @@ fn GraphScreen(
                                     y1=from.y
                                     x2=to.x
                                     y2=to.y
-                                    stroke=stroke
-                                    stroke-width=if edge.critical { "1.8" } else { "1.2" }
-                                    stroke-dasharray=if edge.critical { "6 4" } else { "none" }
-                                    class=if edge.critical { "edge-critical" } else { "" }
+                                    stroke={move || match &crit_aid {
+                                        Some(aid) => if completed_action_ids.get().contains(aid) { "var(--green)" } else { "var(--red)" },
+                                        None => "var(--separator-strong)",
+                                    }}
+                                    stroke-width={if edge.critical_action.is_some() { "1.8" } else { "1.2" }}
+                                    stroke-dasharray={move || match &crit_aid_dash {
+                                        Some(aid) => if completed_action_ids.get().contains(aid) { "none" } else { "6 4" },
+                                        None => "none",
+                                    }}
+                                    class={move || match &crit_aid_cls {
+                                        Some(aid) => if completed_action_ids.get().contains(aid) { "" } else { "edge-critical" },
+                                        None => "",
+                                    }}
                                 />
                                 <text
                                     x=mx
@@ -470,15 +616,14 @@ fn GraphScreen(
                         let nid = node.id.to_string();
                         let nid_cmp = nid.clone();
                         let nid_cmp_w = nid.clone();
+                        let aid_opt = node.action_id.map(|s| s.to_string());
+                        let aid_opt_txt = aid_opt.clone();
                         let rx = node.x - 62;
                         let ry = node.y - 24;
                         let ty_top = node.y - 2;
                         let ty_bot = node.y + 14;
-                        let stroke = match node.health {
-                            "Blocked" => "var(--red)",
-                            "Degraded" | "Warn" | "Hold" => "var(--orange)",
-                            _ => "var(--green)",
-                        };
+                        let default_health = node.health;
+                        let kind = node.kind;
                         view! {
                             <g
                                 style="cursor:pointer;"
@@ -494,14 +639,34 @@ fn GraphScreen(
                                     height="48"
                                     rx="10"
                                     fill="var(--bg-cell)"
-                                    stroke={move || if selected_node_id.get() == nid_cmp { "var(--accent)" } else { stroke }}
+                                    stroke={move || {
+                                        if selected_node_id.get() == nid_cmp {
+                                            "var(--accent)"
+                                        } else if let Some(aid) = &aid_opt {
+                                            if completed_action_ids.get().contains(aid) {
+                                                "var(--green)"
+                                            } else if default_health == "Blocked" {
+                                                "var(--red)"
+                                            } else {
+                                                "var(--orange)"
+                                            }
+                                        } else {
+                                            "var(--green)"
+                                        }
+                                    }}
                                     stroke-width={move || if selected_node_id.get() == nid_cmp_w { "2" } else { "1.2" }}
                                 />
                                 <text x=node.x y=ty_top text-anchor="middle" style="font-size:12px;font-weight:500;fill:var(--label);">
                                     {node.label}
                                 </text>
                                 <text x=node.x y=ty_bot text-anchor="middle" style="font-size:10px;fill:var(--label-2);">
-                                    {format!("{} · {}", node.kind, node.health)}
+                                    {move || {
+                                        let h = match &aid_opt_txt {
+                                            Some(aid) if completed_action_ids.get().contains(aid) => "Healthy",
+                                            _ => default_health,
+                                        };
+                                        format!("{} · {}", kind, h)
+                                    }}
                                 </text>
                             </g>
                         }
@@ -513,11 +678,17 @@ fn GraphScreen(
                 {move || match active_node.get() {
                     Some(n) => {
                         let linked = n.risk_id.and_then(|rid| risks.get().into_iter().find(|r| r.id == rid));
+                        let linked_action = n.action_id.and_then(|aid| actions.get().into_iter().find(|a| a.id == aid));
+                        let is_fixed = n.action_id.map(|aid| completed_action_ids.get().contains(&aid.to_string())).unwrap_or(true);
                         view! {
                             <div>
                                 <div style="display:flex;align-items:center;justify-content:space-between;">
                                     <h3 class="t-title-2">{n.label}</h3>
-                                    <span class="badge badge-neutral">{n.health}</span>
+                                    {if is_fixed {
+                                        view! { <span class="badge badge-green">"Healthy"</span> }.into_any()
+                                    } else {
+                                        view! { <span class="badge badge-red">{n.health}</span> }.into_any()
+                                    }}
                                 </div>
                                 {match linked {
                                     Some(r) => {
@@ -526,17 +697,37 @@ fn GraphScreen(
                                             <div class="apple-card" style="margin-top:16px;background:var(--bg-grouped);">
                                                 <div class="t-meta mono">{r.ticket}</div>
                                                 <div style="font-size:13.5px;font-weight:500;margin-top:4px;">{r.title}</div>
-                                                <button
-                                                    class="btn btn-primary"
-                                                    style="margin-top:14px;"
-                                                    on:click=move |_| {
-                                                        play_sound(SoundEffect::Tab, sound_enabled.get());
-                                                        set_selected_risk_id.set(rid.clone());
-                                                        on_select_screen.run(ScreenId::Risks);
-                                                    }
-                                                >
-                                                    "Inspect"
-                                                </button>
+                                                <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+                                                    <button
+                                                        class="btn btn-secondary"
+                                                        on:click=move |_| {
+                                                            play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                            set_selected_risk_id.set(rid.clone());
+                                                            on_select_screen.run(ScreenId::Risks);
+                                                        }
+                                                    >
+                                                        "Inspect"
+                                                    </button>
+                                                    {if !is_fixed {
+                                                        if let Some(act) = linked_action {
+                                                            view! {
+                                                                <button
+                                                                    class="btn btn-primary"
+                                                                    on:click=move |_| {
+                                                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                                                        on_request_approve.run(act.clone());
+                                                                    }
+                                                                >
+                                                                    {format!("Fix ({})", act.delta)}
+                                                                </button>
+                                                            }.into_any()
+                                                        } else {
+                                                            ().into_any()
+                                                        }
+                                                    } else {
+                                                        ().into_any()
+                                                    }}
+                                                </div>
                                             </div>
                                         }.into_any()
                                     },
@@ -559,25 +750,15 @@ fn ReadinessScreen(
     risks: ReadSignal<Vec<RiskItem>>,
     actions: ReadSignal<Vec<RecommendedAction>>,
     completed_action_ids: ReadSignal<Vec<String>>,
-    readiness_score: Signal<i32>,
+    what_if_ids: ReadSignal<Vec<String>>,
+    set_what_if_ids: WriteSignal<Vec<String>>,
+    cab_signed: ReadSignal<bool>,
+    set_cab_signed: WriteSignal<bool>,
+    projected_score: Signal<i32>,
     sound_enabled: ReadSignal<bool>,
     on_request_approve: Callback<RecommendedAction>,
 ) -> impl IntoView {
-    let (what_if_ids, set_what_if_ids) = signal(Vec::<String>::new());
     let (cab_open, set_cab_open) = signal(false);
-    let (cab_signed, set_cab_signed) = signal(false);
-
-    let simulated_score = Signal::derive(move || {
-        let base = readiness_score.get();
-        let ids = what_if_ids.get();
-        let extra: i32 = risks
-            .get()
-            .iter()
-            .filter(|r| ids.contains(&r.id.to_string()))
-            .map(|r| r.impact_delta)
-            .sum();
-        (base + extra).clamp(0, 100)
-    });
 
     view! {
         <div class="anim-enter" style="display:flex;flex-direction:column;gap:20px;">
@@ -592,7 +773,10 @@ fn ReadinessScreen(
                             children=move |risk| {
                                 let rid = risk.id.to_string();
                                 let rid_check = rid.clone();
-                                let is_on = move || what_if_ids.get().contains(&rid_check);
+                                let rid_stored = StoredValue::new(rid);
+                                let aid = risk.action_id.to_string();
+                                let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
+                                let is_on = Signal::derive(move || is_done.get() || what_if_ids.get().contains(&rid_check));
                                 view! {
                                     <div class="apple-list-row">
                                         <div>
@@ -605,21 +789,27 @@ fn ReadinessScreen(
                                             <span class="t-meta mono tabular" style="color:var(--green-text);">
                                                 {format!("+{}%", risk.impact_delta)}
                                             </span>
-                                            <button
-                                                class="apple-switch"
-                                                role="switch"
-                                                attr:aria-checked=move || is_on().to_string()
-                                                on:click=move |_| {
-                                                    play_sound(SoundEffect::Toggle, sound_enabled.get());
-                                                    set_what_if_ids.update(|list| {
-                                                        if let Some(pos) = list.iter().position(|x| x == &rid) {
-                                                            list.remove(pos);
-                                                        } else {
-                                                            list.push(rid.clone());
-                                                        }
-                                                    });
-                                                }
-                                            ></button>
+                                            <Show
+                                                when=move || !is_done.get()
+                                                fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                            >
+                                                <button
+                                                    class="apple-switch"
+                                                    role="switch"
+                                                    attr:aria-checked=move || is_on.get().to_string()
+                                                    on:click=move |_| {
+                                                        play_sound(SoundEffect::Toggle, sound_enabled.get());
+                                                        let target_rid = rid_stored.get_value();
+                                                        set_what_if_ids.update(|list| {
+                                                            if let Some(pos) = list.iter().position(|x| x == &target_rid) {
+                                                                list.remove(pos);
+                                                            } else {
+                                                                list.push(target_rid);
+                                                            }
+                                                        });
+                                                    }
+                                                ></button>
+                                            </Show>
                                         </div>
                                     </div>
                                 }
@@ -630,7 +820,7 @@ fn ReadinessScreen(
 
                 <div class="apple-card" style="text-align:center;display:flex;flex-direction:column;justify-content:space-between;align-items:center;">
                     <span class="t-headline">"Projected gate"</span>
-                    <ReadinessGauge score=simulated_score />
+                    <ReadinessGauge score=projected_score />
                     <button
                         class="btn btn-primary"
                         style="width:100%;"
@@ -682,7 +872,7 @@ fn ReadinessScreen(
                 <div class="modal-backdrop" on:click=move |_| set_cab_open.set(false)>
                     <div class="modal-sheet anim-sheet" on:click=move |ev| ev.stop_propagation()>
                         <h3 class="t-title-2">"Release 2.8.0 sign-off"</h3>
-                        <p class="t-sub" style="margin-top:8px;">{move || format!("Projected index {}%", simulated_score.get())}</p>
+                        <p class="t-sub" style="margin-top:8px;">{move || format!("Projected index {}%", projected_score.get())}</p>
                         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
                             <button class="btn btn-secondary" on:click=move |_| set_cab_open.set(false)>"Close"</button>
                             <button
@@ -706,8 +896,11 @@ fn ReadinessScreen(
 #[component]
 fn InvestigatorScreen(
     risks: ReadSignal<Vec<RiskItem>>,
+    actions: ReadSignal<Vec<RecommendedAction>>,
+    completed_action_ids: ReadSignal<Vec<String>>,
     selected_risk_id: ReadSignal<String>,
     set_selected_risk_id: WriteSignal<String>,
+    on_request_approve: Callback<RecommendedAction>,
     sound_enabled: ReadSignal<bool>,
 ) -> impl IntoView {
     let (trace_gen, set_trace_gen) = signal(0u32);
@@ -758,6 +951,8 @@ fn InvestigatorScreen(
                 let _gen = trace_gen.get();
                 match active_risk.get() {
                     Some(r) => {
+                        let is_done = completed_action_ids.get().contains(&r.action_id.to_string());
+                        let linked_act = actions.get().into_iter().find(|a| a.id == r.action_id);
                         let steps = [
                             ("01 Ingest", r.source_a.to_string()),
                             ("02 Join", r.source_b.to_string()),
@@ -766,16 +961,45 @@ fn InvestigatorScreen(
                         ];
                         view! {
                             <div class="apple-card">
-                                <div class="t-meta mono">{r.ticket}</div>
+                                <div style="display:flex;align-items:center;justify-content:space-between;">
+                                    <span class="t-meta mono">{r.ticket}</span>
+                                    {if is_done {
+                                        view! { <span class="badge badge-green">"Resolved"</span> }.into_any()
+                                    } else {
+                                        view! { <SeverityBadge severity=r.severity /> }.into_any()
+                                    }}
+                                </div>
                                 <h2 class="t-title-2" style="margin-top:4px;">{r.title}</h2>
 
                                 <div class="apple-list" style="margin-top:16px;background:var(--bg-grouped);">
                                     {steps.into_iter().enumerate().map(|(idx, (label, body))| {
                                         let delay = format!("anim-enter anim-delay-{}", idx + 1);
+                                        let is_last = idx == 3;
+                                        let act_opt = if is_last { linked_act.clone() } else { None };
                                         view! {
                                             <div class=format!("apple-list-row {}", delay)>
-                                                <span class="t-meta mono" style="width:96px;flex-shrink:0;">{label}</span>
+                                                <span class="t-meta mono" style="width:88px;flex-shrink:0;">{label}</span>
                                                 <span style="font-size:13.5px;flex:1;">{body}</span>
+                                                {if is_last && !is_done {
+                                                    if let Some(act) = act_opt {
+                                                        view! {
+                                                            <button
+                                                                class="btn btn-primary"
+                                                                style="height:30px;padding:0 12px;font-size:12px;"
+                                                                on:click=move |_| {
+                                                                    play_sound(SoundEffect::Click, sound_enabled.get());
+                                                                    on_request_approve.run(act.clone());
+                                                                }
+                                                            >
+                                                                "Apply"
+                                                            </button>
+                                                        }.into_any()
+                                                    } else {
+                                                        ().into_any()
+                                                    }
+                                                } else {
+                                                    ().into_any()
+                                                }}
                                             </div>
                                         }
                                     }).collect_view()}
@@ -791,7 +1015,12 @@ fn InvestigatorScreen(
 }
 
 #[component]
-fn DecisionsScreen(sound_enabled: ReadSignal<bool>) -> impl IntoView {
+fn DecisionsScreen(
+    actions: ReadSignal<Vec<RecommendedAction>>,
+    completed_action_ids: ReadSignal<Vec<String>>,
+    on_request_approve: Callback<RecommendedAction>,
+    sound_enabled: ReadSignal<bool>,
+) -> impl IntoView {
     let decisions = initial_decisions();
     let (selected_adr, set_selected_adr) = signal::<Option<ArchDecision>>(None);
 
@@ -800,7 +1029,10 @@ fn DecisionsScreen(sound_enabled: ReadSignal<bool>) -> impl IntoView {
             <div class="apple-list">
                 {decisions.into_iter().map(|adr| {
                     let adr_click = adr.clone();
-                    let badge = if adr.status == "Conflict" { "badge badge-red" } else { "badge badge-orange" };
+                    let aid = adr.action_id.to_string();
+                    let aid_sub = aid.clone();
+                    let base_status = adr.status;
+                    let base_badge = if adr.status == "Conflict" { "badge badge-red" } else { "badge badge-orange" };
                     view! {
                         <div class="apple-list-row">
                             <div>
@@ -809,11 +1041,23 @@ fn DecisionsScreen(sound_enabled: ReadSignal<bool>) -> impl IntoView {
                                     <span style="font-size:14px;font-weight:500;">{adr.title}</span>
                                 </div>
                                 <div class="t-meta mono" style="margin-top:4px;">
-                                    {format!("{} · {} -> {}", adr.owner, adr.decision_text, adr.runtime_text)}
+                                    {move || {
+                                        if completed_action_ids.get().contains(&aid_sub) {
+                                            format!("{} · {} (enforced)", adr.owner, adr.decision_text)
+                                        } else {
+                                            format!("{} · {} -> {}", adr.owner, adr.decision_text, adr.runtime_text)
+                                        }
+                                    }}
                                 </div>
                             </div>
                             <div style="display:flex;align-items:center;gap:10px;">
-                                <span class=badge>{adr.status}</span>
+                                {move || {
+                                    if completed_action_ids.get().contains(&aid) {
+                                        view! { <span class="badge badge-green">"Compliant"</span> }.into_any()
+                                    } else {
+                                        view! { <span class=base_badge>{base_status}</span> }.into_any()
+                                    }
+                                }}
                                 <button
                                     class="btn btn-secondary"
                                     on:click=move |_| {
@@ -834,6 +1078,8 @@ fn DecisionsScreen(sound_enabled: ReadSignal<bool>) -> impl IntoView {
                     let Some(adr) = selected_adr.get() else {
                         return ().into_any();
                     };
+                    let is_done = completed_action_ids.get().contains(&adr.action_id.to_string());
+                    let linked_act = actions.get().into_iter().find(|a| a.id == adr.action_id);
                     view! {
                         <div class="modal-backdrop" on:click=move |_| set_selected_adr.set(None)>
                             <div class="modal-sheet anim-sheet" on:click=move |ev| ev.stop_propagation()>
@@ -844,13 +1090,35 @@ fn DecisionsScreen(sound_enabled: ReadSignal<bool>) -> impl IntoView {
                                         <div class="t-meta" style="color:var(--green-text);">"Policy"</div>
                                         <div class="mono" style="font-size:13px;margin-top:6px;">{adr.decision_text}</div>
                                     </div>
-                                    <div class="apple-card" style="background:var(--red-tint);">
-                                        <div class="t-meta" style="color:var(--red-text);">"Observed"</div>
-                                        <div class="mono" style="font-size:13px;margin-top:6px;">{adr.runtime_text}</div>
+                                    <div class="apple-card" style=if is_done { "background:var(--green-tint);" } else { "background:var(--red-tint);" }>
+                                        <div class="t-meta" style=if is_done { "color:var(--green-text);" } else { "color:var(--red-text);" }>"Observed"</div>
+                                        <div class="mono" style="font-size:13px;margin-top:6px;">
+                                            {if is_done { adr.decision_text } else { adr.runtime_text }}
+                                        </div>
                                     </div>
                                 </div>
-                                <div style="display:flex;justify-content:flex-end;margin-top:20px;">
-                                    <button class="btn btn-primary" on:click=move |_| set_selected_adr.set(None)>"Done"</button>
+                                <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
+                                    <button class="btn btn-secondary" on:click=move |_| set_selected_adr.set(None)>"Done"</button>
+                                    {if !is_done {
+                                        if let Some(act) = linked_act {
+                                            view! {
+                                                <button
+                                                    class="btn btn-primary"
+                                                    on:click=move |_| {
+                                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                                        set_selected_adr.set(None);
+                                                        on_request_approve.run(act.clone());
+                                                    }
+                                                >
+                                                    "Apply patch"
+                                                </button>
+                                            }.into_any()
+                                        } else {
+                                            ().into_any()
+                                        }
+                                    } else {
+                                        ().into_any()
+                                    }}
                                 </div>
                             </div>
                         </div>
@@ -868,11 +1136,52 @@ fn ActionsScreen(
     audit_logs: ReadSignal<Vec<AuditEntry>>,
     sound_enabled: ReadSignal<bool>,
     on_request_approve: Callback<RecommendedAction>,
+    on_run_all: Callback<()>,
+    on_reset: Callback<()>,
 ) -> impl IntoView {
+    let (copied, set_copied) = signal(false);
+
+    let remaining = Signal::derive(move || {
+        let done = completed_action_ids.get();
+        actions.get().iter().filter(|a| !done.contains(&a.id.to_string())).count()
+    });
+
     view! {
         <div class="anim-enter grid-split">
             <div class="apple-card">
-                <h2 class="t-headline" style="margin-bottom:12px;">"Pending"</h2>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <h2 class="t-headline">"Pending"</h2>
+                    <div style="display:flex;gap:6px;">
+                        <Show
+                            when={move || remaining.get() > 0}
+                            fallback=move || view! {
+                                <button
+                                    class="btn btn-secondary"
+                                    style="height:30px;padding:0 10px;font-size:12px;"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                        on_reset.run(());
+                                    }
+                                >
+                                    <LineIcon kind=IconKind::RotateCcw />
+                                    <span>"Reset"</span>
+                                </button>
+                            }
+                        >
+                            <button
+                                class="btn btn-primary"
+                                style="height:30px;padding:0 12px;font-size:12px;"
+                                on:click=move |_| {
+                                    play_sound(SoundEffect::Success, sound_enabled.get());
+                                    on_run_all.run(());
+                                }
+                            >
+                                "Run all"
+                            </button>
+                        </Show>
+                    </div>
+                </div>
+
                 <div class="apple-list" style="border:0;box-shadow:none;">
                     <For
                         each=move || actions.get()
@@ -894,7 +1203,7 @@ fn ActionsScreen(
                                         fallback=|| view! { <span class="badge badge-green">"Done"</span> }
                                     >
                                         <button
-                                            class="btn btn-primary"
+                                            class="btn btn-secondary"
                                             on:click=move |_| {
                                                 play_sound(SoundEffect::Click, sound_enabled.get());
                                                 on_request_approve.run(act_stored.get_value());
@@ -911,7 +1220,38 @@ fn ActionsScreen(
             </div>
 
             <div class="apple-card">
-                <h2 class="t-headline" style="margin-bottom:12px;">"Log"</h2>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <h2 class="t-headline">"Log"</h2>
+                    <button
+                        class="btn btn-ghost"
+                        style="height:28px;padding:0 8px;font-size:12px;"
+                        on:click=move |_| {
+                            play_sound(SoundEffect::Click, sound_enabled.get());
+                            let summary = audit_logs
+                                .get()
+                                .iter()
+                                .map(|l| format!("{} | {} | {} | {}", l.timestamp, l.target, l.action, l.outcome))
+                                .collect::<Vec<_>>()
+                                .join("\n");
+                            if let Some(win) = web_sys::window() {
+                                let clipboard = win.navigator().clipboard();
+                                let _ = clipboard.write_text(&summary);
+                            }
+                            set_copied.set(true);
+                        }
+                    >
+                        <Show
+                            when=move || copied.get()
+                            fallback=|| view! {
+                                <LineIcon kind=IconKind::Copy />
+                                <span>"Copy"</span>
+                            }
+                        >
+                            <LineIcon kind=IconKind::Check />
+                            <span>"Copied"</span>
+                        </Show>
+                    </button>
+                </div>
                 <div class="apple-list" style="border:0;box-shadow:none;">
                     <For
                         each=move || audit_logs.get()
@@ -940,6 +1280,7 @@ fn SettingsScreen(
     set_sound_enabled: WriteSignal<bool>,
     sandbox_mode: ReadSignal<bool>,
     set_sandbox_mode: WriteSignal<bool>,
+    on_reset: Callback<()>,
 ) -> impl IntoView {
     view! {
         <div class="anim-enter" style="max-width:640px;display:flex;flex-direction:column;gap:20px;">
@@ -972,6 +1313,19 @@ fn SettingsScreen(
                                 set_sandbox_mode.update(|v| *v = !*v);
                             }
                         ></button>
+                    </div>
+                    <div class="apple-list-row">
+                        <span style="font-size:14px;font-weight:500;">"Simulation state"</span>
+                        <button
+                            class="btn btn-secondary"
+                            style="height:30px;padding:0 12px;font-size:12.5px;"
+                            on:click=move |_| {
+                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                on_reset.run(());
+                            }
+                        >
+                            "Reset"
+                        </button>
                     </div>
                 </div>
             </div>

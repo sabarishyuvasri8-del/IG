@@ -8,48 +8,71 @@ use crate::icons::{IconKind, LineIcon};
 #[component]
 pub fn LandingPage(
     on_enter_cockpit: Callback<ScreenId>,
+    on_open_cmd: Callback<()>,
+    what_if_ids: ReadSignal<Vec<String>>,
+    set_what_if_ids: WriteSignal<Vec<String>>,
+    completed_action_ids: ReadSignal<Vec<String>>,
+    projected_score: Signal<i32>,
     sound_enabled: ReadSignal<bool>,
     set_sound_enabled: WriteSignal<bool>,
+    on_reset: Callback<()>,
 ) -> impl IntoView {
-    let (auth_fixed, set_auth_fixed) = signal(false);
-    let (billing_fixed, set_billing_fixed) = signal(false);
-    let (canary_fixed, set_canary_fixed) = signal(false);
     let (active_node, set_active_node) = signal("auth".to_string());
     let (active_step, set_active_step) = signal(0usize);
 
-    let sim_score = Signal::derive(move || {
-        let mut s = 61;
-        if auth_fixed.get() {
-            s += 14;
-        }
-        if billing_fixed.get() {
-            s += 11;
-        }
-        if canary_fixed.get() {
-            s += 6;
-        }
-        s
+    let is_resolved = move |act_id: &'static str| {
+        completed_action_ids.get().contains(&act_id.to_string())
+    };
+    let is_sim_or_done = move |act_id: &'static str, risk_id: &'static str| {
+        is_resolved(act_id) || what_if_ids.get().contains(&risk_id.to_string())
+    };
+
+    let active_blocker_count = Signal::derive(move || {
+        let done = completed_action_ids.get();
+        ["act-1", "act-2", "act-3", "act-4"]
+            .iter()
+            .filter(|id| !done.contains(&id.to_string()))
+            .count()
     });
+
+    let adr_drift_count = Signal::derive(move || {
+        let done = completed_action_ids.get();
+        ["act-1", "act-2"]
+            .iter()
+            .filter(|id| !done.contains(&id.to_string()))
+            .count()
+    });
+
+    let toggle_sim = move |risk_id: &'static str| {
+        play_sound(SoundEffect::Toggle, sound_enabled.get());
+        set_what_if_ids.update(|list| {
+            let key = risk_id.to_string();
+            if let Some(pos) = list.iter().position(|x| x == &key) {
+                list.remove(pos);
+            } else {
+                list.push(key);
+            }
+        });
+    };
 
     let pipeline = [
         ("01", "Ingest", "PR #482 · Jira · ADR-014", ScreenId::Overview),
-        ("02", "Correlate", "4 active release blockers", ScreenId::Risks),
+        ("02", "Correlate", "Active release blockers", ScreenId::Risks),
         ("03", "Map", "6-node blast radius", ScreenId::Graph),
         ("04", "Simulate", "What-if readiness gate", ScreenId::Readiness),
         ("05", "Execute", "Audited mutations", ScreenId::Actions),
     ];
 
     let mini_nodes = [
-        ("edge", 44, 60, "Edge"),
-        ("auth", 244, 34, "Auth"),
-        ("billing", 244, 86, "Billing"),
-        ("release", 446, 60, "2.8.0"),
+        ("edge", 44, 60, "Edge", Some("act-3")),
+        ("auth", 244, 34, "Auth", Some("act-1")),
+        ("billing", 244, 86, "Billing", Some("act-2")),
+        ("release", 446, 60, "2.8.0", Some("act-4")),
     ]
     .into_iter()
-    .map(|(id, cx, cy, label)| {
+    .map(|(id, cx, cy, label, act_opt)| {
         let id_str = id.to_string();
         let id_cmp = id_str.clone();
-        let is_bad = id == "auth" || id == "billing";
         let rx = cx - 38;
         let ry = cy - 16;
         let ty = cy + 4;
@@ -65,7 +88,19 @@ pub fn LandingPage(
                     height="32"
                     rx="8"
                     fill="var(--bg-cell)"
-                    stroke={move || if active_node.get() == id_cmp { "var(--accent)" } else if is_bad { "var(--red)" } else { "var(--separator-strong)" }}
+                    stroke={move || {
+                        if active_node.get() == id_cmp {
+                            "var(--accent)"
+                        } else if let Some(aid) = act_opt {
+                            if completed_action_ids.get().contains(&aid.to_string()) {
+                                "var(--green)"
+                            } else {
+                                "var(--red)"
+                            }
+                        } else {
+                            "var(--separator-strong)"
+                        }
+                    }}
                     stroke-width="1.5"
                 />
                 <text x=cx y=ty text-anchor="middle" style="font-size:11px;font-weight:500;fill:var(--label);">{label}</text>
@@ -90,20 +125,16 @@ pub fn LandingPage(
                         </span>
                         <span style="font-size:15px;font-weight:600;letter-spacing:-0.01em;">"SENTINEL"</span>
                         <span class="t-meta mono" style="display:inline-flex;align-items:center;gap:5px;">
-                            <span class="status-dot" style="background:var(--green);"></span>
+                            <span
+                                class="status-dot"
+                                style:background={move || if projected_score.get() >= 85 { "var(--green)" } else { "var(--orange)" }}
+                            ></span>
                             "2.8.0"
                         </span>
                     </div>
 
                     <div class="apple-segmented" role="group" aria-label="Surface mode">
-                        <button
-                            attr:aria-pressed="true"
-                            on:click=move |_| {
-                                play_sound(SoundEffect::Tab, sound_enabled.get());
-                            }
-                        >
-                            "Overview"
-                        </button>
+                        <button attr:aria-pressed="true">"Overview"</button>
                         <button
                             attr:aria-pressed="false"
                             on:click=move |_| {
@@ -115,7 +146,18 @@ pub fn LandingPage(
                         </button>
                     </div>
 
-                    <div style="display:flex;align-items:center;gap:6px;">
+                    <div style="display:flex;align-items:center;gap:4px;">
+                        <button
+                            class="icon-btn"
+                            title="Command palette (⌘K)"
+                            aria-label="Open command palette"
+                            on:click=move |_| {
+                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                on_open_cmd.run(());
+                            }
+                        >
+                            <LineIcon kind=IconKind::Search />
+                        </button>
                         <button
                             class="icon-btn"
                             aria-label="Toggle audio"
@@ -148,7 +190,7 @@ pub fn LandingPage(
             </header>
 
             <main style="max-width:1120px;margin:0 auto;padding:56px 24px 96px;">
-                // Asymmetric First-Screen Composition: Calm Headline + Live Gate Instrument
+                // Asymmetric First-Screen Composition
                 <section class="grid-hero anim-enter">
                     <div>
                         <h1 class="t-hero">
@@ -171,18 +213,21 @@ pub fn LandingPage(
                                 <span>"Open cockpit"</span>
                                 <LineIcon kind=IconKind::ArrowRight />
                             </button>
-                            <a
-                                href="#gate"
+                            <button
                                 class="btn btn-secondary btn-pill"
-                                on:click=move |_| play_sound(SoundEffect::Click, sound_enabled.get())
+                                on:click=move |_| {
+                                    play_sound(SoundEffect::Click, sound_enabled.get());
+                                    on_open_cmd.run(());
+                                }
                             >
-                                "Simulate gate"
-                            </a>
+                                <span>"Quick jump"</span>
+                                <span class="keycap">"⌘K"</span>
+                            </button>
                         </div>
 
                         <div style="margin-top:40px;display:flex;gap:28px;flex-wrap:wrap;padding-top:20px;border-top:0.5px solid var(--separator);">
                             <div>
-                                <div class="t-stat tabular">"4"</div>
+                                <div class="t-stat tabular">{move || active_blocker_count.get()}</div>
                                 <div class="t-meta" style="margin-top:4px;">"Blockers"</div>
                             </div>
                             <div>
@@ -190,23 +235,41 @@ pub fn LandingPage(
                                 <div class="t-meta" style="margin-top:4px;">"Tier-0 nodes"</div>
                             </div>
                             <div>
-                                <div class="t-stat tabular">"2"</div>
+                                <div class="t-stat tabular">{move || adr_drift_count.get()}</div>
                                 <div class="t-meta" style="margin-top:4px;">"ADR drifts"</div>
                             </div>
                         </div>
                     </div>
 
-                    // Craft Moment: Precision Release Gate Instrument
+                    // Live Synchronized Release Gate Instrument
                     <div id="gate" class="apple-card anim-enter anim-delay-1" style="padding:24px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
                             <span class="t-headline">"Release 2.8.0"</span>
-                            <span class="t-meta mono tabular">
-                                {move || format!("Base 61% -> {}%", sim_score.get())}
-                            </span>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <Show
+                                    when=move || !what_if_ids.get().is_empty() || !completed_action_ids.get().is_empty()
+                                    fallback=|| ()
+                                >
+                                    <button
+                                        class="icon-btn"
+                                        title="Reset simulation"
+                                        aria-label="Reset simulation"
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Click, sound_enabled.get());
+                                            on_reset.run(());
+                                        }
+                                    >
+                                        <LineIcon kind=IconKind::RotateCcw />
+                                    </button>
+                                </Show>
+                                <span class="t-meta mono tabular">
+                                    {move || format!("{}%", projected_score.get())}
+                                </span>
+                            </div>
                         </div>
 
                         <div style="padding:12px 0 16px;">
-                            <ReadinessGauge score=sim_score />
+                            <ReadinessGauge score=projected_score />
                         </div>
 
                         <div class="apple-list" style="background:var(--bg-grouped);">
@@ -217,16 +280,18 @@ pub fn LandingPage(
                                 </div>
                                 <div style="display:flex;align-items:center;gap:12px;">
                                     <span class="t-meta mono tabular" style="color:var(--green-text);">"+14%"</span>
-                                    <button
-                                        class="apple-switch"
-                                        role="switch"
-                                        attr:aria-checked=move || auth_fixed.get().to_string()
-                                        aria-label="Auth TTL 24h"
-                                        on:click=move |_| {
-                                            play_sound(SoundEffect::Toggle, sound_enabled.get());
-                                            set_auth_fixed.update(|v| *v = !*v);
-                                        }
-                                    ></button>
+                                    <Show
+                                        when=move || !is_resolved("act-1")
+                                        fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                    >
+                                        <button
+                                            class="apple-switch"
+                                            role="switch"
+                                            attr:aria-checked=move || is_sim_or_done("act-1", "r1").to_string()
+                                            aria-label="Auth TTL 24h"
+                                            on:click=move |_| toggle_sim("r1")
+                                        ></button>
+                                    </Show>
                                 </div>
                             </div>
 
@@ -237,16 +302,18 @@ pub fn LandingPage(
                                 </div>
                                 <div style="display:flex;align-items:center;gap:12px;">
                                     <span class="t-meta mono tabular" style="color:var(--green-text);">"+11%"</span>
-                                    <button
-                                        class="apple-switch"
-                                        role="switch"
-                                        attr:aria-checked=move || billing_fixed.get().to_string()
-                                        aria-label="Postgres idempotency"
-                                        on:click=move |_| {
-                                            play_sound(SoundEffect::Toggle, sound_enabled.get());
-                                            set_billing_fixed.update(|v| *v = !*v);
-                                        }
-                                    ></button>
+                                    <Show
+                                        when=move || !is_resolved("act-2")
+                                        fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                    >
+                                        <button
+                                            class="apple-switch"
+                                            role="switch"
+                                            attr:aria-checked=move || is_sim_or_done("act-2", "r2").to_string()
+                                            aria-label="Postgres idempotency"
+                                            on:click=move |_| toggle_sim("r2")
+                                        ></button>
+                                    </Show>
                                 </div>
                             </div>
 
@@ -256,17 +323,19 @@ pub fn LandingPage(
                                     <div class="t-meta mono">"QA-88"</div>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:12px;">
-                                    <span class="t-meta mono tabular" style="color:var(--green-text);">"+6%"</span>
-                                    <button
-                                        class="apple-switch"
-                                        role="switch"
-                                        attr:aria-checked=move || canary_fixed.get().to_string()
-                                        aria-label="Canary header"
-                                        on:click=move |_| {
-                                            play_sound(SoundEffect::Toggle, sound_enabled.get());
-                                            set_canary_fixed.update(|v| *v = !*v);
-                                        }
-                                    ></button>
+                                    <span class="t-meta mono tabular" style="color:var(--green-text);">"+4%"</span>
+                                    <Show
+                                        when=move || !is_resolved("act-4")
+                                        fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                    >
+                                        <button
+                                            class="apple-switch"
+                                            role="switch"
+                                            attr:aria-checked=move || is_sim_or_done("act-4", "r4").to_string()
+                                            aria-label="Canary header"
+                                            on:click=move |_| toggle_sim("r4")
+                                        ></button>
+                                    </Show>
                                 </div>
                             </div>
                         </div>
@@ -275,7 +344,6 @@ pub fn LandingPage(
 
                 // Scroll-Driven Asymmetric Telemetry Strip
                 <section class="grid-asymmetric scroll-reveal" style="margin-top:48px;">
-                    // Wide Card: Interactive Mini Topology
                     <div class="apple-card interactive-card">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
                             <span class="t-headline">"Blast radius"</span>
@@ -293,8 +361,20 @@ pub fn LandingPage(
                         </div>
 
                         <svg viewBox="0 0 520 120" style="width:100%;height:auto;background:var(--bg-grouped);border-radius:var(--r-md);border:0.5px solid var(--separator);">
-                            <line x1="78" y1="60" x2="210" y2="34" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 3" class="edge-critical" />
-                            <line x1="78" y1="60" x2="210" y2="86" stroke="var(--red)" stroke-width="1.5" stroke-dasharray="5 3" class="edge-critical" />
+                            <line
+                                x1="78" y1="60" x2="210" y2="34"
+                                stroke={move || if is_resolved("act-1") { "var(--green)" } else { "var(--red)" }}
+                                stroke-width="1.5"
+                                stroke-dasharray={move || if is_resolved("act-1") { "none" } else { "5 3" }}
+                                class={move || if is_resolved("act-1") { "" } else { "edge-critical" }}
+                            />
+                            <line
+                                x1="78" y1="60" x2="210" y2="86"
+                                stroke={move || if is_resolved("act-2") { "var(--green)" } else { "var(--red)" }}
+                                stroke-width="1.5"
+                                stroke-dasharray={move || if is_resolved("act-2") { "none" } else { "5 3" }}
+                                class={move || if is_resolved("act-2") { "" } else { "edge-critical" }}
+                            />
                             <line x1="280" y1="34" x2="405" y2="60" stroke="var(--separator-strong)" stroke-width="1.5" />
                             <line x1="280" y1="86" x2="405" y2="60" stroke="var(--separator-strong)" stroke-width="1.5" />
                             {mini_nodes}
@@ -303,17 +383,19 @@ pub fn LandingPage(
                         <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;">
                             <span class="t-meta mono">
                                 {move || match active_node.get().as_str() {
-                                    "auth" => "Auth · AUTH-104 (TTL 168h)",
-                                    "billing" => "Billing · PAY-209 (TTL 15m)",
-                                    "edge" => "API Edge · CORE-312",
-                                    _ => "Release 2.8.0 · Hold",
+                                    "auth" => if is_resolved("act-1") { "Auth · 24h TTL" } else { "Auth · AUTH-104 (168h)" },
+                                    "billing" => if is_resolved("act-2") { "Billing · 72h Postgres" } else { "Billing · PAY-209 (15m)" },
+                                    "edge" => if is_resolved("act-3") { "API Edge · Cost enforced" } else { "API Edge · CORE-312" },
+                                    _ => if projected_score.get() >= 85 { "Release 2.8.0 · Ready" } else { "Release 2.8.0 · Hold" },
                                 }}
                             </span>
-                            <span class="status-dot" style="background:var(--red);"></span>
+                            <span
+                                class="status-dot"
+                                style:background=move || if active_blocker_count.get() == 0 { "var(--green)" } else { "var(--red)" }
+                            ></span>
                         </div>
                     </div>
 
-                    // Compact Stat Card 1: ADR Drift
                     <button
                         class="apple-card interactive-card"
                         style="text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;"
@@ -324,15 +406,19 @@ pub fn LandingPage(
                     >
                         <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
                             <span class="t-headline">"ADR-014"</span>
-                            <span class="badge badge-red">"Drift"</span>
+                            <Show
+                                when=move || !is_resolved("act-1")
+                                fallback=|| view! { <span class="badge badge-green">"Pass"</span> }
+                            >
+                                <span class="badge badge-red">"Drift"</span>
+                            </Show>
                         </div>
                         <div style="margin-top:20px;">
-                            <div class="t-stat tabular">"168h"</div>
+                            <div class="t-stat tabular">{move || if is_resolved("act-1") { "24h" } else { "168h" }}</div>
                             <div class="t-meta" style="margin-top:4px;">"vs 24h ceiling"</div>
                         </div>
                     </button>
 
-                    // Compact Stat Card 2: Decision Audit
                     <button
                         class="apple-card interactive-card"
                         style="text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;"
@@ -342,12 +428,12 @@ pub fn LandingPage(
                         }
                     >
                         <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-                            <span class="t-headline">"Staged fixes"</span>
-                            <span class="badge badge-blue">"4"</span>
+                            <span class="t-headline">"Pending fixes"</span>
+                            <span class="badge badge-blue">{move || active_blocker_count.get()}</span>
                         </div>
                         <div style="margin-top:20px;">
-                            <div class="t-stat tabular">"+36%"</div>
-                            <div class="t-meta" style="margin-top:4px;">"projected delta"</div>
+                            <div class="t-stat tabular">{move || format!("{}%", projected_score.get())}</div>
+                            <div class="t-meta" style="margin-top:4px;">"projected index"</div>
                         </div>
                     </button>
                 </section>
