@@ -49,51 +49,50 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
       <div
-        className="absolute inset-0 bg-sentinel-950/80 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-black/35 backdrop-blur-sm animate-fade-in"
         onClick={onClose}
       />
       <div
         className={cn(
-          'relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-600/50 bg-sentinel-850 shadow-lift animate-scale-in'
+          'apple-glass relative w-full max-w-md overflow-hidden rounded-[22px] shadow-apple-sheet animate-scale-in'
         )}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-700/40 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-apple-separator px-6 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
+            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#007aff]/12 text-apple-accentText">
               <Command size={15} strokeWidth={1.8} />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-slate-50">Keyboard Shortcuts</h3>
-              <p className="text-[11px] text-slate-500">Navigate without leaving the keyboard</p>
+              <h3 className="text-[15px] font-semibold text-apple-label">Keyboard Shortcuts</h3>
+              <p className="text-[12px] text-apple-label2">Navigate without leaving the keyboard</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-700/40 hover:text-slate-200"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-apple-fill2 text-apple-label2 transition-colors hover:bg-apple-fill hover:text-apple-label"
             aria-label="Close shortcuts"
           >
             <X size={16} />
           </button>
         </div>
 
-        {/* Body */}
         <div className="space-y-5 px-6 py-5">
           {GROUPS.map(group => (
             <div key={group.heading}>
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                 {group.heading}
               </p>
               <div className="space-y-1">
                 {group.items.map(sc => (
                   <div
                     key={sc.key}
-                    className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-[13px] text-slate-300 transition-colors hover:bg-slate-700/20"
+                    className="flex items-center justify-between rounded-[10px] px-2.5 py-1.5 text-[13.5px] text-apple-label transition-colors hover:bg-apple-fill2"
                   >
                     <span>{sc.description}</span>
-                    <kbd className="rounded-md border border-slate-600/60 bg-sentinel-900 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-300">
+                    <kbd className="rounded-[6px] bg-apple-fill2 px-2 py-0.5 font-mono text-[11.5px] font-semibold text-apple-accentText">
                       {sc.key}
                     </kbd>
                   </div>
@@ -103,10 +102,9 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
           ))}
         </div>
 
-        {/* Footer */}
-        <div className="flex justify-end border-t border-slate-700/40 px-6 py-3.5">
+        <div className="flex justify-end border-t border-apple-separator px-6 py-3.5">
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Close
+            Done
           </Button>
         </div>
       </div>

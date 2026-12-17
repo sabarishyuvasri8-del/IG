@@ -9,7 +9,7 @@ export const cn = (...classes: Array<string | false | null | undefined>) =>
   classes.filter(Boolean).join(' ');
 
 /* ------------------------------------------------------------------ */
-/* Card — the universal surface for every panel                        */
+/* Card — Content-layer grouped cell (no Liquid Glass)                 */
 /* ------------------------------------------------------------------ */
 export const Card: React.FC<{
   title?: string;
@@ -21,29 +21,31 @@ export const Card: React.FC<{
 }> = ({ title, subtitle, headerActions, className, bodyClassName, children }) => (
   <section
     className={cn(
-      'rounded-xl border border-white/[0.07] bg-sentinel-850 shadow-panel',
+      'rounded-[20px] border border-apple-separator bg-apple-cell shadow-apple-card',
       className
     )}
   >
     {(title || subtitle || headerActions) && (
-      <header className="flex items-start justify-between gap-4 border-b border-white/[0.06] px-4 py-3">
+      <header className="flex items-start justify-between gap-4 border-b border-apple-separator px-5 py-3.5">
         <div className="min-w-0">
           {title && (
-            <h2 className="text-[13px] font-semibold leading-5 tracking-[-0.01em] text-slate-200">
+            <h2 className="text-[15px] font-semibold leading-5 tracking-[-0.01em] text-apple-label">
               {title}
             </h2>
           )}
-          {subtitle && <p className="mt-0.5 text-[11.5px] leading-4 text-slate-500">{subtitle}</p>}
+          {subtitle && (
+            <p className="mt-0.5 text-[12px] leading-4 text-apple-label2">{subtitle}</p>
+          )}
         </div>
         {headerActions && <div className="flex shrink-0 items-center gap-2">{headerActions}</div>}
       </header>
     )}
-    <div className={cn('p-4', bodyClassName)}>{children}</div>
+    <div className={cn('p-5', bodyClassName)}>{children}</div>
   </section>
 );
 
 /* ------------------------------------------------------------------ */
-/* PageHeader — top-of-screen metadata bar                             */
+/* PageHeader — Apple Title 1 / Large Title header                     */
 /* ------------------------------------------------------------------ */
 export const PageHeader: React.FC<{
   title: string;
@@ -51,18 +53,18 @@ export const PageHeader: React.FC<{
   actions?: React.ReactNode;
   eyebrow?: string;
 }> = ({ title, description, actions, eyebrow }) => (
-  <div className="flex flex-wrap items-start justify-between gap-4">
+  <div className="flex flex-wrap items-end justify-between gap-4 pb-1">
     <div className="min-w-0">
       {eyebrow && (
-        <p className="mb-1 text-[10.5px] font-medium uppercase tracking-[0.14em] text-slate-500">
+        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-accentText">
           {eyebrow}
         </p>
       )}
-      <h1 className="text-[20px] font-semibold leading-7 tracking-[-0.015em] text-slate-50">
+      <h1 className="text-[28px] font-bold leading-[34px] tracking-[-0.02em] text-apple-label">
         {title}
       </h1>
       {description && (
-        <p className="mt-1 max-w-2xl text-[13px] leading-5 text-slate-400">{description}</p>
+        <p className="mt-1 max-w-2xl text-[14px] leading-5 text-apple-label2">{description}</p>
       )}
     </div>
     {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -70,16 +72,16 @@ export const PageHeader: React.FC<{
 );
 
 /* ------------------------------------------------------------------ */
-/* StatTile — dashboard KPI cell                                       */
+/* StatTile — Apple grouped KPI tile                                   */
 /* ------------------------------------------------------------------ */
 type TileTone = 'default' | 'critical' | 'warning' | 'success' | 'accent';
 
 const tileToneStyles: Record<TileTone, { icon: string; value: string; dot: string }> = {
-  default:  { icon: 'text-slate-400',   value: 'text-slate-50',    dot: 'bg-slate-500' },
-  critical: { icon: 'text-rose-400',    value: 'text-rose-300',    dot: 'bg-rose-400' },
-  warning:  { icon: 'text-amber-400',   value: 'text-amber-300',   dot: 'bg-amber-400' },
-  success:  { icon: 'text-emerald-400', value: 'text-emerald-300', dot: 'bg-emerald-400' },
-  accent:   { icon: 'text-cyan-400',    value: 'text-cyan-300',    dot: 'bg-cyan-400' },
+  default:  { icon: 'text-apple-label2',     value: 'text-apple-label',      dot: 'bg-apple-label3' },
+  critical: { icon: 'text-apple-redText',    value: 'text-apple-redText',    dot: 'bg-apple-red' },
+  warning:  { icon: 'text-apple-orangeText', value: 'text-apple-orangeText', dot: 'bg-apple-orange' },
+  success:  { icon: 'text-apple-greenText',  value: 'text-apple-greenText',  dot: 'bg-apple-green' },
+  accent:   { icon: 'text-apple-accentText', value: 'text-apple-accentText', dot: 'bg-apple-accent' },
 };
 
 export const StatTile: React.FC<{
@@ -95,39 +97,39 @@ export const StatTile: React.FC<{
   return (
     <div
       className={cn(
-        'rounded-xl border border-white/[0.07] bg-sentinel-850 p-4 shadow-panel',
+        'rounded-[20px] border border-apple-separator bg-apple-cell p-4 sm:p-5 shadow-apple-card',
         className
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.08em] text-slate-500">
-          <span className={cn('h-1.5 w-1.5 rounded-full', t.dot)} />
+        <p className="flex items-center gap-2 text-[12px] font-medium text-apple-label2">
+          <span className={cn('h-2 w-2 rounded-full', t.dot)} aria-hidden="true" />
           {label}
         </p>
         {icon && <span className={cn('shrink-0', t.icon)}>{icon}</span>}
       </div>
-      <p className={cn('mt-2.5 text-[26px] font-semibold leading-none tracking-[-0.02em] tabular-nums', t.value)}>
+      <p className={cn('mt-2.5 text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums', t.value)}>
         {value}
       </p>
-      {sub && <p className="mt-1.5 truncate text-[11.5px] leading-4 text-slate-500">{sub}</p>}
+      {sub && <p className="mt-1.5 truncate text-[12px] leading-4 text-apple-label2">{sub}</p>}
       {footer && <div className="mt-3">{footer}</div>}
     </div>
   );
 };
 
 /* ------------------------------------------------------------------ */
-/* Badge — generic status/categorisation pill                          */
+/* Badge — Semantic status pill (never color-only when paired)         */
 /* ------------------------------------------------------------------ */
 export type BadgeTone = 'slate' | 'cyan' | 'blue' | 'emerald' | 'amber' | 'rose' | 'violet';
 
 const badgeTones: Record<BadgeTone, string> = {
-  slate:   'bg-white/[0.04] text-slate-300 border-white/[0.08]',
-  cyan:    'bg-cyan-400/10 text-cyan-300 border-cyan-400/20',
-  blue:    'bg-blue-400/10 text-blue-300 border-blue-400/20',
-  emerald: 'bg-emerald-400/10 text-emerald-300 border-emerald-400/20',
-  amber:   'bg-amber-400/10 text-amber-300 border-amber-400/20',
-  rose:    'bg-rose-400/10 text-rose-300 border-rose-400/20',
-  violet:  'bg-violet-400/10 text-violet-300 border-violet-400/20',
+  slate:   'bg-apple-fill2 text-apple-label2 border-transparent',
+  cyan:    'bg-[#007aff]/12 text-apple-accentText border-[#007aff]/20',
+  blue:    'bg-[#007aff]/12 text-apple-accentText border-[#007aff]/20',
+  emerald: 'bg-[#34c759]/14 text-apple-greenText border-[#34c759]/25',
+  amber:   'bg-[#ff9500]/14 text-apple-orangeText border-[#ff9500]/25',
+  rose:    'bg-[#ff3b30]/14 text-apple-redText border-[#ff3b30]/25',
+  violet:  'bg-[#af52de]/14 text-[#8322b5] dark:text-[#da8fff] border-[#af52de]/25',
 };
 
 export const Badge: React.FC<{ tone?: BadgeTone; className?: string; children: React.ReactNode }> = ({
@@ -137,7 +139,7 @@ export const Badge: React.FC<{ tone?: BadgeTone; className?: string; children: R
 }) => (
   <span
     className={cn(
-      'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10.5px] font-medium leading-4',
+      'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold leading-4',
       badgeTones[tone],
       className
     )}
@@ -147,7 +149,7 @@ export const Badge: React.FC<{ tone?: BadgeTone; className?: string; children: R
 );
 
 /* ------------------------------------------------------------------ */
-/* VerdictPill — release verdict presentation                          */
+/* VerdictPill                                                         */
 /* ------------------------------------------------------------------ */
 const verdictStyles: Record<ReleaseVerdict, BadgeTone> = {
   READY_FOR_REVIEW: 'emerald',
@@ -160,13 +162,13 @@ export const VerdictPill: React.FC<{ verdict: ReleaseVerdict; className?: string
   verdict,
   className,
 }) => (
-  <Badge tone={verdictStyles[verdict] ?? 'slate'} className={cn('uppercase tracking-[0.06em]', className)}>
+  <Badge tone={verdictStyles[verdict] ?? 'slate'} className={cn('tracking-[0.02em]', className)}>
     {verdict.replace(/_/g, ' ')}
   </Badge>
 );
 
 /* ------------------------------------------------------------------ */
-/* ProvenanceBadge — where each datum came from                        */
+/* ProvenanceBadge                                                     */
 /* ------------------------------------------------------------------ */
 const provenanceMeta: Record<DataSource, { label: string; tone: BadgeTone }> = {
   JIRA_REST: { label: 'Jira REST', tone: 'blue' },
@@ -184,14 +186,14 @@ export const ProvenanceBadge: React.FC<{ source: DataSource; className?: string 
   const meta = provenanceMeta[source] ?? { label: source, tone: 'slate' as BadgeTone };
   return (
     <Badge tone={meta.tone} className={className}>
-      <span className="h-1 w-1 rounded-full bg-current" />
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
       {meta.label}
     </Badge>
   );
 };
 
 /* ------------------------------------------------------------------ */
-/* Chip — filter toggle                                                */
+/* Chip — Apple pill filter toggle                                     */
 /* ------------------------------------------------------------------ */
 export const Chip: React.FC<{
   active?: boolean;
@@ -201,13 +203,14 @@ export const Chip: React.FC<{
   className?: string;
 }> = ({ active, onClick, children, count, className }) => (
   <button
+    type="button"
     onClick={onClick}
+    aria-pressed={active}
     className={cn(
-      'inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-medium transition-colors duration-150',
-      'border focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40',
+      'inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium transition-all duration-150 ease-apple active:scale-[0.97]',
       active
-        ? 'border-cyan-400/30 bg-cyan-400/10 text-cyan-300'
-        : 'border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/[0.14] hover:bg-white/[0.04] hover:text-slate-200',
+        ? 'bg-apple-accentFill text-white shadow-sm'
+        : 'bg-apple-fill2 text-apple-label2 hover:bg-apple-fill hover:text-apple-label',
       className
     )}
   >
@@ -215,8 +218,8 @@ export const Chip: React.FC<{
     {count !== undefined && (
       <span
         className={cn(
-          'rounded px-1 text-[10px] font-semibold tabular-nums',
-          active ? 'bg-cyan-400/15 text-cyan-300' : 'bg-white/[0.05] text-slate-500'
+          'rounded-full px-1.5 py-px text-[11px] font-semibold tabular-nums',
+          active ? 'bg-white/20 text-white' : 'bg-apple-cell text-apple-label2'
         )}
       >
         {count}
@@ -226,7 +229,7 @@ export const Chip: React.FC<{
 );
 
 /* ------------------------------------------------------------------ */
-/* Buttons                                                             */
+/* Buttons — Prominent / Tinted / Plain / Destructive                  */
 /* ------------------------------------------------------------------ */
 export const Button: React.FC<{
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
@@ -235,29 +238,31 @@ export const Button: React.FC<{
   disabled?: boolean;
   className?: string;
   children: React.ReactNode;
-}> = ({ variant = 'secondary', size = 'md', onClick, disabled, className, children }) => {
+  type?: 'button' | 'submit' | 'reset';
+}> = ({ variant = 'secondary', size = 'md', onClick, disabled, className, children, type = 'button' }) => {
   const variants = {
     primary:
-      'bg-slate-100 text-slate-950 hover:bg-white border border-transparent shadow-[0_1px_2px_rgba(0,0,0,0.4)]',
+      'bg-apple-accentFill text-white hover:opacity-95 shadow-sm',
     secondary:
-      'border border-white/[0.1] bg-white/[0.03] text-slate-200 hover:border-white/[0.16] hover:bg-white/[0.06]',
-    ghost: 'border border-transparent text-slate-400 hover:bg-white/[0.05] hover:text-slate-100',
+      'bg-apple-fill2 text-apple-accentText hover:bg-apple-fill',
+    ghost:
+      'bg-transparent text-apple-accentText hover:bg-apple-fill2',
     danger:
-      'border border-rose-400/20 bg-rose-500/90 text-white hover:bg-rose-500',
+      'bg-apple-red text-white hover:opacity-95',
     success:
-      'border border-emerald-400/20 bg-emerald-500 text-emerald-950 hover:bg-emerald-400',
+      'bg-apple-green text-white hover:opacity-95',
   };
   const sizes = {
-    sm: 'h-7 px-2.5 text-[11.5px]',
-    md: 'h-8 px-3 text-[12.5px]',
+    sm: 'min-h-[34px] px-3 text-[13px]',
+    md: 'min-h-[40px] px-4 text-[14px]',
   };
   return (
     <button
+      type={type}
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors duration-150',
-        'focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40 focus-visible:ring-offset-1 focus-visible:ring-offset-sentinel-950',
+        'inline-flex items-center justify-center gap-1.5 rounded-[12px] font-semibold transition-all duration-150 ease-apple active:scale-[0.97]',
         'disabled:cursor-not-allowed disabled:opacity-40',
         variants[variant],
         sizes[size],
@@ -277,17 +282,17 @@ export const IconButton: React.FC<{
   disabled?: boolean;
 }> = ({ icon, label, onClick, active, disabled }) => (
   <button
+    type="button"
     onClick={onClick}
     title={label}
     aria-label={label}
     disabled={disabled}
     className={cn(
-      'flex h-8 w-8 items-center justify-center rounded-md border transition-colors duration-150',
-      'focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40',
+      'flex h-9 w-9 min-h-[36px] min-w-[36px] items-center justify-center rounded-full transition-all duration-150 ease-apple active:scale-[0.95]',
       'disabled:cursor-not-allowed disabled:opacity-40',
       active
-        ? 'border-cyan-400/30 bg-cyan-400/10 text-cyan-300'
-        : 'border-white/[0.08] bg-white/[0.02] text-slate-400 hover:border-white/[0.14] hover:bg-white/[0.05] hover:text-slate-200'
+        ? 'bg-apple-accentFill text-white'
+        : 'bg-apple-fill2 text-apple-label2 hover:bg-apple-fill hover:text-apple-label'
     )}
   >
     {icon}
@@ -306,7 +311,7 @@ export const SearchInput: React.FC<{
 }> = ({ value, onChange, placeholder = 'Search…', icon, className }) => (
   <div className={cn('relative', className)}>
     {icon && (
-      <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-apple-label2">
         {icon}
       </span>
     )}
@@ -315,11 +320,12 @@ export const SearchInput: React.FC<{
       value={value}
       onChange={e => onChange(e.target.value)}
       placeholder={placeholder}
+      aria-label={placeholder}
       className={cn(
-        'h-8 w-full rounded-md border border-white/[0.09] bg-sentinel-900/70 text-[12.5px] text-slate-100',
-        'placeholder:text-slate-500 transition-colors duration-150',
-        'focus:border-cyan-400/40 focus:outline-none focus:ring-2 focus:ring-cyan-400/10',
-        icon ? 'pl-8 pr-2.5' : 'px-2.5'
+        'h-9 min-h-[36px] w-full rounded-[10px] border-0 bg-apple-fill2 text-[14px] text-apple-label',
+        'placeholder:text-[var(--placeholder)] transition-colors duration-150',
+        'focus:outline-none focus:ring-2 focus:ring-apple-accent',
+        icon ? 'pl-9 pr-3' : 'px-3'
       )}
     />
   </div>
@@ -336,14 +342,14 @@ export const Select: React.FC<{
     value={value}
     onChange={e => onChange(e.target.value)}
     className={cn(
-      'h-8 rounded-md border border-white/[0.09] bg-sentinel-900/70 px-2.5 text-[12.5px] text-slate-200',
-      'focus:border-cyan-400/40 focus:outline-none focus:ring-2 focus:ring-cyan-400/10',
+      'h-9 min-h-[36px] rounded-[10px] border-0 bg-apple-fill2 px-3 text-[13.5px] font-medium text-apple-label',
+      'focus:outline-none focus:ring-2 focus:ring-apple-accent',
       className
     )}
     {...rest}
   >
     {options.map(o => (
-      <option key={o.value} value={o.value} className="bg-sentinel-900">
+      <option key={o.value} value={o.value} className="bg-apple-cell text-apple-label">
         {o.label}
       </option>
     ))}
@@ -361,16 +367,16 @@ export const ProgressBar: React.FC<{
 }> = ({ value, max = 100, tone = 'accent', className }) => {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   const fill: Record<TileTone, string> = {
-    default: 'bg-slate-400',
-    critical: 'bg-rose-400',
-    warning: 'bg-amber-400',
-    success: 'bg-emerald-400',
-    accent: 'bg-cyan-400',
+    default: 'bg-apple-label3',
+    critical: 'bg-apple-red',
+    warning: 'bg-apple-orange',
+    success: 'bg-apple-green',
+    accent: 'bg-apple-accentFill',
   };
   return (
-    <div className={cn('h-1 w-full overflow-hidden rounded-full bg-white/[0.06]', className)}>
+    <div className={cn('h-1.5 w-full overflow-hidden rounded-full bg-apple-fill2', className)}>
       <div
-        className={cn('h-full rounded-full transition-[width] duration-500', fill[tone])}
+        className={cn('h-full rounded-full transition-[width] duration-500 ease-apple', fill[tone])}
         style={{ width: `${pct}%` }}
       />
     </div>
@@ -382,8 +388,12 @@ export const ConfidenceMeter: React.FC<{ value: number; className?: string }> = 
   className,
 }) => (
   <div className={cn('flex items-center gap-2', className)} title={`Confidence ${Math.round(value * 100)}%`}>
-    <ProgressBar value={value * 100} tone={value > 0.85 ? 'success' : value > 0.6 ? 'warning' : 'critical'} className="w-10" />
-    <span className="text-[10.5px] font-medium tabular-nums text-slate-500">
+    <ProgressBar
+      value={value * 100}
+      tone={value > 0.85 ? 'success' : value > 0.6 ? 'warning' : 'critical'}
+      className="w-12"
+    />
+    <span className="text-[12px] font-medium tabular-nums text-apple-label2">
       {Math.round(value * 100)}%
     </span>
   </div>
@@ -399,14 +409,14 @@ export const EmptyState: React.FC<{
   action?: { label: string; onClick: () => void };
   className?: string;
 }> = ({ icon, title, hint, action, className }) => (
-  <div className={cn('flex flex-col items-center justify-center py-10 text-center', className)}>
+  <div className={cn('flex flex-col items-center justify-center py-12 text-center', className)}>
     {icon && (
-      <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.02] text-slate-500">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-apple-fill2 text-apple-label2">
         {icon}
       </div>
     )}
-    <p className="text-[13px] font-medium text-slate-300">{title}</p>
-    {hint && <p className="mt-1 max-w-sm text-[11.5px] leading-5 text-slate-500">{hint}</p>}
+    <p className="text-[15px] font-semibold text-apple-label">{title}</p>
+    {hint && <p className="mt-1 max-w-sm text-[13px] leading-5 text-apple-label2">{hint}</p>}
     {action && (
       <Button variant="secondary" size="sm" onClick={action.onClick} className="mt-4">
         {action.label}
@@ -418,7 +428,7 @@ export const EmptyState: React.FC<{
 export const Skeleton: React.FC<{ className?: string }> = ({ className }) => (
   <div
     className={cn(
-      'animate-shimmer rounded-md bg-gradient-to-r from-white/[0.03] via-white/[0.07] to-white/[0.03] bg-[length:400px_100%]',
+      'animate-shimmer rounded-[12px] bg-gradient-to-r from-apple-fill2 via-apple-fill to-apple-fill2 bg-[length:400px_100%]',
       className
     )}
   />
@@ -440,7 +450,7 @@ export const EnvKey: React.FC<{ children: React.ReactNode; className?: string }>
 }) => (
   <span
     className={cn(
-      'inline-flex items-center rounded border border-white/[0.06] bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10.5px] font-medium leading-4 text-slate-300',
+      'inline-flex items-center rounded-[6px] bg-apple-fill2 px-1.5 py-0.5 font-mono text-[11.5px] font-medium leading-4 text-apple-label',
       className
     )}
   >
@@ -448,5 +458,4 @@ export const EnvKey: React.FC<{ children: React.ReactNode; className?: string }>
   </span>
 );
 
-/* Re-export for chains */
 export { SeverityBadge };

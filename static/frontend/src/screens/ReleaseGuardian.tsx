@@ -29,6 +29,7 @@ import { ReleaseReport, RecommendedAction, ReleaseVerdict } from '../types';
 import { ReadinessGauge } from '../components/ReadinessGauge';
 import { SeverityBadge } from '../components/SeverityBadge';
 import { ProvenanceBadge } from '../components/ProvenanceBadge';
+import { Badge, Button, Card, IconButton, PageHeader } from '../components/ui';
 import { sound } from '../utils/sound';
 
 interface ReleaseGuardianProps {
@@ -135,300 +136,247 @@ Generated At: ${new Date().toISOString()}
   };
 
   return (
-    <div className="w-full space-y-6">
-      {/* Signature Banner: What Happens If We Deploy Now? */}
-      <div className="relative p-6 bg-gradient-to-r from-slate-900 via-sentinel-900 to-rose-950/40 border border-rose-500/40 rounded-2xl shadow-2xl overflow-hidden">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="flex flex-wrap items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-              <Flame className="w-3.5 h-3.5 text-rose-400 animate-pulse" />
-              SIGNATURE HACKATHON FEATURE
-            </div>
-            <h1 className="text-2xl font-extrabold text-slate-100 tracking-tight">
-              What Happens If We Deploy Now?
-            </h1>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              SENTINEL performs a deep multi-source pre-flight audit across connected Jira issues,
-              Confluence ADRs, Git pull requests, and the Teamwork Graph to simulate immediate production risk.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <div className="h-10 bg-slate-950 border border-slate-800 rounded-xl px-2.5 flex items-center gap-2 text-xs">
-              <span className="text-slate-400 font-mono text-[11px]">Target:</span>
-              <select
-                value={selectedRelease}
-                onChange={e => setSelectedRelease(e.target.value)}
-                className="bg-slate-900 border border-slate-700 text-slate-200 text-xs rounded-lg px-2.5 py-1 focus:outline-none focus:border-rose-500 cursor-pointer"
-              >
-                <option value="2.8.0">Release 2.8.0 (Active Scope)</option>
-                <option value="2.9.0">Release 2.9.0 (Planning)</option>
-              </select>
-            </div>
-
-            <button
-              onClick={() => onSimulateDeployment(selectedRelease)}
-              disabled={isSimulating}
-              className="h-10 flex items-center gap-2 px-4 bg-gradient-to-r from-rose-600 via-rose-500 to-rose-600 hover:from-rose-500 hover:to-rose-400 text-white font-bold text-xs rounded-xl shadow-lg shadow-rose-600/30 transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+    <div className="w-full space-y-5">
+      {/* Apple Page Header + Toolbar Controls */}
+      <PageHeader
+        eyebrow="Release Gate Analysis"
+        title="What Happens If We Deploy Now?"
+        description="Multi-source pre-flight audit across Jira issues, Confluence ADRs, Git pull requests, and the Teamwork Graph."
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={selectedRelease}
+              onChange={e => setSelectedRelease(e.target.value)}
+              aria-label="Target release"
+              className="h-9 rounded-[10px] border-0 bg-apple-fill2 px-3 text-[13px] font-medium text-apple-label focus:outline-none focus:ring-2 focus:ring-apple-accent"
             >
-              <Sparkles className="w-4 h-4" />
-              {isSimulating ? 'Simulating Deployment...' : 'Re-Evaluate Gate'}
-            </button>
+              <option value="2.8.0" className="bg-apple-cell">Release 2.8.0 (Active)</option>
+              <option value="2.9.0" className="bg-apple-cell">Release 2.9.0 (Planning)</option>
+            </select>
 
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 sound.play('tab');
                 setShowCabAttestation(true);
               }}
-              className="h-10 flex items-center gap-1.5 px-3.5 bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 hover:border-cyan-500/40 rounded-xl text-xs font-semibold transition-colors"
-              title="View CAB Compliance Attestation"
             >
-              <ShieldCheck className="w-4 h-4 text-cyan-400" />
+              <ShieldCheck className="w-4 h-4" />
               CAB Attestation
-            </button>
+            </Button>
 
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 sound.play('toggle');
                 setShowCompareBaseline(!showCompareBaseline);
               }}
-              className={`h-10 flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-semibold transition-colors border ${
-                showCompareBaseline
-                  ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50'
-                  : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700 hover:border-slate-600'
-              }`}
-              title="Compare with v2.7.9 Baseline"
             >
-              <GitCompare className="w-4 h-4 text-amber-400" />
-              {showCompareBaseline ? 'Hide Baseline' : 'Compare Baseline (v2.7.9)'}
-            </button>
+              <GitCompare className="w-4 h-4" />
+              {showCompareBaseline ? 'Hide Baseline' : 'Compare v2.7.9'}
+            </Button>
 
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleCopyReport}
-              className="h-10 flex items-center gap-1.5 px-3.5 bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-700 hover:border-cyan-500/40 rounded-xl text-xs font-semibold transition-colors"
-              title="Copy Release Certification"
             >
-              {copiedReport ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
-              {copiedReport ? 'Copied!' : 'Export Cert'}
-            </button>
+              {copiedReport ? <Check className="w-4 h-4 text-apple-greenText" /> : <Copy className="w-4 h-4" />}
+              {copiedReport ? 'Copied' : 'Export Cert'}
+            </Button>
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => onSimulateDeployment(selectedRelease)}
+              disabled={isSimulating}
+            >
+              <Sparkles className="w-4 h-4" />
+              {isSimulating ? 'Simulating…' : 'Re-Evaluate Gate'}
+            </Button>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Release Baseline Comparison Panel (v2.8.0 vs v2.7.9) */}
       {showCompareBaseline && (
-        <div className="p-5 bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950/20 border border-amber-500/30 rounded-2xl shadow-xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
-                <GitCompare className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-100">
-                    Release Baseline Delta: v2.8.0 vs v2.7.9 (Production Baseline)
-                  </h3>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 font-semibold">
-                    Net Regression: -47 pts
-                  </span>
+        <Card
+          title="Release Baseline Delta: v2.8.0 vs v2.7.9"
+          subtitle="Differential analysis between current release candidate and certified production baseline."
+          headerActions={
+            <Badge tone="rose">
+              <TrendingDown className="h-3.5 w-3.5" />
+              Net Regression: -47 pts
+            </Badge>
+          }
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="p-3.5 bg-apple-bg2 rounded-[14px] space-y-1">
+                <span className="text-[11.5px] font-medium text-apple-label2">Readiness Score</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-bold font-mono text-apple-redText">38</span>
+                  <span className="text-[12px] text-apple-label2">vs 85</span>
                 </div>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Differential analysis between current release candidate and previous certified production deployment.
-                </p>
+                <span className="text-[11px] font-semibold text-apple-redText block">-47 pts regression</span>
               </div>
+
+              <div className="p-3.5 bg-apple-bg2 rounded-[14px] space-y-1">
+                <span className="text-[11.5px] font-medium text-apple-label2">Confirmed Blockers</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-bold font-mono text-apple-redText">2</span>
+                  <span className="text-[12px] text-apple-label2">vs 0</span>
+                </div>
+                <span className="text-[11px] font-semibold text-apple-redText block">+2 critical blockers</span>
+              </div>
+
+              <div className="p-3.5 bg-apple-bg2 rounded-[14px] space-y-1">
+                <span className="text-[11.5px] font-medium text-apple-label2">Component Ownership</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-bold font-mono text-apple-orangeText">83%</span>
+                  <span className="text-[12px] text-apple-label2">vs 100%</span>
+                </div>
+                <span className="text-[11px] font-semibold text-apple-orangeText block">1 unowned service</span>
+              </div>
+
+              <div className="p-3.5 bg-apple-bg2 rounded-[14px] space-y-1">
+                <span className="text-[11.5px] font-medium text-apple-label2">ADR Governance</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-bold font-mono text-apple-redText">1 Drift</span>
+                  <span className="text-[12px] text-apple-label2">vs 0</span>
+                </div>
+                <span className="text-[11px] font-semibold text-apple-redText block">ADR-014 in PAY-209</span>
+              </div>
+            </div>
+
+            <div className="p-3.5 bg-apple-bg2 rounded-[14px]">
+              <h4 className="text-[12.5px] font-semibold text-apple-label mb-2">Root Cause Commits Since v2.7.9</h4>
+              <ul className="space-y-1.5 text-[12.5px] text-apple-label2">
+                <li className="flex items-center justify-between">
+                  <span>• <code className="text-apple-label font-semibold">AUTH-104</code> Session Fixation in oauth-handler</span>
+                  <span className="font-mono text-[11px]">commit c4e791b</span>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>• <code className="text-apple-label font-semibold">PAY-209</code> Stripe v3 Webhook Deadlock without idempotency</span>
+                  <span className="font-mono text-[11px]">PR-42 merge</span>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>• <code className="text-apple-label font-semibold">CORE-312</code> Orphan component metadata stripped during refactor</span>
+                  <span className="font-mono text-[11px]">commit 8a129d4</span>
+                </li>
+              </ul>
             </div>
           </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1">
-              <span className="text-[11px] font-mono text-slate-400 uppercase">Readiness Score</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold font-mono text-rose-400">38</span>
-                <span className="text-xs text-slate-500">vs 85 (v2.7.9)</span>
-              </div>
-              <span className="text-[10px] font-semibold text-rose-400 block">-47 pts regression</span>
-            </div>
-
-            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1">
-              <span className="text-[11px] font-mono text-slate-400 uppercase">Confirmed Blockers</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold font-mono text-rose-400">2</span>
-                <span className="text-xs text-slate-500">vs 0 (v2.7.9)</span>
-              </div>
-              <span className="text-[10px] font-semibold text-rose-400 block">+2 critical blockers</span>
-            </div>
-
-            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1">
-              <span className="text-[11px] font-mono text-slate-400 uppercase">Component Ownership</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold font-mono text-amber-400">83%</span>
-                <span className="text-xs text-slate-500">vs 100% (v2.7.9)</span>
-              </div>
-              <span className="text-[10px] font-semibold text-amber-400 block">1 unowned service</span>
-            </div>
-
-            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-xl space-y-1">
-              <span className="text-[11px] font-mono text-slate-400 uppercase">ADR Governance</span>
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-bold font-mono text-rose-400">1 Drift</span>
-                <span className="text-xs text-slate-500">vs 0 (v2.7.9)</span>
-              </div>
-              <span className="text-[10px] font-semibold text-rose-400 block">ADR-014 violation in PAY-209</span>
-            </div>
-          </div>
-
-          <div className="p-3 bg-slate-950/90 border border-slate-800 rounded-xl">
-            <h4 className="text-xs font-semibold text-slate-300 mb-2">Root Cause Commits Introduced Since v2.7.9</h4>
-            <ul className="space-y-1.5 text-xs text-slate-400">
-              <li className="flex items-center justify-between">
-                <span>• <code className="text-slate-300">AUTH-104</code> Session Fixation in oauth-handler</span>
-                <span className="font-mono text-[11px] text-slate-500">commit c4e791b</span>
-              </li>
-              <li className="flex items-center justify-between">
-                <span>• <code className="text-slate-300">PAY-209</code> Stripe v3 Webhook Deadlock without idempotency</span>
-                <span className="font-mono text-[11px] text-slate-500">PR-42 merge</span>
-              </li>
-              <li className="flex items-center justify-between">
-                <span>• <code className="text-slate-300">CORE-312</code> Orphan component metadata stripped during refactor</span>
-                <span className="font-mono text-[11px] text-slate-500">commit 8a129d4</span>
-              </li>
-            </ul>
-          </div>
-        </div>
+        </Card>
       )}
 
-      {/* Interactive What-If Risk Mitigation Sandbox Banner */}
-      <div className="p-5 bg-gradient-to-r from-slate-950 via-slate-900 to-cyan-950/40 border border-cyan-500/30 rounded-2xl shadow-xl space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-              <Sliders className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-100">
-                  Interactive What-If Mitigation Sandbox
-                </h3>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-semibold">
-                  Live Dynamic Modeling
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Toggle hypothetical mitigations to simulate how clearing blockers recovers points and reduces production failure probability in real-time.
-              </p>
-            </div>
-          </div>
-
+      {/* Interactive What-If Risk Mitigation Sandbox */}
+      <Card
+        title="Interactive What-If Mitigation Sandbox"
+        subtitle="Toggle hypothetical mitigations to simulate score recovery and outage probability in real time."
+        headerActions={
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <div className="text-[11px] font-mono text-slate-400">Simulated Score:</div>
-              <div className="text-base font-mono font-extrabold text-cyan-300">
+              <div className="text-[11px] font-medium text-apple-label2">Simulated Score</div>
+              <div className="text-[15px] font-mono font-bold text-apple-accentText tabular-nums">
                 {simulatedScore}/100{' '}
-                <span className="text-xs font-normal text-slate-400">
-                  ({pointsRecovered > 0 ? `+${pointsRecovered} pts` : 'Live baseline'})
+                <span className="text-[12px] font-normal text-apple-label2">
+                  ({pointsRecovered > 0 ? `+${pointsRecovered} pts` : 'Baseline'})
                 </span>
               </div>
             </div>
-
             {pointsRecovered > 0 && (
-              <button
-                onClick={resetWhatIf}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-700 text-xs transition-colors"
-                title="Reset Sandbox"
-              >
+              <Button variant="ghost" size="sm" onClick={resetWhatIf}>
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reset
-              </button>
+              </Button>
             )}
           </div>
-        </div>
-
-        {/* What-If Checklist Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+        }
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {whatIfItems.map(item => (
-            <div
+            <button
               key={item.id}
+              type="button"
               onClick={() => toggleWhatIf(item.id)}
-              className={`p-3 rounded-xl border text-xs cursor-pointer select-none transition-all flex items-start gap-2.5 ${
+              className={`p-3.5 rounded-[14px] border text-left transition-all flex items-start gap-3 ${
                 item.checked
-                  ? 'bg-emerald-950/40 border-emerald-500/50 text-emerald-200 shadow-md shadow-emerald-950'
-                  : 'bg-slate-950/70 border-slate-800/80 text-slate-300 hover:border-slate-700'
+                  ? 'bg-[#34c759]/12 border-[#34c759]/40'
+                  : 'bg-apple-bg2 border-transparent hover:bg-apple-fill2'
               }`}
             >
               <input
                 type="checkbox"
                 checked={item.checked}
-                onChange={() => {}} // Controlled by div click
-                className="mt-0.5 rounded border-slate-700 text-cyan-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 cursor-pointer"
+                readOnly
+                className="mt-0.5 h-4 w-4 rounded accent-apple-accent pointer-events-none"
               />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="font-mono text-[10px] text-cyan-400 font-bold">{item.key}</span>
-                  <span className={`font-mono text-[10px] font-bold ${item.checked ? 'text-emerald-400' : 'text-slate-400'}`}>
+                  <span className="font-mono text-[11px] text-apple-accentText font-bold">{item.key}</span>
+                  <span className={`font-mono text-[11px] font-bold ${item.checked ? 'text-apple-greenText' : 'text-apple-label2'}`}>
                     +{item.points} pts
                   </span>
                 </div>
-                <div className="text-[11px] mt-0.5 leading-snug">{item.label}</div>
+                <div className="text-[12.5px] font-medium text-apple-label mt-0.5 leading-snug">{item.label}</div>
               </div>
-            </div>
+            </button>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* Main Analysis Card Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Column (5 Cols): Dynamic Gauge & Deductive Breakdown */}
-        <div className="lg:col-span-5 bg-sentinel-900 border border-slate-800 rounded-xl p-6 space-y-6">
+        <Card className="lg:col-span-5" bodyClassName="space-y-6">
           <div>
             <div className="flex items-center justify-between">
-              <span className="text-xs font-mono uppercase text-slate-400">
+              <span className="text-[12px] font-semibold uppercase tracking-wider text-apple-label2">
                 {pointsRecovered > 0 ? 'Simulated Readiness' : 'Evaluated Readiness'}
               </span>
               {pointsRecovered > 0 && (
-                <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-                  +{pointsRecovered} pts simulated
-                </span>
+                <Badge tone="emerald">+{pointsRecovered} pts simulated</Badge>
               )}
             </div>
             <div className="mt-4 flex justify-center">
-              <ReadinessGauge score={simulatedScore} verdict={simulatedVerdict} size={150} />
+              <ReadinessGauge score={simulatedScore} verdict={simulatedVerdict} size={156} />
             </div>
           </div>
 
-          {/* Quick Probability Cards */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-lg">
-              <div className="text-[10px] font-mono text-slate-400 uppercase">Outage Probability</div>
-              <div className={`mt-1 text-lg font-mono font-bold ${simulatedFailureProbability > 50 ? 'text-rose-400' : simulatedFailureProbability > 20 ? 'text-amber-400' : 'text-emerald-400'}`}>
+            <div className="p-3.5 bg-apple-bg2 rounded-[14px]">
+              <div className="text-[11px] font-semibold uppercase text-apple-label2">Outage Probability</div>
+              <div className={`mt-1 text-lg font-mono font-bold ${simulatedFailureProbability > 50 ? 'text-apple-redText' : simulatedFailureProbability > 20 ? 'text-apple-orangeText' : 'text-apple-greenText'}`}>
                 {simulatedFailureProbability}%
               </div>
-              <div className="text-[10px] text-slate-500">Based on active blockers</div>
+              <div className="text-[11px] text-apple-label2">Based on active blockers</div>
             </div>
 
-            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-lg">
-              <div className="text-[10px] font-mono text-slate-400 uppercase">Rollback Window</div>
-              <div className="mt-1 text-lg font-mono font-bold text-cyan-400">
+            <div className="p-3.5 bg-apple-bg2 rounded-[14px]">
+              <div className="text-[11px] font-semibold uppercase text-apple-label2">Rollback Window</div>
+              <div className="mt-1 text-lg font-mono font-bold text-apple-accentText">
                 ~{simulatedRollbackHours} hrs
               </div>
-              <div className="text-[10px] text-slate-500">Cascade blast recovery</div>
+              <div className="text-[11px] text-apple-label2">Cascade blast recovery</div>
             </div>
           </div>
 
           {/* Transparent Score Calculation Model */}
-          <div className="space-y-3 pt-4 border-t border-slate-800">
+          <div className="space-y-2.5 pt-4 border-t border-apple-separator">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-mono uppercase tracking-wider text-slate-400">
-                Deductive Breakdown Model
+              <h3 className="text-[12px] font-semibold uppercase tracking-wider text-apple-label2">
+                Deductive Breakdown
               </h3>
-              <span className="text-[11px] font-mono text-cyan-400">Formula-Grounded</span>
+              <span className="text-[11.5px] font-medium text-apple-accentText">Formula-Grounded</span>
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex items-center justify-between p-2 bg-slate-950/80 rounded border border-slate-800/80">
-                <span className="text-slate-300 font-mono">Base Score</span>
-                <span className="font-mono font-bold text-emerald-400">+100 pts</span>
+            <div className="space-y-2 text-[12.5px]">
+              <div className="flex items-center justify-between p-2.5 bg-apple-bg2 rounded-[10px]">
+                <span className="text-apple-label font-medium">Base Score</span>
+                <span className="font-mono font-bold text-apple-greenText">+100 pts</span>
               </div>
 
               {report.scoreBreakdown.deductions.map((ded, i) => {
@@ -439,237 +387,220 @@ Generated At: ${new Date().toISOString()}
                 return (
                   <div
                     key={i}
-                    className={`p-2 rounded border transition-colors space-y-1 ${
-                      isMitigated
-                        ? 'bg-emerald-950/30 border-emerald-500/30 opacity-70'
-                        : 'bg-slate-950/80 border-slate-800/80'
+                    className={`p-2.5 rounded-[10px] transition-colors space-y-1 ${
+                      isMitigated ? 'bg-[#34c759]/10 opacity-75' : 'bg-apple-bg2'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className={`font-medium ${isMitigated ? 'line-through text-slate-500' : 'text-slate-300'}`}>
+                      <span className={`font-semibold ${isMitigated ? 'line-through text-apple-label2' : 'text-apple-label'}`}>
                         {ded.category}
                       </span>
                       {isMitigated ? (
-                        <span className="font-mono font-bold text-emerald-400 text-[11px]">
-                          ✓ MITIGATED (+{Math.abs(ded.points)} pts)
+                        <span className="font-mono font-bold text-apple-greenText text-[11.5px]">
+                          MITIGATED (+{Math.abs(ded.points)} pts)
                         </span>
                       ) : (
-                        <span className="font-mono font-bold text-rose-400">{ded.points} pts</span>
+                        <span className="font-mono font-bold text-apple-redText">{ded.points} pts</span>
                       )}
                     </div>
-                    <div className="text-[11px] text-slate-400 font-mono flex items-center justify-between">
-                      <span className={isMitigated ? 'line-through text-slate-500' : ''}>{ded.reason}</span>
-                      <span className="text-cyan-400">{ded.evidenceKeys.join(', ')}</span>
+                    <div className="text-[11.5px] text-apple-label2 flex items-center justify-between gap-2">
+                      <span className={isMitigated ? 'line-through' : ''}>{ded.reason}</span>
+                      <span className="font-mono text-apple-accentText shrink-0">{ded.evidenceKeys.join(', ')}</span>
                     </div>
                   </div>
                 );
               })}
 
-              <div className="flex items-center justify-between p-2.5 bg-slate-900 rounded border border-slate-700 font-mono font-bold">
-                <span className="text-slate-200">Simulated Readiness Score:</span>
-                <span className={`text-sm ${simulatedScore >= 80 ? 'text-emerald-400' : simulatedScore >= 65 ? 'text-amber-400' : 'text-rose-400'}`}>
+              <div className="flex items-center justify-between p-3 bg-apple-fill2 rounded-[10px] font-semibold">
+                <span className="text-apple-label">Simulated Readiness Score</span>
+                <span className={`font-mono text-[15px] ${simulatedScore >= 80 ? 'text-apple-greenText' : simulatedScore >= 65 ? 'text-apple-orangeText' : 'text-apple-redText'}`}>
                   {simulatedScore} / 100
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Limitations Disclaimer */}
-          <div className="p-3 bg-slate-950 border border-slate-800/80 rounded-lg space-y-1">
-            <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider flex items-center gap-1">
-              <Info className="w-3 h-3 text-cyan-400" />
-              <span>Assessment Scope & Governance Rules</span>
+          <div className="p-3.5 bg-apple-bg2 rounded-[14px] space-y-1">
+            <div className="text-[11.5px] font-semibold text-apple-label flex items-center gap-1.5">
+              <Info className="w-3.5 h-3.5 text-apple-accentText" />
+              <span>Assessment Scope &amp; Governance Rules</span>
             </div>
             {report.limitations.map((lim, idx) => (
-              <p key={idx} className="text-[11px] text-slate-400 leading-normal">
+              <p key={idx} className="text-[12px] text-apple-label2 leading-normal">
                 • {lim}
               </p>
             ))}
           </div>
-        </div>
+        </Card>
 
         {/* Right Column (7 Cols): Tabbed Failure Modes, Blast Radius & Audit Trail */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="p-6 bg-sentinel-900 border border-slate-800 rounded-xl space-y-4">
-            {/* Tabs Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
-                <button
-                  onClick={() => setActiveTab('FAILURES')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
-                    activeTab === 'FAILURES'
-                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <AlertOctagon className="w-3.5 h-3.5" />
-                  Simulated Failure Modes
-                </button>
-                <button
-                  onClick={() => setActiveTab('BLAST_RADIUS')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
-                    activeTab === 'BLAST_RADIUS'
-                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Layers className="w-3.5 h-3.5" />
-                  Cascading Impact Matrix
-                </button>
-                <button
-                  onClick={() => setActiveTab('TIMELINE')}
-                  className={`px-3 py-1.5 rounded-lg font-semibold transition-colors flex items-center gap-1.5 ${
-                    activeTab === 'TIMELINE'
-                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                      : 'text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <Clock className="w-3.5 h-3.5" />
-                  Investigation Timeline
-                </button>
+        <Card className="lg:col-span-7" bodyClassName="space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-apple-separator">
+            <div className="apple-segmented w-full sm:w-auto overflow-x-auto" role="group" aria-label="Failure analysis views">
+              <button
+                type="button"
+                aria-pressed={activeTab === 'FAILURES'}
+                onClick={() => setActiveTab('FAILURES')}
+                className="apple-segmented-btn flex items-center gap-1.5"
+              >
+                <AlertOctagon className="w-3.5 h-3.5" />
+                Failure Modes
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeTab === 'BLAST_RADIUS'}
+                onClick={() => setActiveTab('BLAST_RADIUS')}
+                className="apple-segmented-btn flex items-center gap-1.5"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                Impact Matrix
+              </button>
+              <button
+                type="button"
+                aria-pressed={activeTab === 'TIMELINE'}
+                onClick={() => setActiveTab('TIMELINE')}
+                className="apple-segmented-btn flex items-center gap-1.5"
+              >
+                <Clock className="w-3.5 h-3.5" />
+                Timeline
+              </button>
+            </div>
+          </div>
+
+          {activeTab === 'FAILURES' && (
+            <div className="space-y-3">
+              <div className="p-4 bg-[#ff3b30]/8 border border-[#ff3b30]/20 rounded-[14px] space-y-1.5">
+                <div className="font-semibold text-apple-label flex items-center justify-between text-[14px]">
+                  <span>1. Authentication Token Outage under High Load</span>
+                  <Badge tone="rose">High Blast Radius</Badge>
+                </div>
+                <p className="text-[13px] text-apple-label2 leading-relaxed">
+                  AUTH-104 contains an unresolved race condition. Under production load (&gt;2,000 req/sec),
+                  tokens fail validation intermittently, causing 401 Unauthorized errors across all microservices.
+                </p>
+                <div className="pt-1 font-mono text-[11.5px] text-apple-redText">
+                  Downstream Impact: PAY-209, API Gateway, Mobile App
+                </div>
+              </div>
+
+              <div className="p-4 bg-[#ff3b30]/8 border border-[#ff3b30]/20 rounded-[14px] space-y-1.5">
+                <div className="font-semibold text-apple-label flex items-center justify-between text-[14px]">
+                  <span>2. Payment Checkout Timeouts Cascading</span>
+                  <Badge tone="rose">Revenue Critical</Badge>
+                </div>
+                <p className="text-[13px] text-apple-label2 leading-relaxed">
+                  PAY-209 depends directly on AUTH-104 for multi-currency user identity. Because AUTH-104 is unready,
+                  checkout initiation calls will time out, resulting in abandoned shopping carts.
+                </p>
+                <div className="pt-1 font-mono text-[11.5px] text-apple-redText">
+                  Revenue Risk: Estimated $14,000/hr in dropped transactions
+                </div>
+              </div>
+
+              <div className="p-4 bg-[#ff9500]/10 border border-[#ff9500]/25 rounded-[14px] space-y-1.5">
+                <div className="font-semibold text-apple-label flex items-center justify-between text-[14px]">
+                  <span>3. Incident Response Delayed: Unowned Component</span>
+                  <Badge tone="amber">Operational Risk</Badge>
+                </div>
+                <p className="text-[13px] text-apple-label2 leading-relaxed">
+                  Component payment-gateway lacks an assigned component lead. In the event of an outage,
+                  automated PagerDuty on-call escalation cannot route pages to a responsible engineer.
+                </p>
               </div>
             </div>
+          )}
 
-            {/* Tab 1: Simulated Failure Modes */}
-            {activeTab === 'FAILURES' && (
-              <div className="space-y-3 text-xs">
-                <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-lg space-y-1">
-                  <div className="font-bold text-rose-200 flex items-center justify-between">
-                    <span>1. Authentication Token Outage under High Load</span>
-                    <span className="font-mono text-[10px] text-rose-400 uppercase">High Blast Radius</span>
-                  </div>
-                  <p className="text-rose-300/80 leading-relaxed">
-                    AUTH-104 contains an unresolved race condition. Under production load (&gt;2,000 req/sec),
-                    tokens fail validation intermittently, causing 401 Unauthorized errors across all microservices.
-                  </p>
-                  <div className="pt-1 flex items-center gap-2 text-[10px] font-mono text-rose-400">
-                    <span>Downstream Impact: PAY-209, API Gateway, Mobile App</span>
-                  </div>
+          {activeTab === 'BLAST_RADIUS' && (
+            <div className="space-y-3">
+              <div className="p-4 bg-apple-bg2 rounded-[14px] space-y-2.5">
+                <div className="flex items-center justify-between font-mono text-[12px] text-apple-label">
+                  <span>Primary Blocker Root: AUTH-104 (Auth Service)</span>
+                  <Badge tone="rose">CRITICAL</Badge>
                 </div>
-
-                <div className="p-3.5 bg-rose-500/10 border border-rose-500/30 rounded-lg space-y-1">
-                  <div className="font-bold text-rose-200 flex items-center justify-between">
-                    <span>2. Payment Checkout Timeouts Cascading</span>
-                    <span className="font-mono text-[10px] text-rose-400 uppercase">Revenue Critical</span>
+                <div className="pl-4 border-l-2 border-[#ff3b30]/40 space-y-2 text-[12.5px] text-apple-label2">
+                  <div className="flex items-center justify-between">
+                    <span>↳ PAY-209 (Payment Gateway Service)</span>
+                    <span className="font-mono text-apple-redText font-semibold">Direct Block</span>
                   </div>
-                  <p className="text-rose-300/80 leading-relaxed">
-                    PAY-209 depends directly on AUTH-104 for multi-currency user identity. Because AUTH-104 is unready,
-                    checkout initiation calls will time out, resulting in abandoned shopping carts.
-                  </p>
-                  <div className="pt-1 flex items-center gap-2 text-[10px] font-mono text-rose-400">
-                    <span>Revenue Risk: Estimated $14,000/hr in dropped transactions</span>
-                  </div>
-                </div>
-
-                <div className="p-3.5 bg-amber-500/10 border border-amber-500/30 rounded-lg space-y-1">
-                  <div className="font-bold text-amber-200 flex items-center justify-between">
-                    <span>3. Incident Response Delayed: Unowned Component</span>
-                    <span className="font-mono text-[10px] text-amber-400 uppercase">Operational Risk</span>
-                  </div>
-                  <p className="text-amber-300/80 leading-relaxed">
-                    Component payment-gateway lacks an assigned component lead. In the event of an outage,
-                    automated PagerDuty on-call escalation cannot route pages to a responsible engineer.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Tab 2: Blast Radius Tree */}
-            {activeTab === 'BLAST_RADIUS' && (
-              <div className="space-y-3 text-xs">
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-2">
-                  <div className="flex items-center justify-between font-mono text-[11px] text-slate-300">
-                    <span>Primary Blocker Root: AUTH-104 (Auth Service)</span>
-                    <span className="text-rose-400 font-bold">Severity: CRITICAL</span>
-                  </div>
-                  <div className="pl-4 border-l-2 border-rose-500/40 space-y-2 text-[11px] text-slate-400">
+                  <div className="pl-4 border-l-2 border-[#ff9500]/40 space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <span>↳ PAY-209 (Payment Gateway Service)</span>
-                      <span className="font-mono text-rose-400">Direct Block</span>
+                      <span>↳ CORE-312 (Billing Core DB Pool)</span>
+                      <span className="font-mono text-apple-orangeText">Cascading Timeout</span>
                     </div>
-                    <div className="pl-4 border-l-2 border-amber-500/30 space-y-1 text-slate-500">
-                      <div className="flex items-center justify-between">
-                        <span>↳ CORE-312 (Billing Core DB Pool)</span>
-                        <span className="font-mono text-amber-400">Cascading Timeout</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span>↳ QA-88 (E2E Smoke Verification)</span>
-                        <span className="font-mono text-amber-400">Untested Pipeline</span>
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <span>↳ QA-88 (E2E Smoke Verification)</span>
+                      <span className="font-mono text-apple-orangeText">Untested Pipeline</span>
                     </div>
                   </div>
                 </div>
+              </div>
 
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded-lg space-y-2">
-                  <div className="flex items-center justify-between font-mono text-[11px] text-slate-300">
-                    <span>Architecture Drift: ADR-014 Violation</span>
-                    <span className="text-purple-400 font-bold">Security Mandate</span>
-                  </div>
-                  <p className="text-[11px] text-slate-400">
-                    PR #42 in <code className="text-cyan-300">atlas-auth-service</code> implements legacy Bearer tokens,
-                    violating OAuth 2.0 PKCE compliance. Threat model indicates potential token interception vulnerability.
-                  </p>
+              <div className="p-4 bg-apple-bg2 rounded-[14px] space-y-2">
+                <div className="flex items-center justify-between font-mono text-[12px] text-apple-label">
+                  <span>Architecture Drift: ADR-014 Violation</span>
+                  <Badge tone="violet">Security Mandate</Badge>
                 </div>
+                <p className="text-[13px] text-apple-label2 leading-relaxed">
+                  PR #42 in <code className="text-apple-accentText font-mono">atlas-auth-service</code> implements legacy Bearer tokens,
+                  violating OAuth 2.0 PKCE compliance.
+                </p>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* Tab 3: Investigation Timeline */}
-            {activeTab === 'TIMELINE' && (
-              <div className="space-y-2.5 text-xs">
-                {report.timeline.map((item, idx) => (
-                  <div key={idx} className="flex items-start gap-3 p-2.5 bg-slate-950/70 border border-slate-800/80 rounded-lg">
-                    <div className="mt-0.5">
-                      {item.status === 'PASS' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
-                      {item.status === 'WARN' && <AlertOctagon className="w-3.5 h-3.5 text-amber-400" />}
-                      {item.status === 'FAIL' && <XCircle className="w-3.5 h-3.5 text-rose-400" />}
-                    </div>
-                    <div className="flex-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono font-semibold text-slate-200">{item.stage}</span>
-                        <span className="text-[10px] font-mono text-slate-500">{item.timestamp.slice(11, 19)}</span>
-                      </div>
-                      <p className="text-slate-300 text-[11px] mt-0.5">{item.finding}</p>
-                    </div>
+          {activeTab === 'TIMELINE' && (
+            <div className="space-y-2.5">
+              {report.timeline.map((item, idx) => (
+                <div key={idx} className="flex items-start gap-3 p-3 bg-apple-bg2 rounded-[12px]">
+                  <div className="mt-0.5">
+                    {item.status === 'PASS' && <CheckCircle2 className="w-4 h-4 text-apple-greenText" />}
+                    {item.status === 'WARN' && <AlertOctagon className="w-4 h-4 text-apple-orangeText" />}
+                    {item.status === 'FAIL' && <XCircle className="w-4 h-4 text-apple-redText" />}
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[12.5px] font-semibold text-apple-label">{item.stage}</span>
+                      <span className="text-[11px] font-mono text-apple-label2">{item.timestamp.slice(11, 19)}</span>
+                    </div>
+                    <p className="text-[12.5px] text-apple-label2 mt-0.5">{item.finding}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
       </div>
 
       {/* Suggested Action Plan */}
-      <div className="p-6 bg-sentinel-900 border border-slate-800 rounded-xl space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-100">Release Gate Mitigation Plan</h3>
-            <p className="text-xs text-slate-400">Complete these workflows before reassessing release readiness</p>
-          </div>
-        </div>
-
+      <Card
+        title="Release Gate Mitigation Plan"
+        subtitle="Complete these workflows before reassessing release readiness."
+      >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {report.suggestedActions.map((act) => (
             <div
               key={act.id}
-              className="p-4 bg-slate-950 border border-slate-800 rounded-xl flex flex-col justify-between space-y-3"
+              className="p-4 bg-apple-bg2 rounded-[14px] flex flex-col justify-between space-y-3"
             >
               <div>
-                <span className="text-[10px] font-mono text-cyan-400 uppercase tracking-wider">{act.actionType}</span>
-                <h4 className="text-xs font-bold text-slate-200 mt-1">{act.title}</h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{act.description}</p>
+                <span className="text-[11px] font-mono font-semibold text-apple-accentText uppercase tracking-wider">{act.actionType}</span>
+                <h4 className="text-[14px] font-semibold text-apple-label mt-1">{act.title}</h4>
+                <p className="text-[12.5px] text-apple-label2 mt-1 leading-relaxed">{act.description}</p>
               </div>
 
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full"
                 onClick={() => onStageAction(act)}
-                className="w-full py-2 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 hover:border-cyan-500/50 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
               >
-                Stage Mitigation in Action Center
+                Stage Mitigation
                 <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* CAB Compliance Attestation Modal */}
       {showCabAttestation && (
@@ -677,104 +608,96 @@ Generated At: ${new Date().toISOString()}
           role="dialog"
           aria-modal="true"
           aria-labelledby="cab-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in"
           onClick={() => setShowCabAttestation(false)}
         >
           <div
-            className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-700/60 bg-sentinel-900 p-6 shadow-2xl space-y-5"
+            className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-[22px] border border-apple-separator bg-apple-cell p-6 shadow-apple-sheet space-y-5 animate-sheet-in"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-cyan-500/10 p-2.5 text-cyan-400 border border-cyan-500/30">
-                  <ShieldCheck className="h-6 w-6" />
+                <div className="rounded-[12px] bg-[#007aff]/12 p-2.5 text-apple-accentText">
+                  <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 id="cab-title" className="text-base font-bold text-slate-100">
+                  <h3 id="cab-title" className="text-[17px] font-semibold text-apple-label">
                     Change Advisory Board (CAB) Attestation Pack
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-[13px] text-apple-label2">
                     Automated governance audit trail for Release Candidate v{selectedRelease}
                   </p>
                 </div>
               </div>
-              <button
+              <IconButton
+                icon={<X className="h-4 w-4" />}
+                label="Close"
                 onClick={() => setShowCabAttestation(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
-                title="Close"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              />
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-sentinel-950 p-4 font-mono text-xs space-y-2 text-slate-300">
-              <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                <span className="text-slate-500">Release Target</span>
-                <span className="text-slate-200 font-semibold">Release Candidate v{selectedRelease}</span>
+            <div className="rounded-[14px] bg-apple-bg2 p-4 font-mono text-[12px] space-y-2 text-apple-label">
+              <div className="flex justify-between border-b border-apple-separator pb-1.5">
+                <span className="text-apple-label2">Release Target</span>
+                <span className="font-semibold">Release Candidate v{selectedRelease}</span>
               </div>
-              <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                <span className="text-slate-500">Audit Timestamp</span>
-                <span className="text-slate-200">{new Date(report.generatedAt).toISOString()}</span>
+              <div className="flex justify-between border-b border-apple-separator pb-1.5">
+                <span className="text-apple-label2">Audit Timestamp</span>
+                <span>{new Date(report.generatedAt).toISOString()}</span>
               </div>
-              <div className="flex justify-between border-b border-slate-800/80 pb-1.5">
-                <span className="text-slate-500">Manifest SHA256</span>
-                <span className="text-cyan-400">7f8c92a10b4de76c128509e51c89f2a44b1d6e7f8a9</span>
+              <div className="flex justify-between border-b border-apple-separator pb-1.5">
+                <span className="text-apple-label2">Manifest SHA256</span>
+                <span className="text-apple-accentText">7f8c92a10b4de76c128509e51c89f2a44b1d6e7f8a9</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Evaluation Verdict</span>
-                <span className="text-rose-400 font-bold">REJECTED (GATE_FAILED: {report.readinessScore}/100)</span>
+                <span className="text-apple-label2">Evaluation Verdict</span>
+                <span className="text-apple-redText font-bold">REJECTED (GATE_FAILED: {report.readinessScore}/100)</span>
               </div>
             </div>
 
             <div>
-              <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2.5">
+              <h4 className="text-[12px] font-semibold text-apple-label2 uppercase tracking-wider mb-2.5">
                 Mandatory Governance Gate Checks
               </h4>
               <div className="space-y-2">
-                <div className="flex items-center justify-between rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs">
-                  <span className="text-slate-200 font-medium">1. Zero Unresolved Critical Blockers (SOX ITGC CC7.1)</span>
-                  <span className="font-mono text-[11px] font-bold text-rose-400 bg-rose-500/20 px-2 py-0.5 rounded border border-rose-500/30">
-                    FAIL (2 Active)
-                  </span>
+                <div className="flex items-center justify-between rounded-[12px] bg-[#ff3b30]/10 px-4 py-2.5 text-[13px]">
+                  <span className="text-apple-label font-medium">1. Zero Unresolved Critical Blockers (SOX ITGC CC7.1)</span>
+                  <Badge tone="rose">FAIL (2 Active)</Badge>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs">
-                  <span className="text-slate-200 font-medium">2. Architectural Conformance (ISO 27001 A.14.2)</span>
-                  <span className="font-mono text-[11px] font-bold text-rose-400 bg-rose-500/20 px-2 py-0.5 rounded border border-rose-500/30">
-                    FAIL (1 ADR Drift)
-                  </span>
+                <div className="flex items-center justify-between rounded-[12px] bg-[#ff3b30]/10 px-4 py-2.5 text-[13px]">
+                  <span className="text-apple-label font-medium">2. Architectural Conformance (ISO 27001 A.14.2)</span>
+                  <Badge tone="rose">FAIL (1 ADR Drift)</Badge>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs">
-                  <span className="text-slate-200 font-medium">3. Service Component Ownership (Atlassian Compass)</span>
-                  <span className="font-mono text-[11px] font-bold text-amber-400 bg-amber-500/20 px-2 py-0.5 rounded border border-amber-500/30">
-                    WARN (83% Assigned)
-                  </span>
+                <div className="flex items-center justify-between rounded-[12px] bg-[#ff9500]/10 px-4 py-2.5 text-[13px]">
+                  <span className="text-apple-label font-medium">3. Service Component Ownership (Atlassian Compass)</span>
+                  <Badge tone="amber">WARN (83% Assigned)</Badge>
                 </div>
-                <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
-                  <span className="text-slate-200 font-medium">4. Critical Path Circularity Free (DAG Acyclicity)</span>
-                  <span className="font-mono text-[11px] font-bold text-emerald-400 bg-emerald-500/20 px-2 py-0.5 rounded border border-emerald-500/30">
-                    PASS (0 Cycles)
-                  </span>
+                <div className="flex items-center justify-between rounded-[12px] bg-[#34c759]/10 px-4 py-2.5 text-[13px]">
+                  <span className="text-apple-label font-medium">4. Critical Path Circularity Free (DAG Acyclicity)</span>
+                  <Badge tone="emerald">PASS (0 Cycles)</Badge>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-              <button
+            <div className="flex items-center justify-between pt-3 border-t border-apple-separator">
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   sound.play('click');
                   handleCopyReport();
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-colors"
               >
-                <Copy className="h-3.5 w-3.5 text-cyan-400" />
+                <Copy className="h-3.5 w-3.5" />
                 Copy Audit Markdown
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => setShowCabAttestation(false)}
-                className="px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-colors"
               >
                 Done
-              </button>
+              </Button>
             </div>
           </div>
         </div>

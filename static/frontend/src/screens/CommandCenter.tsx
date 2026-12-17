@@ -103,14 +103,14 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
   };
 
   const graphRows: { label: string; value: string | number; tone: string; bar?: number }[] = [
-    { label: 'Nodes mapped', value: graph.totalNodes, tone: 'text-slate-200' },
-    { label: 'Relationships traced', value: graph.totalEdges, tone: 'text-slate-200' },
-    { label: 'Blocker edges', value: graph.blockersCount, tone: 'text-rose-300' },
-    { label: 'Cross-project links', value: graph.crossProjectCount, tone: 'text-slate-200' },
+    { label: 'Nodes mapped', value: graph.totalNodes, tone: 'text-apple-label' },
+    { label: 'Relationships traced', value: graph.totalEdges, tone: 'text-apple-label' },
+    { label: 'Blocker edges', value: graph.blockersCount, tone: 'text-apple-redText' },
+    { label: 'Cross-project links', value: graph.crossProjectCount, tone: 'text-apple-label' },
     {
       label: 'Unowned components',
       value: graph.unownedComponentsCount,
-      tone: graph.unownedComponentsCount > 0 ? 'text-amber-300' : 'text-emerald-300',
+      tone: graph.unownedComponentsCount > 0 ? 'text-apple-orangeText' : 'text-apple-greenText',
       bar: graph.totalNodes > 0 ? graph.unownedComponentsCount / graph.totalNodes : 0,
     },
   ];
@@ -186,70 +186,73 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
       </div>
 
       {/* Quick Command Deck: High-Priority Release Vectors */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <button
+          type="button"
           onClick={() => {
             sound.play('click');
             if (topRisks[0]) onSelectRisk(topRisks[0]);
             onNavigate('risk-explorer' as ScreenId);
           }}
-          className="group flex flex-col justify-between p-3.5 rounded-xl border border-rose-500/30 bg-rose-950/20 hover:border-rose-500/50 hover:bg-rose-950/30 transition-all cursor-pointer shadow-panel"
+          className="group flex flex-col justify-between rounded-[20px] border border-apple-separator bg-apple-cell p-4 text-left shadow-apple-card transition-all duration-150 ease-apple hover:bg-apple-fill2/50 active:scale-[0.99]"
         >
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-rose-300 uppercase tracking-wider">
-              <OctagonAlert size={13} /> Top Blocker
+          <div className="flex w-full items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-apple-redText">
+              <OctagonAlert size={14} /> Top Blocker
             </span>
-            <span className="font-mono text-[10px] text-rose-400">AUTH-104</span>
+            <span className="font-mono text-[11px] font-semibold text-apple-redText">AUTH-104</span>
           </div>
-          <p className="mt-2 text-xs font-medium text-slate-200 line-clamp-1">
+          <p className="mt-2 text-[14px] font-semibold text-apple-label line-clamp-1">
             Session Fixation in OAuth Token Handler
           </p>
-          <span className="mt-2 flex items-center gap-1 text-[11px] text-rose-400 group-hover:text-rose-300">
-            Stage mitigation <ArrowRight size={11} />
+          <span className="mt-2 flex items-center gap-1 text-[12.5px] font-medium text-apple-accentText">
+            Stage mitigation <ArrowRight size={12} />
           </span>
-        </div>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => {
             sound.play('click');
             onNavigate('decision-intel' as ScreenId);
           }}
-          className="group flex flex-col justify-between p-3.5 rounded-xl border border-violet-500/30 bg-violet-950/20 hover:border-violet-500/50 hover:bg-violet-950/30 transition-all cursor-pointer shadow-panel"
+          className="group flex flex-col justify-between rounded-[20px] border border-apple-separator bg-apple-cell p-4 text-left shadow-apple-card transition-all duration-150 ease-apple hover:bg-apple-fill2/50 active:scale-[0.99]"
         >
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-violet-300 uppercase tracking-wider">
-              <Zap size={13} /> Architecture Drift
+          <div className="flex w-full items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-apple-orangeText">
+              <Zap size={14} /> Architecture Drift
             </span>
-            <span className="font-mono text-[10px] text-violet-400">ADR-014</span>
+            <span className="font-mono text-[11px] font-semibold text-apple-orangeText">ADR-014</span>
           </div>
-          <p className="mt-2 text-xs font-medium text-slate-200 line-clamp-1">
+          <p className="mt-2 text-[14px] font-semibold text-apple-label line-clamp-1">
             Synchronous Payment Webhook Violation
           </p>
-          <span className="mt-2 flex items-center gap-1 text-[11px] text-violet-400 group-hover:text-violet-300">
-            View governance conflict <ArrowRight size={11} />
+          <span className="mt-2 flex items-center gap-1 text-[12.5px] font-medium text-apple-accentText">
+            View governance conflict <ArrowRight size={12} />
           </span>
-        </div>
+        </button>
 
-        <div
+        <button
+          type="button"
           onClick={() => {
             sound.play('click');
             onNavigate('release-guardian' as ScreenId);
           }}
-          className="group flex flex-col justify-between p-3.5 rounded-xl border border-cyan-500/30 bg-cyan-950/20 hover:border-cyan-500/50 hover:bg-cyan-950/30 transition-all cursor-pointer shadow-panel"
+          className="group flex flex-col justify-between rounded-[20px] border border-apple-separator bg-apple-cell p-4 text-left shadow-apple-card transition-all duration-150 ease-apple hover:bg-apple-fill2/50 active:scale-[0.99]"
         >
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-cyan-300 uppercase tracking-wider">
-              <Calendar size={13} /> Deployment SLA
+          <div className="flex w-full items-center justify-between">
+            <span className="flex items-center gap-1.5 text-[12px] font-semibold text-apple-accentText">
+              <Calendar size={14} /> Deployment SLA
             </span>
-            <span className="font-mono text-[10px] text-cyan-400">Nov 22, 2026</span>
+            <span className="font-mono text-[11px] font-semibold text-apple-label2">Nov 22, 2026</span>
           </div>
-          <p className="mt-2 text-xs font-medium text-slate-200 line-clamp-1">
+          <p className="mt-2 text-[14px] font-semibold text-apple-label line-clamp-1">
             3 days remaining until code freeze
           </p>
-          <span className="mt-2 flex items-center gap-1 text-[11px] text-cyan-400 group-hover:text-cyan-300">
-            Simulate release gate <ArrowRight size={11} />
+          <span className="mt-2 flex items-center gap-1 text-[12.5px] font-medium text-apple-accentText">
+            Simulate release gate <ArrowRight size={12} />
           </span>
-        </div>
+        </button>
       </div>
 
       {/* Main grid */}
@@ -269,7 +272,7 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               }}
             >
               View register
-              <ChevronRight className="h-3.5 w-3.5 ml-1" strokeWidth={1.8} />
+              <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
             </Button>
           }
           bodyClassName="p-0"
@@ -282,34 +285,35 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
               className="py-10"
             />
           ) : (
-            <ul className="divide-y divide-white/[0.05]">
+            <ul>
               {topRisks.map(risk => (
-                <li key={risk.id}>
+                <li key={risk.id} className="apple-list-row">
                   <button
+                    type="button"
                     onClick={() => {
                       sound.play('click');
                       onSelectRisk(risk);
                       onNavigate('risk-explorer' as ScreenId);
                     }}
-                    className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-white/[0.025] focus:outline-none focus-visible:bg-white/[0.03]"
+                    className="group flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-apple-fill2/50"
                   >
                     <SeverityBadge severity={risk.severity} className="shrink-0" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-medium text-slate-200">{risk.title}</p>
-                      <div className="mt-1 flex min-w-0 items-center gap-2">
-                        <span className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-slate-500">
+                      <p className="truncate text-[14px] font-semibold text-apple-label">{risk.title}</p>
+                      <div className="mt-0.5 flex min-w-0 items-center gap-2">
+                        <span className="text-[11.5px] font-medium text-apple-label2">
                           {titleCase(risk.category)}
                         </span>
-                        <span className="text-slate-700">·</span>
-                        <span className="truncate font-mono text-[10.5px] text-slate-500">
+                        <span className="text-apple-label3">·</span>
+                        <span className="truncate font-mono text-[11.5px] text-apple-label2">
                           {risk.relatedIssueKeys.join(' · ') || 'No linked issues'}
                         </span>
                       </div>
                     </div>
                     <ConfidenceMeter value={risk.confidence} className="hidden shrink-0 sm:flex" />
                     <ChevronRight
-                      className="h-4 w-4 shrink-0 text-slate-600 transition-colors duration-150 group-hover:text-slate-400"
-                      strokeWidth={1.8}
+                      className="h-4 w-4 shrink-0 text-apple-label3 transition-colors duration-150 group-hover:text-apple-label"
+                      strokeWidth={2}
                     />
                   </button>
                 </li>
@@ -320,26 +324,23 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
         {/* Right column */}
         <div className="space-y-5">
-          {/* Release Activity with Filter */}
+          {/* Release Activity with Segmented Filter */}
           <Card
             title="Release activity"
             subtitle="Real-time workspace signals"
             bodyClassName="p-0"
             headerActions={
-              <div className="flex items-center gap-1">
+              <div className="apple-segmented" role="group" aria-label="Filter activity">
                 {(['ALL', 'RISK_DETECTED', 'POLICY_VIOLATION'] as const).map(f => (
                   <button
                     key={f}
+                    type="button"
+                    aria-pressed={activityFilter === f}
                     onClick={() => {
                       sound.play('tab');
                       setActivityFilter(f);
                     }}
-                    className={cn(
-                      'px-2 py-0.5 rounded text-[10px] font-medium transition-colors',
-                      activityFilter === f
-                        ? 'bg-white/[0.08] text-slate-200'
-                        : 'text-slate-500 hover:text-slate-300'
-                    )}
+                    className="apple-segmented-btn !min-h-[26px] !px-2.5 !text-[11.5px]"
                   >
                     {f === 'ALL' ? 'All' : f === 'RISK_DETECTED' ? 'Risks' : 'Policies'}
                   </button>
@@ -354,25 +355,25 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
                 className="py-8"
               />
             ) : (
-              <ol className="px-4 py-4 max-h-64 overflow-y-auto">
+              <ol className="px-5 py-4 max-h-64 overflow-y-auto">
                 {filteredActivity.map((act, i) => (
-                  <li key={i} className="relative flex gap-2.5 pb-4 last:pb-0">
+                  <li key={i} className="relative flex gap-3 pb-4 last:pb-0">
                     {i < filteredActivity.length - 1 && (
-                      <span className="absolute left-[3px] top-3 h-full w-px bg-white/[0.06]" aria-hidden />
+                      <span className="absolute left-[4px] top-3 h-full w-[1px] bg-apple-separator" aria-hidden="true" />
                     )}
                     <span
                       className={cn(
-                        'relative mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ring-2 ring-sentinel-850',
+                        'relative mt-1.5 h-2 w-2 shrink-0 rounded-full',
                         act.type === 'RISK_DETECTED'
-                          ? 'bg-rose-400'
+                          ? 'bg-apple-red'
                           : act.type === 'POLICY_VIOLATION'
-                            ? 'bg-amber-400'
-                            : 'bg-cyan-400'
+                            ? 'bg-apple-orange'
+                            : 'bg-apple-accent'
                       )}
                     />
                     <div className="min-w-0">
-                      <p className="text-[12px] leading-5 text-slate-300">{act.text}</p>
-                      <span className="mt-0.5 flex items-center gap-1 text-[10.5px] text-slate-500">
+                      <p className="text-[13px] leading-5 text-apple-label">{act.text}</p>
+                      <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-apple-label2">
                         <Clock className="h-3 w-3" strokeWidth={1.8} />
                         {act.time}
                       </span>
@@ -388,35 +389,35 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             <div className="space-y-3">
               {graphRows.map(row => (
                 <div key={row.label} className="space-y-1">
-                  <div className="flex items-center justify-between gap-3 text-[11.5px]">
-                    <span className="text-slate-500">{row.label}</span>
-                    <span className={cn('font-medium tabular-nums', row.tone)}>{row.value}</span>
+                  <div className="flex items-center justify-between gap-3 text-[13px]">
+                    <span className="text-apple-label2">{row.label}</span>
+                    <span className={cn('font-semibold tabular-nums', row.tone)}>{row.value}</span>
                   </div>
                   {row.bar !== undefined && (
                     <ProgressBar
                       value={row.bar}
                       tone={row.bar > 0 ? 'warning' : 'success'}
-                      className="h-0.5"
+                      className="h-1"
                     />
                   )}
                 </div>
               ))}
 
               {/* 7-Day Velocity Mini Sparkline */}
-              <div className="pt-2 border-t border-slate-700/30">
-                <div className="flex items-center justify-between text-[11px] mb-2 text-slate-400">
+              <div className="pt-3 border-t border-apple-separator">
+                <div className="flex items-center justify-between text-[12px] mb-2 text-apple-label2">
                   <span>7-Day Blocker Inflow</span>
-                  <span className="font-mono text-rose-400 font-semibold">+4 net</span>
+                  <span className="font-mono text-apple-redText font-semibold">+4 net</span>
                 </div>
-                <div className="flex items-end justify-between gap-1 h-10 px-1">
+                <div className="flex items-end justify-between gap-1.5 h-10 px-1">
                   {VELOCITY_HISTORY.map((vh, idx) => (
                     <div key={idx} className="flex-1 flex flex-col items-center gap-1">
                       <div
-                        className="w-full rounded-sm bg-rose-500/30 hover:bg-rose-500/50 transition-colors"
+                        className="w-full rounded-sm bg-[#ff3b30]/25 hover:bg-[#ff3b30]/45 transition-colors"
                         style={{ height: `${(vh.blockers / 4) * 28 + 4}px` }}
                         title={`${vh.day}: ${vh.blockers} blockers`}
                       />
-                      <span className="text-[9px] font-mono text-slate-500">{vh.day}</span>
+                      <span className="text-[10px] font-mono text-apple-label2">{vh.day}</span>
                     </div>
                   ))}
                 </div>
@@ -428,24 +429,25 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
 
       {/* Context Callout */}
       <button
+        type="button"
         onClick={() => {
           sound.play('click');
           onNavigate('release-guardian' as ScreenId);
         }}
-        className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-sentinel-850 px-4 py-3 text-left shadow-panel transition-colors duration-150 hover:border-white/[0.12] hover:bg-sentinel-800/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40"
+        className="group flex w-full flex-wrap items-center justify-between gap-3 rounded-[20px] border border-apple-separator bg-apple-cell px-5 py-3.5 text-left shadow-apple-card transition-colors duration-150 hover:bg-apple-fill2/50"
       >
         <div className="flex items-center gap-3">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/[0.06] bg-white/[0.03] text-cyan-400">
-            <Gauge className="h-3.5 w-3.5" strokeWidth={1.8} />
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#007aff]/12 text-apple-accentText">
+            <Gauge className="h-4 w-4" strokeWidth={1.8} />
           </span>
-          <p className="text-[12px] text-slate-400">
-            <span className="font-medium text-slate-200">What happens if we deploy now?</span>{' '}
+          <p className="text-[13px] text-apple-label2">
+            <span className="font-semibold text-apple-label">What happens if we deploy now?</span>{' '}
             Score current code state against release gates with deductive point breakdown.
           </p>
         </div>
-        <span className="flex items-center gap-1 text-[11.5px] font-medium text-slate-400 transition-colors group-hover:text-slate-200">
+        <span className="flex items-center gap-1 text-[13px] font-semibold text-apple-accentText">
           Open Release Guardian
-          <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.8} />
+          <ChevronRight className="h-4 w-4" strokeWidth={2} />
         </span>
       </button>
     </div>

@@ -263,36 +263,30 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
             )}
 
             {/* View Mode Toggle */}
-            <div className="flex items-center rounded-lg border border-slate-700/60 bg-sentinel-900/80 p-0.5">
+            <div className="apple-segmented" role="group" aria-label="View mode">
               <button
                 type="button"
+                aria-pressed={viewMode === 'CARDS'}
                 onClick={() => {
                   sound.play('tab');
                   setViewMode('CARDS');
                 }}
                 title="Cards view"
-                className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
-                  viewMode === 'CARDS'
-                    ? 'bg-white/[0.08] text-slate-100'
-                    : 'text-slate-500 hover:text-slate-300'
-                )}
+                aria-label="Cards view"
+                className="apple-segmented-btn !min-h-[28px] !px-2.5 flex items-center justify-center"
               >
                 <LayoutGrid size={14} />
               </button>
               <button
                 type="button"
+                aria-pressed={viewMode === 'TABLE'}
                 onClick={() => {
                   sound.play('tab');
                   setViewMode('TABLE');
                 }}
                 title="Data table view"
-                className={cn(
-                  'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
-                  viewMode === 'TABLE'
-                    ? 'bg-white/[0.08] text-slate-100'
-                    : 'text-slate-500 hover:text-slate-300'
-                )}
+                aria-label="Data table view"
+                className="apple-segmented-btn !min-h-[28px] !px-2.5 flex items-center justify-center"
               >
                 <TableIcon size={14} />
               </button>
@@ -306,17 +300,17 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                 setShowHeatmap(!showHeatmap);
               }}
             >
-              <Grid3X3 className="h-3.5 w-3.5 mr-1" />
+              <Grid3X3 className="h-3.5 w-3.5" />
               {showHeatmap ? 'Hide Heatmap' : 'Risk Heatmap'}
             </Button>
 
             <Button variant="secondary" size="sm" onClick={handleExportCsv}>
-              <FileSpreadsheet className="h-3.5 w-3.5 mr-1" strokeWidth={1.8} />
+              <FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={1.8} />
               CSV
             </Button>
 
             <Button variant="secondary" size="sm" onClick={handleExportJson}>
-              <Download className="h-3.5 w-3.5 mr-1" strokeWidth={1.8} />
+              <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
               JSON
             </Button>
           </div>
@@ -325,10 +319,10 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
 
       {/* Bulk Action Bar (when items are selected) */}
       {selectedIds.size > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-500/40 bg-cyan-950/40 px-4 py-2.5 text-cyan-200 shadow-panel backdrop-blur animate-fade-in">
+        <div className="apple-glass flex flex-wrap items-center justify-between gap-3 rounded-[16px] px-4 py-3 shadow-apple-card animate-fade-in">
           <div className="flex items-center gap-2.5">
-            <CheckSquare size={16} className="text-cyan-400" />
-            <span className="text-[13px] font-semibold text-slate-100">
+            <CheckSquare size={16} className="text-apple-accentText" />
+            <span className="text-[13.5px] font-semibold text-apple-label">
               {selectedIds.size} risk{selectedIds.size > 1 ? 's' : ''} selected
             </span>
           </div>
@@ -337,7 +331,7 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
               Stage Mitigations
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setSelectedIds(new Set())}>
-              Clear selection
+              Clear Selection
             </Button>
           </div>
         </div>
@@ -494,39 +488,38 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
               }}
             />
           </div>
-          <p className="text-xs text-slate-500">
-            Showing <span className="font-semibold tabular-nums text-slate-300">{filteredAndSortedRisks.length}</span> of{' '}
-            <span className="tabular-nums text-slate-400">{risks.length}</span> risks
+          <p className="text-[12.5px] text-apple-label2">
+            Showing <span className="font-semibold tabular-nums text-apple-label">{filteredAndSortedRisks.length}</span> of{' '}
+            <span className="tabular-nums">{risks.length}</span> risks
           </p>
         </div>
       </Card>
 
       {/* Main View Area */}
       {viewMode === 'TABLE' ? (
-        /* High-Density Data Table View */
         <Card bodyClassName="p-0" title="Risk register table">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-[13px] border-collapse">
               <thead>
-                <tr className="border-b border-white/[0.08] bg-white/[0.02]">
-                  <th className="p-3 w-10 text-center">
-                    <button type="button" onClick={handleSelectAll} className="text-slate-400 hover:text-white">
+                <tr className="border-b border-apple-separator bg-apple-bg2">
+                  <th className="p-3.5 w-10 text-center">
+                    <button type="button" onClick={handleSelectAll} aria-label="Select all risks" className="text-apple-label2 hover:text-apple-label">
                       {selectedIds.size === filteredAndSortedRisks.length && filteredAndSortedRisks.length > 0 ? (
-                        <CheckSquare size={14} className="text-cyan-400" />
+                        <CheckSquare size={15} className="text-apple-accentText" />
                       ) : (
-                        <Square size={14} />
+                        <Square size={15} />
                       )}
                     </button>
                   </th>
-                  <th className="p-3 font-semibold text-slate-400 uppercase tracking-wider text-[10.5px]">Severity</th>
-                  <th className="p-3 font-semibold text-slate-400 uppercase tracking-wider text-[10.5px]">Title &amp; Issues</th>
-                  <th className="p-3 font-semibold text-slate-400 uppercase tracking-wider text-[10.5px]">Category</th>
-                  <th className="p-3 font-semibold text-slate-400 uppercase tracking-wider text-[10.5px]">Classification</th>
-                  <th className="p-3 font-semibold text-slate-400 uppercase tracking-wider text-[10.5px]">Confidence</th>
-                  <th className="p-3 font-semibold text-slate-400 uppercase tracking-wider text-[10.5px]">Action</th>
+                  <th className="p-3.5 font-semibold text-apple-label2 uppercase tracking-wider text-[11px]">Severity</th>
+                  <th className="p-3.5 font-semibold text-apple-label2 uppercase tracking-wider text-[11px]">Title &amp; Issues</th>
+                  <th className="p-3.5 font-semibold text-apple-label2 uppercase tracking-wider text-[11px]">Category</th>
+                  <th className="p-3.5 font-semibold text-apple-label2 uppercase tracking-wider text-[11px]">Classification</th>
+                  <th className="p-3.5 font-semibold text-apple-label2 uppercase tracking-wider text-[11px]">Confidence</th>
+                  <th className="p-3.5 font-semibold text-apple-label2 uppercase tracking-wider text-[11px]">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-apple-separator">
                 {filteredAndSortedRisks.map(risk => {
                   const isChecked = selectedIds.has(risk.id);
                   const isSelected = selectedRisk?.id === risk.id;
@@ -539,40 +532,41 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                         onSelectRisk(risk);
                       }}
                       className={cn(
-                        'hover:bg-white/[0.025] cursor-pointer transition-colors',
-                        isSelected && 'bg-cyan-500/5'
+                        'hover:bg-apple-fill2/50 cursor-pointer transition-colors',
+                        isSelected && 'bg-[#007aff]/8'
                       )}
                     >
-                      <td className="p-3 text-center" onClick={e => e.stopPropagation()}>
+                      <td className="p-3.5 text-center" onClick={e => e.stopPropagation()}>
                         <button
                           type="button"
                           onClick={e => toggleSelectRisk(risk.id, e)}
-                          className="text-slate-400 hover:text-white"
+                          aria-label={`Select ${risk.title}`}
+                          className="text-apple-label2 hover:text-apple-label"
                         >
-                          {isChecked ? <CheckSquare size={14} className="text-cyan-400" /> : <Square size={14} />}
+                          {isChecked ? <CheckSquare size={15} className="text-apple-accentText" /> : <Square size={15} />}
                         </button>
                       </td>
-                      <td className="p-3">
+                      <td className="p-3.5">
                         <SeverityBadge severity={risk.severity} />
                       </td>
-                      <td className="p-3">
-                        <p className="font-semibold text-slate-200">{risk.title}</p>
-                        <p className="font-mono text-[10.5px] text-slate-500 mt-0.5">
+                      <td className="p-3.5">
+                        <p className="font-semibold text-apple-label">{risk.title}</p>
+                        <p className="font-mono text-[11.5px] text-apple-label2 mt-0.5">
                           {risk.relatedIssueKeys.join(' · ') || 'No linked issues'}
                         </p>
                       </td>
-                      <td className="p-3">
+                      <td className="p-3.5">
                         <Badge tone="slate">{CATEGORY_LABELS[risk.category]}</Badge>
                       </td>
-                      <td className="p-3">
-                        <span className="text-[11px] font-medium text-slate-300">
+                      <td className="p-3.5">
+                        <span className="text-[12px] font-medium text-apple-label">
                           {risk.classification.replace(/_/g, ' ')}
                         </span>
                       </td>
-                      <td className="p-3">
+                      <td className="p-3.5">
                         <ConfidenceMeter value={risk.confidence} />
                       </td>
-                      <td className="p-3" onClick={e => e.stopPropagation()}>
+                      <td className="p-3.5" onClick={e => e.stopPropagation()}>
                         <Button
                           size="sm"
                           variant="secondary"
@@ -592,9 +586,7 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
           </div>
         </Card>
       ) : (
-        /* Split Cards View (Master Detail) */
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-          {/* List */}
           <Card
             title="Risk register"
             subtitle={`${filteredAndSortedRisks.length} matching`}
@@ -625,11 +617,10 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                       role="button"
                       tabIndex={0}
                       className={cn(
-                        'w-full rounded-xl border p-3 text-left transition-all duration-150 cursor-pointer',
-                        'focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/60',
+                        'w-full rounded-[14px] border p-3.5 text-left transition-all duration-150 cursor-pointer',
                         isSelected
-                          ? 'border-cyan-500/40 bg-cyan-500/5'
-                          : 'border-slate-700/40 bg-sentinel-850/40 hover:border-slate-600 hover:bg-slate-700/20'
+                          ? 'border-apple-accent bg-[#007aff]/10'
+                          : 'border-apple-separator bg-apple-bg2 hover:bg-apple-fill2/60'
                       )}
                     >
                       <div className="flex items-start justify-between gap-2">
@@ -637,42 +628,31 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                           <button
                             type="button"
                             onClick={e => toggleSelectRisk(risk.id, e)}
-                            className="text-slate-500 hover:text-slate-300"
+                            aria-label={`Select ${risk.title}`}
+                            className="text-apple-label2 hover:text-apple-label"
                           >
-                            {isChecked ? <CheckSquare size={14} className="text-cyan-400" /> : <Square size={14} />}
+                            {isChecked ? <CheckSquare size={15} className="text-apple-accentText" /> : <Square size={15} />}
                           </button>
                           <SeverityBadge severity={risk.severity} />
                           {triaged && (
-                            <span
-                              className={cn(
-                                'text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded',
-                                triaged === 'ACKNOWLEDGED'
-                                  ? 'bg-emerald-500/20 text-emerald-300'
-                                  : 'bg-amber-500/20 text-amber-300'
-                              )}
-                            >
+                            <Badge tone={triaged === 'ACKNOWLEDGED' ? 'emerald' : 'amber'}>
                               {triaged}
-                            </span>
+                            </Badge>
                           )}
                         </div>
                         <ChevronRight
                           className={cn(
                             'h-4 w-4 shrink-0 transition-colors duration-150',
-                            isSelected ? 'text-cyan-400' : 'text-slate-600'
+                            isSelected ? 'text-apple-accentText' : 'text-apple-label3'
                           )}
-                          strokeWidth={1.8}
+                          strokeWidth={2}
                         />
                       </div>
-                      <p
-                        className={cn(
-                          'mt-2 text-[12.5px] font-medium leading-5',
-                          isSelected ? 'text-cyan-100' : 'text-slate-200'
-                        )}
-                      >
+                      <p className="mt-2 text-[13.5px] font-semibold leading-5 text-apple-label">
                         {risk.title}
                       </p>
                       <div className="mt-2 flex items-center justify-between">
-                        <span className="flex items-center gap-1 text-[10.5px] text-slate-500">
+                        <span className="flex items-center gap-1 text-[11.5px] text-apple-label2">
                           <Clock className="h-3 w-3" strokeWidth={1.8} />
                           {relativeTime(risk.lastUpdated)}
                         </span>
@@ -724,12 +704,12 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                       </Badge>
                     )}
                   </div>
-                  <h3 className="mt-2 text-[15px] font-semibold leading-6 text-slate-50">{selectedRisk.title}</h3>
-                  <p className="mt-1 text-[12px] leading-5 text-slate-400">{selectedRisk.description}</p>
+                  <h3 className="mt-2 text-[17px] font-semibold leading-6 text-apple-label">{selectedRisk.title}</h3>
+                  <p className="mt-1 text-[13px] leading-5 text-apple-label2">{selectedRisk.description}</p>
                 </div>
 
                 {/* Sub-Tabs: Overview, Evidence, Mitigation */}
-                <div className="inline-flex rounded-lg border border-white/[0.08] bg-sentinel-900/60 p-0.5">
+                <div className="apple-segmented" role="group" aria-label="Risk detail tabs">
                   {(
                     [
                       { key: 'OVERVIEW' as const, label: 'Overview' },
@@ -739,16 +719,13 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                   ).map(t => (
                     <button
                       key={t.key}
+                      type="button"
+                      aria-pressed={detailTab === t.key}
                       onClick={() => {
                         sound.play('tab');
                         setDetailTab(t.key);
                       }}
-                      className={cn(
-                        'rounded-md px-3 py-1 text-[11.5px] font-medium transition-colors',
-                        detailTab === t.key
-                          ? 'bg-white/[0.08] text-slate-100 font-semibold'
-                          : 'text-slate-400 hover:text-slate-200'
-                      )}
+                      className="apple-segmented-btn"
                     >
                       {t.label}
                     </button>
@@ -757,22 +734,21 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
 
                 {detailTab === 'OVERVIEW' && (
                   <div className="space-y-4">
-                    {/* Meta grid */}
-                    <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-700/40 bg-slate-900/40 p-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 rounded-[14px] bg-apple-bg2 p-4 sm:grid-cols-2">
                       <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                           Affected Components
                         </p>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {selectedRisk.affectedComponents.length ? (
                             selectedRisk.affectedComponents.map(c => <EnvKey key={c}>{c}</EnvKey>)
                           ) : (
-                            <span className="text-xs text-slate-500">Release-wide scope</span>
+                            <span className="text-[12.5px] text-apple-label2">Release-wide scope</span>
                           )}
                         </div>
                       </div>
                       <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                           Responsible Parties
                         </p>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -789,26 +765,25 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                         </div>
                       </div>
                       <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                           Confidence
                         </p>
                         <ConfidenceMeter value={selectedRisk.confidence} className="mt-1.5" />
                       </div>
                       <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                           Last Updated
                         </p>
-                        <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-300">
-                          <Clock className="h-3 w-3 text-slate-500" strokeWidth={1.8} />
+                        <p className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-apple-label">
+                          <Clock className="h-3.5 w-3.5 text-apple-label2" strokeWidth={1.8} />
                           {relativeTime(selectedRisk.lastUpdated)}
                         </p>
                       </div>
                     </div>
 
-                    {/* Related issues */}
                     {selectedRisk.relatedIssueKeys.length > 0 && (
                       <div>
-                        <p className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                           Related Jira Issues
                         </p>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -822,14 +797,14 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                 )}
 
                 {detailTab === 'EVIDENCE' && (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {selectedRisk.evidence.map((ev, i) => (
-                      <div key={ev.id ?? i} className="rounded-lg border border-slate-700/40 bg-slate-900/40 p-3">
+                      <div key={ev.id ?? i} className="rounded-[14px] bg-apple-bg2 p-3.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <ProvenanceBadge source={ev.source} />
                           <div className="flex items-center gap-2">
                             {ev.verified && (
-                              <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                              <span className="flex items-center gap-1 text-[11.5px] font-semibold text-apple-greenText">
                                 <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.8} />
                                 Verified
                               </span>
@@ -840,7 +815,7 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={`Open source: ${ev.title}`}
-                                className="flex items-center gap-1 text-[11px] font-medium text-cyan-400 transition-colors duration-150 hover:text-cyan-300"
+                                className="flex items-center gap-1 text-[12px] font-medium text-apple-accentText hover:underline"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.8} />
                                 Open
@@ -848,19 +823,19 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                             )}
                           </div>
                         </div>
-                        <p className="mt-2 text-[13px] font-medium text-slate-200">{ev.title}</p>
-                        <p className="mt-1 font-mono text-[11px] leading-relaxed text-slate-400">{ev.snippet}</p>
+                        <p className="mt-2 text-[13.5px] font-semibold text-apple-label">{ev.title}</p>
+                        <p className="mt-1 font-mono text-[11.5px] leading-relaxed text-apple-label2">{ev.snippet}</p>
                       </div>
                     ))}
                   </div>
                 )}
 
                 {detailTab === 'MITIGATION' && (
-                  <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 space-y-3">
-                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-amber-400">
+                  <div className="rounded-[14px] bg-[#ff9500]/10 border border-[#ff9500]/25 p-4 space-y-3">
+                    <p className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-apple-orangeText">
                       Recommended Mitigation Workflow
                     </p>
-                    <p className="text-[13px] leading-relaxed text-slate-300">
+                    <p className="text-[13.5px] leading-relaxed text-apple-label">
                       {selectedRisk.recommendedMitigation}
                     </p>
                     <Button
@@ -872,7 +847,7 @@ export const RiskExplorer: React.FC<RiskExplorerProps> = ({
                       }}
                     >
                       Stage Mitigation Action
-                      <ArrowRight className="h-4 w-4 ml-1" strokeWidth={1.8} />
+                      <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
                     </Button>
                   </div>
                 )}

@@ -167,7 +167,7 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
             <TriangleAlert className="h-3.5 w-3.5 text-rose-400" strokeWidth={1.8} />
             Conflicts only
           </Chip>
-          <span className="ml-auto text-xs tabular-nums text-slate-500">
+          <span className="ml-auto text-[12.5px] tabular-nums text-apple-label2">
             Showing {filtered.length} of {decisions.length}
           </span>
         </div>
@@ -197,16 +197,16 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
             return (
               <Card
                 key={decision.id}
-                className={cn(hasConflicts && 'border-rose-500/30')}
+                className={cn(hasConflicts && 'border-apple-red/40')}
                 bodyClassName="flex flex-col gap-4"
               >
                 {/* Header row */}
                 <div className="flex items-center gap-2">
-                  <EnvKey className="text-slate-200">{decision.key}</EnvKey>
-                  <Badge tone={STATUS_TONES[decision.status] ?? 'slate'} className="uppercase tracking-[0.08em]">
+                  <EnvKey>{decision.key}</EnvKey>
+                  <Badge tone={STATUS_TONES[decision.status] ?? 'slate'} className="uppercase tracking-[0.04em]">
                     {decision.status}
                   </Badge>
-                  <span className="ml-auto text-[11px] tabular-nums text-slate-500">
+                  <span className="ml-auto text-[11.5px] tabular-nums text-apple-label2">
                     Updated {formatDate(decision.lastUpdated)}
                   </span>
                   {decision.url && (
@@ -216,7 +216,7 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
                       rel="noopener noreferrer"
                       aria-label={`Open ${decision.key} in Confluence`}
                       title="Open record in Confluence"
-                      className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-700/30 hover:text-violet-300"
+                      className="rounded-full p-1.5 text-apple-label2 transition-colors hover:bg-apple-fill2 hover:text-apple-accentText"
                     >
                       <ExternalLink className="h-4 w-4" strokeWidth={1.8} />
                     </a>
@@ -225,15 +225,15 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
 
                 {/* Title & summary */}
                 <div className="space-y-1.5">
-                  <h3 className="text-[13px] font-semibold leading-5 text-slate-100">
+                  <h3 className="text-[15px] font-semibold leading-5 text-apple-label">
                     {decision.title}
                   </h3>
-                  <p className="text-[12px] leading-5 text-slate-400">{decision.summary}</p>
+                  <p className="text-[13px] leading-5 text-apple-label2">{decision.summary}</p>
                 </div>
 
                 {/* Governed components */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                     Governs
                   </span>
                   {decision.governedComponents.map(comp => (
@@ -244,17 +244,17 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
                 {/* Mandated requirements */}
                 {decision.requirements.length > 0 && (
                   <div className="space-y-1.5">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                       Mandated Requirements
                     </span>
                     <ul className="space-y-1.5">
                       {decision.requirements.map((req, i) => (
                         <li key={i} className="flex items-start gap-2">
                           <CheckSquare
-                            className="mt-px h-3.5 w-3.5 shrink-0 text-slate-500"
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 text-apple-accentText"
                             strokeWidth={1.8}
                           />
-                          <span className="text-xs leading-relaxed text-slate-400">{req}</span>
+                          <span className="text-[13px] leading-relaxed text-apple-label2">{req}</span>
                         </li>
                       ))}
                     </ul>
@@ -263,14 +263,14 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
 
                 {/* Violation panel */}
                 {hasConflicts && (
-                  <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 space-y-2">
+                  <div className="rounded-[14px] border border-[#ff3b30]/25 bg-[#ff3b30]/10 p-3.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <TriangleAlert
-                          className="h-4 w-4 shrink-0 text-rose-400"
+                          className="h-4 w-4 shrink-0 text-apple-redText"
                           strokeWidth={1.8}
                         />
-                        <span className="text-xs font-semibold text-rose-300">
+                        <span className="text-[13px] font-semibold text-apple-redText">
                           Active Policy Drift Detected
                         </span>
                       </div>
@@ -282,17 +282,17 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
                           setInspectConflictAdr(decision);
                         }}
                       >
-                        <Split className="h-3 w-3 mr-1 text-cyan-400" />
+                        <Split className="h-3.5 w-3.5" />
                         Inspect Diff
                       </Button>
                     </div>
-                    <div className="flex items-center gap-2 text-xs text-slate-400">
+                    <div className="flex items-center gap-2 text-[12px] text-apple-label2">
                       <span>Violating Entity:</span>
                       <span className="flex flex-wrap gap-1.5">
                         {decision.violatingIssues!.map(issueKey => (
                           <EnvKey
                             key={issueKey}
-                            className="bg-rose-500/20 font-semibold text-rose-300"
+                            className="bg-[#ff3b30]/15 font-semibold text-apple-redText"
                           >
                             {issueKey}
                           </EnvKey>
@@ -313,23 +313,23 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
           role="dialog"
           aria-modal="true"
           aria-labelledby="diff-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in"
           onClick={() => setInspectConflictAdr(null)}
         >
           <div
-            className="w-full max-w-4xl max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-700/60 bg-sentinel-900 p-6 shadow-2xl space-y-5"
+            className="w-full max-w-4xl max-h-[85vh] overflow-y-auto rounded-[22px] border border-apple-separator bg-apple-cell p-6 shadow-apple-sheet space-y-5 animate-sheet-in"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="rounded-xl bg-rose-500/10 p-2.5 text-rose-400 border border-rose-500/30">
-                  <Split className="h-6 w-6" />
+                <div className="rounded-[12px] bg-[#ff3b30]/12 p-2.5 text-apple-redText">
+                  <Split className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 id="diff-title" className="text-base font-bold text-slate-100">
+                  <h3 id="diff-title" className="text-[17px] font-semibold text-apple-label">
                     ADR Governance Conflict Diff: {inspectConflictAdr.key}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-[13px] text-apple-label2">
                     Side-by-side policy specification against in-flight pull request code
                   </p>
                 </div>
@@ -343,31 +343,30 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
 
             {/* Split Comparison Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Left Column: Confluence ADR Mandate */}
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4 space-y-3">
+              <div className="rounded-[16px] border border-[#34c759]/25 bg-[#34c759]/8 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                    <span className="text-xs font-bold font-mono text-emerald-300">
+                    <ShieldCheck className="h-4 w-4 text-apple-greenText" />
+                    <span className="text-[12.5px] font-semibold font-mono text-apple-greenText">
                       Confluence ADR Policy ({inspectConflictAdr.key})
                     </span>
                   </div>
                   <Badge tone="emerald">CANONICAL</Badge>
                 </div>
 
-                <div className="space-y-1.5 text-xs">
-                  <h4 className="font-semibold text-slate-200">{inspectConflictAdr.title}</h4>
-                  <p className="text-slate-400 leading-relaxed">{inspectConflictAdr.summary}</p>
+                <div className="space-y-1.5 text-[13px]">
+                  <h4 className="font-semibold text-apple-label">{inspectConflictAdr.title}</h4>
+                  <p className="text-apple-label2 leading-relaxed">{inspectConflictAdr.summary}</p>
                 </div>
 
-                <div className="pt-2 border-t border-emerald-500/20 space-y-1.5">
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400">
+                <div className="pt-2 border-t border-apple-separator space-y-1.5">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-apple-greenText">
                     Enforced Requirements
                   </span>
-                  <ul className="space-y-1 text-xs text-slate-300">
+                  <ul className="space-y-1 text-[12.5px] text-apple-label">
                     {inspectConflictAdr.requirements.map((req, i) => (
                       <li key={i} className="flex items-start gap-1.5">
-                        <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                        <Check className="h-3.5 w-3.5 text-apple-greenText shrink-0 mt-0.5" />
                         <span>{req}</span>
                       </li>
                     ))}
@@ -375,49 +374,46 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
                 </div>
               </div>
 
-              {/* Right Column: Violating Implementation */}
-              <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-4 space-y-3">
+              <div className="rounded-[16px] border border-[#ff3b30]/25 bg-[#ff3b30]/8 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <TriangleAlert className="h-4 w-4 text-rose-400" />
-                    <span className="text-xs font-bold font-mono text-rose-300">
+                    <TriangleAlert className="h-4 w-4 text-apple-redText" />
+                    <span className="text-[12.5px] font-semibold font-mono text-apple-redText">
                       Violating Implementation
                     </span>
                   </div>
                   <Badge tone="rose">DRIFT DETECTED</Badge>
                 </div>
 
-                <div className="space-y-1 text-xs">
+                <div className="space-y-1 text-[13px]">
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-400">Jira Ticket:</span>
-                    <span className="font-mono text-rose-300 font-semibold">
+                    <span className="text-apple-label2">Jira Ticket:</span>
+                    <span className="font-mono text-apple-redText font-semibold">
                       {(inspectConflictAdr.violatingIssues || ['PAY-209']).join(', ')}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-slate-400">Branch:</span>
-                    <span className="font-mono text-slate-300">feat/stripe-v3-webhooks</span>
+                    <span className="text-apple-label2">Branch:</span>
+                    <span className="font-mono text-apple-label">feat/stripe-v3-webhooks</span>
                   </div>
                 </div>
 
-                {/* Code Diff Box */}
-                <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] space-y-1 overflow-x-auto">
-                  <div className="text-slate-500">// atlas-auth-service/handlers/oauth.ts</div>
-                  <div className="text-rose-400 bg-rose-500/10 px-1 py-0.5 rounded">
+                <div className="rounded-[12px] border border-apple-separator bg-apple-bg2 p-3 font-mono text-[11.5px] space-y-1 overflow-x-auto">
+                  <div className="text-apple-label2">// atlas-auth-service/handlers/oauth.ts</div>
+                  <div className="text-apple-redText bg-[#ff3b30]/12 px-1.5 py-0.5 rounded">
                     - const token = await authClient.grantBearerToken(&#123; secret &#125;);
                   </div>
-                  <div className="text-emerald-400 bg-emerald-500/10 px-1 py-0.5 rounded">
+                  <div className="text-apple-greenText bg-[#34c759]/12 px-1.5 py-0.5 rounded">
                     + const token = await authClient.exchangePkce(&#123; codeVerifier &#125;);
                   </div>
-                  <div className="text-slate-400 pt-1 text-[10px]">
+                  <div className="text-apple-label2 pt-1 text-[11px]">
                     Violation: Hardcoded Bearer bypass violates Section 4.2 OAuth PKCE mandate.
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Modal Actions */}
-            <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-between pt-3 border-t border-apple-separator">
               <Button
                 variant="ghost"
                 size="sm"
@@ -429,7 +425,7 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
                   onShowToast?.('Conflict Copied', 'ADR drift details copied to clipboard', 'info');
                 }}
               >
-                <Copy className="h-3.5 w-3.5 mr-1" />
+                <Copy className="h-3.5 w-3.5" />
                 Copy Diff Report
               </Button>
 
@@ -467,7 +463,7 @@ export const DecisionIntel: React.FC<DecisionIntelProps> = ({
                       );
                     }}
                   >
-                    <Sparkles className="h-3.5 w-3.5 mr-1" />
+                    <Sparkles className="h-3.5 w-3.5" />
                     Stage Remediation Action
                   </Button>
                 )}

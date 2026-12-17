@@ -406,17 +406,17 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
 
       {/* Blast Radius Assessment Banner */}
       {blastImpact && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-rose-200 shadow-panel backdrop-blur animate-fade-in">
+        <div className="apple-glass flex flex-wrap items-center justify-between gap-3 rounded-[16px] border-[#ff3b30]/35 px-4 py-3 shadow-apple-card animate-fade-in">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#ff3b30]/14 text-apple-redText">
               <Zap className="h-4 w-4" strokeWidth={2} />
             </span>
             <div>
-              <p className="text-[13px] font-semibold text-rose-100">
-                Blast Radius Simulation: Node <span className="font-mono text-cyan-300">{blastImpact.originId}</span>
+              <p className="text-[13.5px] font-semibold text-apple-label">
+                Blast Radius Simulation: Node <span className="font-mono text-apple-accentText">{blastImpact.originId}</span>
               </p>
-              <p className="text-[12px] text-rose-300/80">
-                Failure cascades to <span className="font-bold text-white">{blastImpact.count}</span> nodes ({blastImpact.percentage}% of overall topology).
+              <p className="text-[12.5px] text-apple-label2">
+                Failure cascades to <span className="font-bold text-apple-redText">{blastImpact.count}</span> nodes ({blastImpact.percentage}% of overall topology).
               </p>
             </div>
           </div>
@@ -429,7 +429,7 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
                 setBlastOriginId(null);
               }}
             >
-              Clear simulation
+              Clear Simulation
             </Button>
           </div>
         </div>
@@ -609,7 +609,7 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
           }
         >
           <div
-            className="relative h-[530px] select-none overflow-hidden rounded-b-xl bg-sentinel-950/70"
+            className="relative h-[530px] select-none overflow-hidden rounded-b-[20px] bg-apple-bg2"
             onWheel={handleWheel}
             onMouseDown={handleMouseDownCanvas}
             onMouseMove={handleMouseMoveCanvas}
@@ -839,12 +839,11 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
             </svg>
 
             {/* Radar Mini-Map HUD (Top Right) */}
-            <div className="absolute right-3 top-3 hidden sm:flex flex-col items-center rounded-lg border border-slate-700/50 bg-sentinel-900/85 p-2 backdrop-blur shadow-lift">
-              <span className="mb-1 text-[9px] font-semibold uppercase tracking-wider text-slate-500">
+            <div className="apple-glass absolute right-3 top-3 hidden sm:flex flex-col items-center rounded-[14px] p-2 shadow-apple-card">
+              <span className="mb-1 text-[9.5px] font-semibold uppercase tracking-wider text-apple-label2">
                 Topology Radar
               </span>
-              <svg width="85" height="64" viewBox="0 0 850 640" className="rounded bg-sentinel-950/90 border border-white/[0.05]">
-                {/* Miniature nodes */}
+              <svg width="85" height="64" viewBox="0 0 850 640" className="rounded-[8px] bg-apple-cell border border-apple-separator">
                 {graphData.nodes.map(n => {
                   const p = getNodePos(n.id);
                   const isBlast = blastImpact?.impactedNodes.has(n.id);
@@ -854,40 +853,39 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
                       cx={p.x}
                       cy={p.y}
                       r={n.type === 'RELEASE' ? 16 : 10}
-                      fill={isBlast ? '#F43F5E' : getNodeColor(n)}
+                      fill={isBlast ? '#ff3b30' : getNodeColor(n)}
                     />
                   );
                 })}
-                {/* Viewport indicator box */}
                 <rect
                   x={Math.max(0, -pan.x / zoom)}
                   y={Math.max(0, -pan.y / zoom)}
                   width={Math.min(850, 850 / zoom)}
                   height={Math.min(640, 640 / zoom)}
                   fill="none"
-                  stroke="#22D3EE"
+                  stroke="var(--accent)"
                   strokeWidth="8"
-                  opacity="0.8"
+                  opacity="0.85"
                 />
               </svg>
             </div>
 
             {/* Legend swatch row */}
-            <div className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-700/40 bg-sentinel-850/90 px-3 py-2 text-[11px] text-slate-400 backdrop-blur-sm">
+            <div className="apple-glass absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px] px-3.5 py-2 text-[11.5px] text-apple-label2">
               <div className="flex flex-wrap items-center gap-3">
                 {NODE_TYPE_LEGEND.map(item => (
-                  <span key={item.label} className="flex items-center gap-1.5 font-medium">
+                  <span key={item.label} className="flex items-center gap-1.5 font-medium text-apple-label">
                     <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} />
                     {item.label}
                   </span>
                 ))}
               </div>
-              <div className="flex items-center gap-3 text-[11px] tabular-nums">
+              <div className="flex items-center gap-3 text-[11.5px] tabular-nums">
                 <span>
                   {filteredNodes.length} / {graphData.nodes.length} nodes
                 </span>
                 <span>{filteredEdges.length} edges</span>
-                <span className="text-rose-400">{(graphData.detectedCycles || []).length} cycles</span>
+                <span className="text-apple-redText font-semibold">{(graphData.detectedCycles || []).length} cycles</span>
               </div>
             </div>
           </div>
@@ -915,7 +913,7 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h3 className="truncate text-base font-bold text-slate-50">{selectedNode.label}</h3>
+                  <h3 className="truncate text-[17px] font-semibold text-apple-label">{selectedNode.label}</h3>
                   <div className="mt-1">
                     <EnvKey>{selectedNode.id}</EnvKey>
                   </div>
@@ -931,9 +929,9 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
               </div>
 
               {/* Simulation & Isolation Quick Triggers */}
-              <div className="rounded-lg border border-slate-700/40 bg-sentinel-850/60 p-3 space-y-2">
+              <div className="rounded-[14px] bg-apple-bg2 p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-slate-300">Failure Simulation</span>
+                  <span className="text-[12.5px] font-medium text-apple-label">Failure Simulation</span>
                   <Button
                     size="sm"
                     variant={blastImpact?.originId === selectedNode.id ? 'primary' : 'secondary'}
@@ -947,12 +945,12 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
                       }
                     }}
                   >
-                    <Zap className="h-3 w-3 mr-1" />
+                    <Zap className="h-3.5 w-3.5" />
                     {blastImpact?.originId === selectedNode.id ? 'Stop Simulation' : 'Simulate Outage'}
                   </Button>
                 </div>
-                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">
-                  <span className="text-[11px] font-medium text-slate-300">Neighborhood Focus</span>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-apple-separator">
+                  <span className="text-[12.5px] font-medium text-apple-label">Neighborhood Focus</span>
                   <Button
                     size="sm"
                     variant={isolateSubgraph ? 'primary' : 'secondary'}
@@ -961,34 +959,34 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
                       setIsolateSubgraph(!isolateSubgraph);
                     }}
                   >
-                    <Compass className="h-3 w-3 mr-1" />
+                    <Compass className="h-3.5 w-3.5" />
                     {isolateSubgraph ? 'Reset Focus' : 'Isolate Subgraph'}
                   </Button>
                 </div>
               </div>
 
               <div>
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                   Relationships ({connectedEdges.length})
                 </p>
                 <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
                   {connectedEdges.length === 0 && (
-                    <p className="text-xs text-slate-500">No edges reference this node.</p>
+                    <p className="text-[12.5px] text-apple-label2">No edges reference this node.</p>
                   )}
                   {connectedEdges.map(e => (
                     <div
                       key={e.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-700/40 bg-sentinel-850/50 px-2.5 py-1.5"
+                      className="flex items-center justify-between gap-2 rounded-[10px] bg-apple-bg2 px-3 py-2"
                     >
-                      <span className="truncate font-mono text-[11px] text-slate-300">
+                      <span className="truncate font-mono text-[11.5px] text-apple-label">
                         {e.source === selectedNode.id
                           ? `${selectedNode.id} → ${e.target}`
                           : `${e.source} → ${selectedNode.id}`}
                       </span>
                       <span
                         className={cn(
-                          'shrink-0 text-[10px] font-semibold uppercase tracking-wide',
-                          e.isCritical ? 'text-rose-400' : 'text-slate-500'
+                          'shrink-0 text-[10.5px] font-semibold uppercase tracking-wide',
+                          e.isCritical ? 'text-apple-redText' : 'text-apple-label2'
                         )}
                       >
                         {e.type}
@@ -999,11 +997,11 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
               </div>
 
               {selectedNode.metadata && (
-                <div className="rounded-xl border border-slate-700/40 bg-sentinel-950/60 p-3">
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <div className="rounded-[14px] bg-apple-bg2 p-3.5">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                     Metadata
                   </p>
-                  <pre className="overflow-x-auto font-mono text-[11px] leading-relaxed text-slate-400">
+                  <pre className="overflow-x-auto font-mono text-[11.5px] leading-relaxed text-apple-label2">
                     {JSON.stringify(selectedNode.metadata, null, 2)}
                   </pre>
                 </div>
@@ -1014,7 +1012,7 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
                   href={selectedNode.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 py-2 text-xs font-semibold text-cyan-300 transition-colors duration-150 hover:bg-cyan-500/20"
+                  className="flex w-full items-center justify-center gap-2 rounded-[12px] bg-apple-fill2 py-2.5 text-[13px] font-semibold text-apple-accentText transition-colors duration-150 hover:bg-apple-fill"
                 >
                   Open in Atlassian
                   <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -1040,7 +1038,7 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             {graphData.criticalPath.map((id, i) => (
               <React.Fragment key={id}>
-                {i > 0 && <ArrowRight className="h-3.5 w-3.5 text-slate-600" strokeWidth={1.8} />}
+                {i > 0 && <ArrowRight className="h-3.5 w-3.5 text-apple-label3" strokeWidth={1.8} />}
                 <button
                   type="button"
                   onClick={() => {
@@ -1053,7 +1051,7 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
                   }}
                   className="text-left focus:outline-none"
                 >
-                  <EnvKey className={cn('hover:border-cyan-400 transition-colors cursor-pointer', isCriticalPathId(id, graphData) && 'bg-rose-500/10 text-rose-300')}>
+                  <EnvKey className={cn('transition-colors cursor-pointer hover:bg-apple-fill', isCriticalPathId(id, graphData) && 'bg-[#ff3b30]/14 text-apple-redText')}>
                     {id}
                   </EnvKey>
                 </button>
@@ -1061,7 +1059,7 @@ export const DependencyMap: React.FC<DependencyMapProps> = ({
             ))}
           </div>
         ) : (
-          <p className="text-[13px] text-slate-500">No critical blocking chain detected.</p>
+          <p className="text-[13px] text-apple-label2">No critical blocking chain detected.</p>
         )}
       </Card>
     </div>

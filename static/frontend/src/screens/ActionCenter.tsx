@@ -204,7 +204,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
 
       {/* Tabs & Search Row */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-lg border border-white/[0.08] bg-sentinel-900/60 p-0.5">
+        <div className="apple-segmented" role="group" aria-label="Action Center Views">
           {(
             [
               { key: 'STAGED' as const, label: 'Staged Actions', count: actions.length },
@@ -213,17 +213,13 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
           ).map(tab => (
             <button
               key={tab.key}
+              type="button"
+              aria-pressed={activeTab === tab.key}
               onClick={() => {
                 sound.play('tab');
                 setActiveTab(tab.key);
               }}
-              className={cn(
-                'rounded-md px-3 py-1.5 text-[12px] font-medium transition-colors duration-150',
-                'focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/40',
-                activeTab === tab.key
-                  ? 'bg-white/[0.08] text-slate-100 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200'
-              )}
+              className="apple-segmented-btn"
             >
               {tab.label} <span className="tabular-nums opacity-75">({tab.count})</span>
             </button>
@@ -277,33 +273,33 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                 <div
                   key={action.id}
                   className={cn(
-                    'rounded-xl border border-white/[0.07] border-l-2 bg-sentinel-850 shadow-panel transition-all',
-                    statusAccent[action.status] || 'border-l-slate-500'
+                    'rounded-[20px] border border-apple-separator border-l-4 bg-apple-cell shadow-apple-card transition-all',
+                    statusAccent[action.status] || 'border-l-apple-label3'
                   )}
                 >
-                  <div className="space-y-3 p-4">
+                  <div className="space-y-3 p-5">
                     <div className="flex items-start justify-between gap-3">
                       <Badge tone="cyan">{ACTION_TYPE_LABELS[action.actionType] || action.actionType}</Badge>
                       <Badge tone={statusTone[action.status]}>{action.status}</Badge>
                     </div>
 
                     <div className="space-y-1.5 min-w-0">
-                      <h3 className="text-[13px] font-semibold leading-5 text-slate-100">{action.title}</h3>
-                      <p className="text-[12px] leading-5 text-slate-400">{action.description}</p>
+                      <h3 className="text-[15px] font-semibold leading-5 text-apple-label">{action.title}</h3>
+                      <p className="text-[13px] leading-5 text-apple-label2">{action.description}</p>
                     </div>
 
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
+                    <div className="flex items-center gap-2 text-[12px] text-apple-label2">
                       <span>Target</span>
                       <EnvKey>{action.targetEntityKey}</EnvKey>
-                      <span className="text-slate-600">({action.targetEntityType.toLowerCase()})</span>
+                      <span>({action.targetEntityType.toLowerCase()})</span>
                     </div>
 
-                    <p className="text-xs italic leading-relaxed text-slate-500">
+                    <p className="text-[12.5px] italic leading-relaxed text-apple-label2">
                       <CornerDownRight className="mr-1 inline h-3 w-3 align-[-1px]" strokeWidth={1.8} />
                       {action.supportingEvidence}
                     </p>
 
-                    <div className="flex items-center justify-between gap-3 border-t border-slate-700/30 pt-3">
+                    <div className="flex items-center justify-between gap-3 border-t border-apple-separator pt-3">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -312,12 +308,12 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                           setInspectPayloadAction(action);
                         }}
                       >
-                        <Code className="h-3 w-3 mr-1 text-cyan-400" />
+                        <Code className="h-3.5 w-3.5" />
                         Payload
                       </Button>
                       {action.status === 'EXECUTED' ? (
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] text-slate-500">
+                          <span className="text-[12px] text-apple-label2">
                             Executed {formatTimestamp(action.executedAt)}
                           </span>
                           {action.resultRef && <EnvKey>{action.resultRef}</EnvKey>}
@@ -336,7 +332,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                           </Button>
                         </div>
                       ) : (
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-[12px] text-apple-label2">
                           {action.status === 'APPROVED'
                             ? 'Approved — queued for execution'
                             : 'Rejected — see audit trail'}
@@ -362,25 +358,25 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
               hint={auditLogs.length === 0 ? 'Approved actions will appear here once executed.' : 'No audit logs match your search.'}
             />
           ) : (
-            <div className="divide-y divide-slate-700/30">
+            <div>
               {filteredAuditLogs.map((entry: AuditLog, i: number) => {
                 const { tone, label } = auditStatusTone(entry.status);
                 return (
-                  <div key={i} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between first:pt-0 last:pb-0">
+                  <div key={i} className="apple-list-row flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between first:pt-0 last:pb-0">
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={tone}>{label}</Badge>
-                        <span className="text-[13px] font-semibold text-slate-200">
+                        <span className="text-[14px] font-semibold text-apple-label">
                           {entry.actionType || 'UNKNOWN_ACTION'}
                         </span>
                         {entry.targetKey && <EnvKey>{entry.targetKey}</EnvKey>}
                       </div>
-                      <p className="text-xs text-slate-400">{entry.details || 'No details recorded.'}</p>
+                      <p className="text-[13px] text-apple-label2">{entry.details || 'No details recorded.'}</p>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-3 text-xs text-slate-500">
+                    <div className="flex shrink-0 items-center gap-3 text-[12px] text-apple-label2">
                       <span>{entry.executedBy || 'System'}</span>
-                      <span className="text-slate-600">·</span>
+                      <span>·</span>
                       <span className="font-mono tabular-nums">{formatTimestamp(entry.executedAt)}</span>
                     </div>
                   </div>
@@ -414,23 +410,23 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="payload-title"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in"
             onClick={() => setInspectPayloadAction(null)}
           >
             <div
-              className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-slate-700/60 bg-sentinel-900 p-6 shadow-2xl space-y-4"
+              className="w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-[22px] border border-apple-separator bg-apple-cell p-6 shadow-apple-sheet space-y-4 animate-sheet-in"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="rounded-xl bg-cyan-500/10 p-2.5 text-cyan-400 border border-cyan-500/30">
+                  <div className="rounded-[12px] bg-[#007aff]/12 p-2.5 text-apple-accentText">
                     <Code className="h-5 w-5" />
                   </div>
                   <div>
-                    <h3 id="payload-title" className="text-base font-bold text-slate-100">
+                    <h3 id="payload-title" className="text-[17px] font-semibold text-apple-label">
                       Atlassian REST API Payload Inspector
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-[13px] text-apple-label2">
                       Dry-run inspection of exact outbound HTTP request before dispatch
                     </p>
                   </div>
@@ -442,48 +438,43 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                 />
               </div>
 
-              {/* Endpoint banner */}
-              <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs">
+              <div className="flex items-center gap-2 rounded-[12px] bg-apple-bg2 p-3 font-mono text-[12px]">
                 <Badge tone={endpoint.method === 'POST' ? 'emerald' : 'blue'}>
                   {endpoint.method}
                 </Badge>
-                <span className="text-slate-300 truncate">{endpoint.path}</span>
-                <span className="ml-auto text-[10px] text-slate-500">Jira Cloud REST v3</span>
+                <span className="text-apple-label truncate">{endpoint.path}</span>
+                <span className="ml-auto text-[11px] text-apple-label2">Jira Cloud REST v3</span>
               </div>
 
-              {/* Schema Conformance validation badge */}
-              <div className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs">
+              <div className="flex items-center justify-between rounded-[12px] bg-[#34c759]/12 px-3.5 py-2.5 text-[12.5px]">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                  <span className="text-slate-200 font-medium">OpenAPI Schema Validation</span>
+                  <ShieldCheck className="h-4 w-4 text-apple-greenText" />
+                  <span className="text-apple-label font-medium">OpenAPI Schema Validation</span>
                 </div>
                 <Badge tone="emerald">VALIDATED (0 Schema Violations)</Badge>
               </div>
 
-              {/* Headers preview */}
               <div className="space-y-1">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-apple-label2">
                   Request Headers
                 </span>
-                <div className="rounded-lg border border-slate-800 bg-slate-950 p-2.5 font-mono text-[11px] space-y-1 text-slate-400">
+                <div className="rounded-[12px] bg-apple-bg2 p-3 font-mono text-[11.5px] space-y-1 text-apple-label2">
                   <div>Authorization: Bearer &lt;AtlassianForgeScopedAppToken&gt;</div>
                   <div>Content-Type: application/json</div>
                   <div>X-Atlassian-Token: no-check</div>
                 </div>
               </div>
 
-              {/* JSON Payload body */}
               <div className="space-y-1">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-apple-label2">
                   Request Body (JSON)
                 </span>
-                <pre className="rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11.5px] leading-relaxed text-cyan-300 max-h-52 overflow-y-auto">
+                <pre className="rounded-[12px] bg-apple-bg2 p-3.5 font-mono text-[12px] leading-relaxed text-apple-accentText max-h-52 overflow-y-auto">
                   {payloadJson}
                 </pre>
               </div>
 
-              {/* Modal footer actions */}
-              <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-between pt-3 border-t border-apple-separator">
                 <div className="flex items-center gap-2">
                   <Button
                     variant="ghost"

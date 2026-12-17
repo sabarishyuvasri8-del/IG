@@ -70,6 +70,7 @@ export const App: React.FC = () => {
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   // Unified data freshness + simulation history
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
@@ -229,6 +230,9 @@ export const App: React.FC = () => {
         case '?':
           setShowShortcutsModal(prev => !prev);
           break;
+        case '[':
+          setIsSidebarCollapsed(prev => !prev);
+          break;
         case 'Escape':
           setPendingApprovalAction(null);
           setShowShortcutsModal(false);
@@ -336,7 +340,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="flex h-screen bg-sentinel-950 text-slate-100 overflow-hidden font-sans">
+    <div className="flex h-screen bg-apple-grouped text-apple-label overflow-hidden font-sans">
       {/* Toast Notification Container */}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
@@ -346,7 +350,7 @@ export const App: React.FC = () => {
         onClose={() => setShowShortcutsModal(false)}
       />
 
-      {/* Sidebar */}
+      {/* Sidebar & Mobile Tab Bar */}
       <Sidebar
         activeScreen={currentScreen}
         onSelectScreen={screen => {
@@ -356,7 +360,10 @@ export const App: React.FC = () => {
         activeRiskCount={risks.length}
         blockerCount={risks.filter(r => r.classification === 'CONFIRMED_BLOCKER').length}
         isMobileOpen={isMobileSidebarOpen}
+        onOpenMobile={() => setIsMobileSidebarOpen(true)}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
       />
 
       {/* Main Area */}
@@ -373,6 +380,8 @@ export const App: React.FC = () => {
           isDemoTourActive={isDemoTourActive}
           onOpenShortcuts={() => setShowShortcutsModal(true)}
           onToggleMobileMenu={() => setIsMobileSidebarOpen(prev => !prev)}
+          isSidebarCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
         />
 
         {/* Guided Demo Walkthrough Bar */}
@@ -384,7 +393,7 @@ export const App: React.FC = () => {
           />
         )}
 
-        <main className="flex-1 overflow-y-auto p-5 lg:p-6 overscroll-contain">
+        <main className="flex-1 overflow-y-auto px-4 pt-5 pb-[calc(env(safe-area-inset-bottom)+92px)] sm:px-6 lg:p-6 overscroll-contain">
           <div className="mx-auto w-full max-w-[1400px] space-y-5">
             <Suspense fallback={<ScreenFallback />}>
             {currentScreen === 'command-center' && (

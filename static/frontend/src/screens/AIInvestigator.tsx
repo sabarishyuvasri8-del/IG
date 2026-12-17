@@ -81,14 +81,14 @@ const SectionHeading: React.FC<{ label: string; accent: string; count?: number; 
 }) => (
   <div className="flex items-center justify-between gap-3">
     <div className="flex items-center gap-2">
-      <span className={cn('h-2.5 w-0.5 rounded-full', accent)} />
-      <h3 className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-slate-500">
+      <span className={cn('h-3 w-1 rounded-full', accent)} aria-hidden="true" />
+      <h3 className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
         {label}
       </h3>
     </div>
     <div className="flex items-center gap-2">
       {count !== undefined && (
-        <span className="text-[10.5px] font-medium tabular-nums text-slate-600">
+        <span className="text-[11.5px] font-semibold tabular-nums text-apple-label2">
           {count}
         </span>
       )}
@@ -347,79 +347,79 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
           }
         >
           {/* Query header block */}
-          <div className="flex items-start gap-2.5 rounded-lg border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-violet-400/10 text-violet-300">
+          <div className="flex items-start gap-3 rounded-[14px] bg-apple-bg2 px-4 py-3">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] bg-[#007aff]/12 text-apple-accentText">
               <Sparkles className="h-3.5 w-3.5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0">
-              <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-slate-500">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                 Query
               </p>
-              <p className="mt-0.5 text-[12.5px] font-medium text-slate-100">
+              <p className="mt-0.5 text-[14px] font-semibold text-apple-label">
                 {askedQuery || briefing.query}
               </p>
             </div>
           </div>
 
           {/* Agent Reasoning Trace Accordion */}
-          <div className="rounded-lg border border-slate-700/40 bg-sentinel-950/60 overflow-hidden">
+          <div className="rounded-[14px] border border-apple-separator bg-apple-bg2 overflow-hidden">
             <button
               type="button"
               onClick={() => {
                 sound.play('toggle');
                 setShowReasoningTrace(!showReasoningTrace);
               }}
-              className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs text-left hover:bg-white/[0.02] transition-colors"
+              className="w-full flex items-center justify-between px-4 py-3 text-[13px] text-left hover:bg-apple-fill2/50 transition-colors"
             >
               <div className="flex items-center gap-2">
-                <Cpu className="h-3.5 w-3.5 text-cyan-400" />
-                <span className="font-semibold text-slate-200">Agent Reasoning Trace</span>
-                <span className="font-mono text-[10px] text-slate-500">(4 deductive steps · 842ms)</span>
+                <Cpu className="h-4 w-4 text-apple-accentText" />
+                <span className="font-semibold text-apple-label">Agent Reasoning Trace</span>
+                <span className="font-mono text-[11px] text-apple-label2">(4 deductive steps · 842ms)</span>
               </div>
-              <div className="flex items-center gap-1.5 text-slate-400">
-                <span className="text-[11px] font-mono">{showReasoningTrace ? 'Hide Trace' : 'View Trace'}</span>
+              <div className="flex items-center gap-1.5 text-apple-accentText">
+                <span className="text-[12px] font-medium">{showReasoningTrace ? 'Hide Trace' : 'View Trace'}</span>
                 {showReasoningTrace ? (
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <ChevronDown className="h-4 w-4" />
                 ) : (
-                  <ChevronRight className="h-3.5 w-3.5" />
+                  <ChevronRight className="h-4 w-4" />
                 )}
               </div>
             </button>
 
             {showReasoningTrace && (
-              <div className="border-t border-slate-800/80 p-3 space-y-2 text-xs font-mono">
-                <div className="flex items-start gap-2.5 text-slate-300">
-                  <span className="text-cyan-400 font-bold">01.</span>
+              <div className="border-t border-apple-separator p-4 space-y-2.5 text-[12.5px] font-mono">
+                <div className="flex items-start gap-2.5">
+                  <span className="text-apple-accentText font-bold">01.</span>
                   <div>
-                    <span className="text-slate-200 font-semibold">Graph Corpus Ingestion:</span>
-                    <span className="text-slate-400 ml-1.5">
+                    <span className="text-apple-label font-semibold">Graph Corpus Ingestion:</span>
+                    <span className="text-apple-label2 ml-1.5">
                       Indexed 11 nodes, 13 dependency edges, and 3 Confluence ADR records.
                     </span>
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 text-slate-300">
-                  <span className="text-cyan-400 font-bold">02.</span>
+                <div className="flex items-start gap-2.5">
+                  <span className="text-apple-accentText font-bold">02.</span>
                   <div>
-                    <span className="text-slate-200 font-semibold">Policy Specification Verification:</span>
-                    <span className="text-slate-400 ml-1.5">
+                    <span className="text-apple-label font-semibold">Policy Specification Verification:</span>
+                    <span className="text-apple-label2 ml-1.5">
                       Evaluated ADR-014 (OAuth PKCE) against commit payload in atlas-auth-service.
                     </span>
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 text-slate-300">
-                  <span className="text-cyan-400 font-bold">03.</span>
+                <div className="flex items-start gap-2.5">
+                  <span className="text-apple-accentText font-bold">03.</span>
                   <div>
-                    <span className="text-slate-200 font-semibold">DAG Blast Propagation:</span>
-                    <span className="text-slate-400 ml-1.5">
+                    <span className="text-apple-label font-semibold">DAG Blast Propagation:</span>
+                    <span className="text-apple-label2 ml-1.5">
                       Traversed blocker chain AUTH-104 → PAY-209 → CORE-312 (Confidence: 94%).
                     </span>
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 text-slate-300">
-                  <span className="text-cyan-400 font-bold">04.</span>
+                <div className="flex items-start gap-2.5">
+                  <span className="text-apple-accentText font-bold">04.</span>
                   <div>
-                    <span className="text-slate-200 font-semibold">Remediation Action Synthesis:</span>
-                    <span className="text-slate-400 ml-1.5">
+                    <span className="text-apple-label font-semibold">Remediation Action Synthesis:</span>
+                    <span className="text-apple-label2 ml-1.5">
                       Constructed executable Atlassian REST payloads for staged approval.
                     </span>
                   </div>
@@ -430,28 +430,28 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
 
           {/* Retrieved Facts */}
           <div className="space-y-2.5">
-            <SectionHeading label="Retrieved facts" accent="bg-blue-400" count={briefing.retrievedFacts.length} />
+            <SectionHeading label="Retrieved facts" accent="bg-apple-accentFill" count={briefing.retrievedFacts.length} />
             {briefing.retrievedFacts.length === 0 ? (
-              <p className="text-[11.5px] text-slate-500">No applicable facts were retrieved.</p>
+              <p className="text-[13px] text-apple-label2">No applicable facts were retrieved.</p>
             ) : (
-              <ol className="divide-y divide-white/[0.05] overflow-hidden rounded-lg border border-white/[0.06]">
+              <ol className="overflow-hidden rounded-[14px] border border-apple-separator bg-apple-bg2">
                 {briefing.retrievedFacts.map((fact, i) => (
                   <li
                     key={i}
-                    className="flex flex-col gap-1.5 bg-white/[0.015] px-3 py-2 sm:flex-row sm:items-start sm:justify-between"
+                    className="apple-list-row flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-start sm:justify-between"
                   >
-                    <p className="flex items-start gap-2 text-[12px] leading-5 text-slate-300">
-                      <span className="mt-px shrink-0 font-mono text-[10px] tabular-nums text-slate-600">
+                    <p className="flex items-start gap-2.5 text-[13px] leading-5 text-apple-label">
+                      <span className="mt-px shrink-0 font-mono text-[11px] tabular-nums text-apple-label2">
                         {String(i + 1).padStart(2, '0')}
                       </span>
                       <span>
                         {fact.fact}
                         {fact.refKey && (
-                          <span className="ml-1.5 font-mono text-[10px] text-slate-500">{fact.refKey}</span>
+                          <span className="ml-1.5 font-mono text-[11px] text-apple-accentText">{fact.refKey}</span>
                         )}
                       </span>
                     </p>
-                    <span className="flex shrink-0 items-center gap-1">
+                    <span className="flex shrink-0 items-center gap-1.5">
                       <ProvenanceBadge source={fact.source} />
                       {fact.refUrl && (
                         <a
@@ -460,7 +460,7 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
                           rel="noopener noreferrer"
                           aria-label="Open source reference"
                           title="Open source reference"
-                          className="rounded p-0.5 text-slate-600 transition-colors hover:text-slate-300"
+                          className="rounded-full p-1 text-apple-label2 transition-colors hover:text-apple-accentText"
                         >
                           <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.8} />
                         </a>
@@ -474,15 +474,15 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
 
           {/* Reasoned Conclusions */}
           <div className="space-y-2.5">
-            <SectionHeading label="Reasoned conclusions" accent="bg-cyan-400" count={briefing.reasonedConclusions.length} />
+            <SectionHeading label="Reasoned conclusions" accent="bg-apple-green" count={briefing.reasonedConclusions.length} />
             {briefing.reasonedConclusions.length === 0 ? (
-              <p className="text-[11.5px] text-slate-500">No conclusions could be drawn from the evidence.</p>
+              <p className="text-[13px] text-apple-label2">No conclusions could be drawn from the evidence.</p>
             ) : (
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {briefing.reasonedConclusions.map((c, i) => (
                   <li key={i} className="flex items-start gap-2">
-                    <ArrowRight className="mt-1 h-3 w-3 shrink-0 text-cyan-400" strokeWidth={1.8} />
-                    <p className="text-[12px] leading-5 text-slate-300">{c}</p>
+                    <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0 text-apple-accentText" strokeWidth={2} />
+                    <p className="text-[13.5px] leading-5 text-apple-label">{c}</p>
                   </li>
                 ))}
               </ul>
@@ -491,18 +491,18 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
 
           {/* Unverified Assumptions */}
           <div className="space-y-2.5">
-            <SectionHeading label="Unverified assumptions" accent="bg-slate-500" count={briefing.unverifiedAssumptions.length} />
+            <SectionHeading label="Unverified assumptions" accent="bg-apple-orange" count={briefing.unverifiedAssumptions.length} />
             {briefing.unverifiedAssumptions.length === 0 ? (
-              <p className="text-[11.5px] text-slate-500">No open assumptions — all statements were verified.</p>
+              <p className="text-[13px] text-apple-label2">No open assumptions — all statements were verified.</p>
             ) : (
               <ul className="space-y-1.5">
                 {briefing.unverifiedAssumptions.map((a, i) => (
                   <li
                     key={i}
-                    className="flex items-start gap-2 rounded-md border border-dashed border-white/[0.09] px-2.5 py-1.5"
+                    className="flex items-start gap-2 rounded-[10px] border border-dashed border-apple-separator px-3 py-2"
                   >
-                    <CircleHelp className="mt-1 h-3 w-3 shrink-0 text-slate-600" strokeWidth={1.8} />
-                    <p className="text-[11.5px] leading-5 text-slate-400">{a}</p>
+                    <CircleHelp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-apple-label2" strokeWidth={1.8} />
+                    <p className="text-[12.5px] leading-5 text-apple-label2">{a}</p>
                   </li>
                 ))}
               </ul>
@@ -513,7 +513,7 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
           <div className="space-y-2.5">
             <SectionHeading
               label="Recommended actions"
-              accent="bg-violet-400"
+              accent="bg-apple-accentFill"
               count={briefing.recommendedActions.length}
               actions={
                 briefing.recommendedActions.length > 1 ? (
@@ -522,29 +522,29 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
                     size="sm"
                     onClick={() => handleStageAllActions(briefing.recommendedActions)}
                   >
-                    <ListPlus className="h-3 w-3 mr-1 text-violet-400" />
+                    <ListPlus className="h-3.5 w-3.5" />
                     Stage all
                   </Button>
                 ) : undefined
               }
             />
             {briefing.recommendedActions.length === 0 ? (
-              <p className="text-[11.5px] text-slate-500">No actions are warranted at this time.</p>
+              <p className="text-[13px] text-apple-label2">No actions are warranted at this time.</p>
             ) : (
               <ul className="space-y-2">
                 {briefing.recommendedActions.map(action => (
                   <li
                     key={action.id}
-                    className="flex flex-col gap-2 rounded-lg border border-white/[0.07] bg-white/[0.02] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 rounded-[14px] bg-apple-bg2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={ACTION_TYPE_TONES[action.actionType] ?? 'slate'}>
                           {ACTION_TYPE_LABELS[action.actionType] ?? action.actionType}
                         </Badge>
-                        <p className="text-[12px] font-medium text-slate-200">{action.title}</p>
+                        <p className="text-[14px] font-semibold text-apple-label">{action.title}</p>
                       </div>
-                      <p className="text-[11.5px] leading-5 text-slate-500">{action.reason}</p>
+                      <p className="text-[13px] leading-5 text-apple-label2">{action.reason}</p>
                     </div>
                     <Button
                       variant="primary"
@@ -553,7 +553,7 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
                       onClick={() => handleExecuteAction(action)}
                       aria-label={`Review and approve action: ${action.title}`}
                     >
-                      Review &amp; approve
+                      Review &amp; Approve
                     </Button>
                   </li>
                 ))}
@@ -570,7 +570,7 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
             e.preventDefault();
             if (!submitDisabled) void handleAsk(query);
           }}
-          className="flex items-center gap-2"
+          className="flex items-center gap-2.5"
         >
           <input
             type="text"
@@ -580,13 +580,14 @@ export const AIInvestigator: React.FC<AIInvestigatorProps> = ({
             placeholder="Ask about a release, dependency, component, or architecture policy…"
             aria-label="Ask the investigator"
             className={cn(
-              'h-8 w-full rounded-md border border-white/[0.09] bg-sentinel-900/70 px-2.5 text-[12.5px] text-slate-100',
-              'placeholder:text-slate-500 transition-colors duration-150',
-              'focus:border-cyan-400/40 focus:outline-none focus:ring-2 focus:ring-cyan-400/10',
+              'h-10 w-full rounded-[12px] border-0 bg-apple-fill2 px-3.5 text-[14px] text-apple-label',
+              'placeholder:text-[var(--placeholder)] transition-colors duration-150',
+              'focus:outline-none focus:ring-2 focus:ring-apple-accent',
               'disabled:cursor-not-allowed disabled:opacity-60'
             )}
           />
           <Button
+            type="submit"
             variant="primary"
             disabled={submitDisabled}
             aria-label="Submit investigation query"

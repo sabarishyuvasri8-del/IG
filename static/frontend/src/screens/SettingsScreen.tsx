@@ -60,8 +60,8 @@ const BodyToggle: React.FC<{
   <div className="flex flex-col items-end gap-1">
     <div className="flex items-center gap-3">
       <div className="text-right">
-        <p className="text-[13px] font-semibold text-slate-200">{label}</p>
-        <p className="text-xs text-slate-500">{caption}</p>
+        <p className="text-[14px] font-semibold text-apple-label">{label}</p>
+        <p className="text-[12px] text-apple-label2">{caption}</p>
       </div>
       <button
         type="button"
@@ -70,21 +70,15 @@ const BodyToggle: React.FC<{
         aria-label={label}
         onClick={() => onChange(!checked)}
         className={cn(
-          'relative h-6 w-11 shrink-0 rounded-full border active:scale-95',
-          'transition-colors duration-300 ease-[cubic-bezier(.16,1,.3,1)]',
-          'focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/60',
-          checked
-            ? 'bg-amber-500/80 border-amber-400/50 shadow-[0_0_14px_rgba(245,158,11,0.28)]'
-            : 'bg-slate-700/60 border-slate-600/40'
+          'relative h-[31px] w-[51px] shrink-0 rounded-full border-0 transition-colors duration-250 ease-apple',
+          checked ? 'bg-apple-green' : 'bg-[var(--switch-off)]'
         )}
       >
-        {/* knob: squash-and-stretch — width lags the slide, iOS-style */}
         <span
-          aria-hidden
+          aria-hidden="true"
           className={cn(
-            'absolute top-1/2 block -translate-y-1/2 rounded-full bg-white shadow-md will-change-transform',
-            'transition-[transform,width] duration-300 ease-[cubic-bezier(.16,1,.3,1)]',
-            checked ? 'left-[3px] w-5 translate-x-[18px]' : 'left-[3px] w-4 translate-x-0'
+            'absolute top-[2px] left-[2px] block h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgba(0,0,0,0.15),0_1px_1px_rgba(0,0,0,0.16)] transition-transform duration-250 ease-apple',
+            checked ? 'translate-x-[20px]' : 'translate-x-0'
           )}
         />
       </button>
@@ -130,20 +124,20 @@ const DiagRow: React.FC<{ label: string; detail: string; status: DiagStatus }> =
   status,
 }) => {
   const meta = {
-    PASS: { dot: 'bg-emerald-400', text: 'text-emerald-400', label: 'Pass' },
-    FAIL: { dot: 'bg-rose-400', text: 'text-rose-400', label: 'Fail' },
-    PENDING: { dot: 'bg-slate-600', text: 'text-slate-500', label: 'Not run' },
+    PASS: { dot: 'bg-apple-green', text: 'text-apple-greenText', label: 'Pass' },
+    FAIL: { dot: 'bg-apple-red', text: 'text-apple-redText', label: 'Fail' },
+    PENDING: { dot: 'bg-apple-label3', text: 'text-apple-label2', label: 'Not run' },
   }[status];
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-white/[0.05] py-2.5 last:border-b-0">
+    <div className="apple-list-row flex items-center justify-between gap-4 py-3">
       <div className="flex min-w-0 items-center gap-3">
-        <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', meta.dot)} />
+        <span className={cn('h-2 w-2 shrink-0 rounded-full', meta.dot)} aria-hidden="true" />
         <div className="min-w-0">
-          <p className="text-[12px] font-medium text-slate-200">{label}</p>
-          <p className="truncate text-[11px] text-slate-500">{detail}</p>
+          <p className="text-[13.5px] font-medium text-apple-label">{label}</p>
+          <p className="truncate text-[12px] text-apple-label2">{detail}</p>
         </div>
       </div>
-      <span className={cn('shrink-0 text-[10.5px] font-medium tabular-nums', meta.text)}>
+      <span className={cn('shrink-0 text-[12px] font-semibold tabular-nums', meta.text)}>
         {meta.label}
       </span>
     </div>
@@ -213,7 +207,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         }
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-xl text-[13px] leading-relaxed text-slate-400">{envLine}</p>
+          <p className="max-w-xl text-[13.5px] leading-relaxed text-apple-label2">{envLine}</p>
           <BodyToggle
             checked={isSandboxMode}
             onChange={onToggleSandbox}
@@ -236,19 +230,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
         >
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-700/25 text-cyan-400">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-apple-accentText">
               <Plug className="h-5 w-5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] text-slate-500">
-                {health.jira.connected ? 'OAuth 2.0 user token active.' : 'Service unreachable — check credentials.'}
-                {' '}
+              <p className="text-[13px] text-apple-label2">
+                {health.jira.connected ? 'OAuth 2.0 user token active.' : 'Service unreachable — check credentials.'}{' '}
                 {health.jira.siteUrl && (
                   <a
                     href={health.jira.siteUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 font-medium text-cyan-400 hover:text-cyan-300"
+                    className="inline-flex items-center gap-0.5 font-medium text-apple-accentText hover:underline"
                   >
                     {health.jira.siteUrl.replace(/^https?:\/\//, '')}
                     <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
@@ -257,7 +250,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </p>
               {health.jira.scopesGranted.length > 0 && (
                 <div>
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                     Scopes granted
                   </p>
                   <div className="flex flex-wrap gap-1">
@@ -282,19 +275,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
         >
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-700/25 text-blue-400">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-apple-accentText">
               <Cloud className="h-5 w-5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] text-slate-500">
+              <p className="text-[13px] text-apple-label2">
                 {health.confluence.connected
                   ? 'CQL search for architecture decision records responding normally.'
                   : 'Service unreachable — documentation lookups disabled.'}
               </p>
               {health.confluence.spacesCount !== undefined && (
-                <p className="text-[13px] text-slate-500">
+                <p className="text-[13px] text-apple-label2">
                   Spaces indexed:{' '}
-                  <span className="font-semibold tabular-nums text-slate-200">
+                  <span className="font-semibold tabular-nums text-apple-label">
                     {health.confluence.spacesCount}
                   </span>
                 </p>
@@ -314,17 +307,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
         >
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-700/25 text-slate-300">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-apple-label2">
               <GitBranch className="h-5 w-5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] text-slate-500">
+              <p className="text-[13px] text-apple-label2">
                 {health.bitbucket.connected
                   ? 'Repository and PR data resolved.'
                   : 'Repository data unavailable.'}
               </p>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                   Mode
                 </span>
                 <Badge tone={bitbucketModeMeta[health.bitbucket.mode].tone}>
@@ -346,17 +339,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
         >
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-700/25 text-emerald-400">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-apple-greenText">
               <Network className="h-5 w-5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] text-slate-500">
+              <p className="text-[13px] text-apple-label2">
                 {health.teamworkGraph.available
                   ? 'Entity graph pipeline responding.'
                   : 'Graph API unavailable — relationship synthesis degraded.'}
               </p>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                   Mode
                 </span>
                 <Badge tone={teamworkGraphModeMeta[health.teamworkGraph.mode].tone}>
@@ -380,19 +373,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
         >
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-700/25 text-violet-400">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-[#8322b5] dark:text-[#da8fff]">
               <Bot className="h-5 w-5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                   Agent key
                 </span>
                 <EnvKey>{health.rovoAgent.agentKey}</EnvKey>
               </div>
-              <p className="text-[13px] text-slate-500">
+              <p className="text-[13px] text-apple-label2">
                 Exposed Forge actions:{' '}
-                <span className="font-semibold tabular-nums text-slate-200">
+                <span className="font-semibold tabular-nums text-apple-label">
                   {health.rovoAgent.actionsCount}
                 </span>
               </p>
@@ -410,14 +403,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }
         >
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-700/25 text-violet-400">
+            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-[#8322b5] dark:text-[#da8fff]">
               <Sparkles className="h-5 w-5" strokeWidth={1.8} />
             </span>
             <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] font-medium text-slate-200">
+              <p className="text-[13.5px] font-semibold text-apple-label">
                 {health.aiProvider.providerName}
               </p>
-              <p className="text-[13px] text-slate-500">{health.aiProvider.status}</p>
+              <p className="text-[13px] text-apple-label2">{health.aiProvider.status}</p>
             </div>
           </div>
         </Card>
@@ -438,7 +431,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </Button>
         }
       >
-        <div className="divide-y divide-slate-700/30">
+        <div>
           {DIAGNOSTIC_ITEMS.map(item => (
             <DiagRow
               key={item.label}
@@ -449,13 +442,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           ))}
         </div>
         {isRunningDiagnostics && (
-          <p className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+          <p className="mt-3 flex items-center gap-2 text-[12.5px] text-apple-label2">
             <Spinner className="h-3.5 w-3.5" />
             Probing resolver, persistence, bridge, and transport layers…
           </p>
         )}
         {!isRunningDiagnostics && Object.keys(diagResults).length === 0 && (
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
+          <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-apple-label2">
             <Info className="h-3.5 w-3.5" strokeWidth={1.8} />
             Run full diagnostics to probe each subsystem with a live round-trip.
           </p>

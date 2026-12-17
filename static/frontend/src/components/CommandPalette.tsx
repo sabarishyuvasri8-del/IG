@@ -228,18 +228,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   return (
     <div className="fixed inset-0 z-[95] flex items-start justify-center p-4 pt-[12vh]">
       <div
-        className="absolute inset-0 bg-sentinel-950/80 backdrop-blur-sm animate-fade-in"
+        className="absolute inset-0 bg-black/35 backdrop-blur-sm animate-fade-in"
         onClick={onClose}
       />
       <div
-        className="relative flex max-h-[64vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-600/50 bg-sentinel-850 shadow-lift animate-scale-in"
+        className="apple-glass relative flex max-h-[64vh] w-full max-w-xl flex-col overflow-hidden rounded-[22px] shadow-apple-sheet animate-scale-in"
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
       >
         {/* Search field */}
-        <div className="flex items-center gap-3 border-b border-slate-700/40 px-5 py-4">
-          <Search size={16} strokeWidth={1.8} className="shrink-0 text-slate-500" />
+        <div className="flex items-center gap-3 border-b border-apple-separator px-5 py-4">
+          <Search size={16} strokeWidth={1.8} className="shrink-0 text-apple-label2" />
           <input
             ref={inputRef}
             value={query}
@@ -248,27 +248,27 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               setCursor(0);
             }}
             placeholder="Search screens, risks, ADRs, actions…"
-            className="min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-apple-label placeholder:text-[var(--placeholder)] focus:outline-none"
             autoComplete="off"
             spellCheck={false}
           />
-          <kbd className="rounded-md border border-slate-600/60 bg-sentinel-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-400">
+          <kbd className="rounded-[6px] bg-apple-fill2 px-2 py-0.5 font-mono text-[11px] font-semibold text-apple-label2">
             ESC
           </kbd>
         </div>
 
         {/* Results */}
-        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2">
+        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 py-2.5">
           {flat.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-              <Terminal size={18} strokeWidth={1.8} className="text-slate-600" />
-              <p className="text-[13px] text-slate-400">No matches for "{query}"</p>
-              <p className="text-xs text-slate-600">Try a screen name, Jira key, or ADR title.</p>
+              <Terminal size={20} strokeWidth={1.8} className="text-apple-label3" />
+              <p className="text-[14px] font-medium text-apple-label">No matches for "{query}"</p>
+              <p className="text-[12.5px] text-apple-label2">Try a screen name, Jira key, or ADR title.</p>
             </div>
           ) : (
             grouped.map(group => (
-              <div key={group.section} className="mb-1 last:mb-0">
-                <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-600">
+              <div key={group.section} className="mb-1.5 last:mb-0">
+                <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
                   {group.section}
                 </p>
                 {group.list.map(item => {
@@ -284,30 +284,32 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                         item.run();
                       }}
                       className={cn(
-                        'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors duration-100',
-                        active ? 'bg-cyan-500/10' : 'hover:bg-slate-700/20'
+                        'flex w-full items-center gap-3 rounded-[12px] px-3 py-2.5 text-left transition-colors duration-100',
+                        active ? 'bg-apple-accentFill text-white' : 'hover:bg-apple-fill2'
                       )}
                     >
                       <span
                         className={cn(
-                          'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border',
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px]',
                           active
-                            ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
-                            : 'border-slate-700/50 bg-sentinel-900 text-slate-400'
+                            ? 'bg-white/20 text-white'
+                            : 'bg-apple-fill2 text-apple-label2'
                         )}
                       >
                         {item.icon}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-slate-100">
+                        <span className={cn('block truncate text-[14px] font-medium', active ? 'text-white' : 'text-apple-label')}>
                           {item.label}
                         </span>
                         {item.sub && (
-                          <span className="block truncate text-[11px] text-slate-500">{item.sub}</span>
+                          <span className={cn('block truncate text-[12px]', active ? 'text-white/80' : 'text-apple-label2')}>
+                            {item.sub}
+                          </span>
                         )}
                       </span>
                       {active && (
-                        <CornerDownLeft size={14} strokeWidth={1.8} className="shrink-0 text-cyan-400" />
+                        <CornerDownLeft size={14} strokeWidth={2} className="shrink-0 text-white" />
                       )}
                     </button>
                   );
@@ -318,13 +320,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         </div>
 
         {/* Footer hints */}
-        <div className="flex items-center gap-4 border-t border-slate-700/40 px-5 py-2.5 text-[10px] font-medium text-slate-600">
+        <div className="flex items-center gap-4 border-t border-apple-separator px-5 py-2.5 text-[11px] font-medium text-apple-label2">
           <span className="flex items-center gap-1.5">
-            <kbd className="rounded border border-slate-600/60 bg-sentinel-900 px-1.5 py-0.5 font-mono">↑↓</kbd>
+            <kbd className="rounded bg-apple-fill2 px-1.5 py-0.5 font-mono">↑↓</kbd>
             navigate
           </span>
           <span className="flex items-center gap-1.5">
-            <kbd className="rounded border border-slate-600/60 bg-sentinel-900 px-1.5 py-0.5 font-mono">↵</kbd>
+            <kbd className="rounded bg-apple-fill2 px-1.5 py-0.5 font-mono">↵</kbd>
             run
           </span>
           <span className="ml-auto tabular-nums">{flat.length} results</span>

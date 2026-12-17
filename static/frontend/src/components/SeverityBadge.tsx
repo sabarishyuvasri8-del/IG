@@ -3,16 +3,41 @@ import { RiskSeverity, RiskClassification } from '../types';
 import { cn } from '../utils/cn';
 
 const severityMeta: Record<RiskSeverity, { label: string; className: string; dot: string }> = {
-  CRITICAL: { label: 'Critical', className: 'bg-rose-500/10 text-rose-400 border-rose-500/25', dot: 'bg-rose-400' },
-  HIGH:     { label: 'High',     className: 'bg-amber-500/10 text-amber-400 border-amber-500/25', dot: 'bg-amber-400' },
-  MEDIUM:   { label: 'Medium',   className: 'bg-sky-500/10 text-sky-400 border-sky-500/25', dot: 'bg-sky-400' },
-  LOW:      { label: 'Low',      className: 'bg-slate-700/30 text-slate-400 border-slate-600/40', dot: 'bg-slate-400' },
+  CRITICAL: {
+    label: 'Critical',
+    className: 'bg-[#ff3b30]/14 text-apple-redText border-[#ff3b30]/25',
+    dot: 'bg-apple-red',
+  },
+  HIGH: {
+    label: 'High',
+    className: 'bg-[#ff9500]/14 text-apple-orangeText border-[#ff9500]/25',
+    dot: 'bg-apple-orange',
+  },
+  MEDIUM: {
+    label: 'Medium',
+    className: 'bg-[#007aff]/12 text-apple-accentText border-[#007aff]/20',
+    dot: 'bg-apple-accent',
+  },
+  LOW: {
+    label: 'Low',
+    className: 'bg-apple-fill2 text-apple-label2 border-transparent',
+    dot: 'bg-apple-label3',
+  },
 };
 
 const classificationMeta: Record<RiskClassification, { label: string; className: string }> = {
-  CONFIRMED_BLOCKER: { label: 'Confirmed Blocker', className: 'border-rose-500/30 bg-rose-500/10 text-rose-300' },
-  POTENTIAL_RISK:    { label: 'Potential Risk',    className: 'border-amber-500/30 bg-amber-500/10 text-amber-300' },
-  AI_HYPOTHESIS:     { label: 'AI Hypothesis',     className: 'border-violet-500/30 bg-violet-500/10 text-violet-300' },
+  CONFIRMED_BLOCKER: {
+    label: 'Confirmed Blocker',
+    className: 'border-[#ff3b30]/25 bg-[#ff3b30]/14 text-apple-redText',
+  },
+  POTENTIAL_RISK: {
+    label: 'Potential Risk',
+    className: 'border-[#ff9500]/25 bg-[#ff9500]/14 text-apple-orangeText',
+  },
+  AI_HYPOTHESIS: {
+    label: 'AI Hypothesis',
+    className: 'border-[#af52de]/25 bg-[#af52de]/14 text-[#8322b5] dark:text-[#da8fff]',
+  },
 };
 
 export const SeverityBadge: React.FC<{
@@ -24,12 +49,22 @@ export const SeverityBadge: React.FC<{
   const classificationMeta_ = classification ? classificationMeta[classification] : null;
   return (
     <div className={cn('inline-flex flex-wrap items-center gap-1.5', className)}>
-      <span className={cn('inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-semibold', meta.className)}>
-        <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} />
+      <span
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold',
+          meta.className
+        )}
+      >
+        <span className={cn('h-1.5 w-1.5 rounded-full', meta.dot)} aria-hidden="true" />
         {meta.label}
       </span>
       {classificationMeta_ && (
-        <span className={cn('inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold', classificationMeta_.className)}>
+        <span
+          className={cn(
+            'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-semibold',
+            classificationMeta_.className
+          )}
+        >
           {classificationMeta_.label}
         </span>
       )}

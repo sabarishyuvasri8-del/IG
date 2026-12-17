@@ -61,67 +61,64 @@ export const ActionApprovalModal: React.FC<{
   const targetKey = action.payload?.issueKey || action.targetEntityKey;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-sentinel-950/80 backdrop-blur-sm animate-fade-in" onClick={onClose} />
+    <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="approve-action-title">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" onClick={onClose} />
 
-      {/* Dialog */}
-      <div className="relative mx-4 flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-600/50 bg-sentinel-850 shadow-lift animate-scale-in">
-        {/* Header */}
-        <div className="flex items-start justify-between border-b border-slate-700/40 px-6 py-4">
+      <div className="relative flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-[22px] border border-apple-separator bg-apple-cell shadow-apple-sheet animate-sheet-in">
+        <div className="flex items-start justify-between border-b border-apple-separator px-6 py-4">
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400 shadow-glow-accent">
+            <span className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-[12px] bg-[#007aff]/12 text-apple-accentText">
               <ShieldCheck size={18} />
             </span>
             <div>
-              <h3 className="text-base font-bold text-slate-50">Approve Write Action</h3>
-              <p className="text-xs text-slate-500">Human-in-the-Loop authorization required</p>
+              <h3 id="approve-action-title" className="text-[17px] font-semibold text-apple-label">
+                Approve Write Action
+              </h3>
+              <p className="text-[12.5px] text-apple-label2">Human-in-the-Loop authorization required</p>
             </div>
           </div>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-700/40 hover:text-slate-200" aria-label="Close">
-            <X size={18} />
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-apple-fill2 text-apple-label2 transition-colors hover:bg-apple-fill hover:text-apple-label"
+            aria-label="Close"
+          >
+            <X size={16} />
           </button>
         </div>
 
-        {/* Body */}
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
-          {/* Action summary */}
-          <div className="rounded-xl border border-slate-700/50 bg-sentinel-900/70 p-4">
+          <div className="rounded-[14px] bg-apple-fill2 p-4">
             <div className="flex items-center gap-2">
-              <span className="rounded-md bg-cyan-500/10 px-2 py-0.5 text-[11px] font-bold text-cyan-300 uppercase tracking-wider border border-cyan-500/20">
+              <span className="rounded-full bg-[#007aff]/12 px-2.5 py-0.5 text-[11px] font-semibold text-apple-accentText">
                 {TYPE_LABELS[action.actionType] ?? action.actionType}
               </span>
               {targetKey && <EnvKey>{targetKey}</EnvKey>}
             </div>
-            <p className="mt-3 text-sm font-semibold text-slate-100">{action.title}</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
+            <p className="mt-2.5 text-[15px] font-semibold text-apple-label">{action.title}</p>
+            <p className="mt-1 text-[13.5px] leading-relaxed text-apple-label2">
               {action.description || action.reason}
             </p>
           </div>
 
-          {/* Evidence trace */}
           <div>
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+            <p className="mb-2 flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.05em] text-apple-label2">
               <FileText size={12} /> Supporting Evidence
             </p>
-            <div className="rounded-xl border border-slate-700/40 bg-sentinel-900/50 px-4 py-3">
-              <p className="text-[13px] leading-relaxed text-slate-300">{action.supportingEvidence}</p>
+            <div className="rounded-[14px] border border-apple-separator bg-apple-bg2 p-4">
+              <p className="text-[13.5px] leading-relaxed text-apple-label">{action.supportingEvidence}</p>
             </div>
           </div>
 
-          {/* AI provenance callout */}
-          <div className="flex items-start gap-2.5 rounded-xl border border-violet-500/25 bg-violet-500/10 px-4 py-3">
-            <Bot size={16} className="mt-0.5 shrink-0 text-violet-400" />
-            <p className="text-xs leading-relaxed text-violet-300">
-              This proposal was synthesized by SENTINEL from your Jira and Confluence data. Review it
-              the way you would review a colleague's suggestion — content is not executed until you
-              authorize it here.
+          <div className="flex items-start gap-2.5 rounded-[14px] bg-[#007aff]/10 px-4 py-3">
+            <Bot size={16} className="mt-0.5 shrink-0 text-apple-accentText" />
+            <p className="text-[12.5px] leading-relaxed text-apple-label">
+              This proposal was synthesized by SENTINEL from your Jira and Confluence data. Review it before authorizing execution.
             </p>
           </div>
 
-          {/* Justification */}
           <div>
-            <label htmlFor="justification" className="mb-2 block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+            <label htmlFor="justification" className="mb-2 block text-[11.5px] font-semibold uppercase tracking-[0.05em] text-apple-label2">
               Justification (recorded in audit log)
             </label>
             <textarea
@@ -130,35 +127,26 @@ export const ActionApprovalModal: React.FC<{
               value={justification}
               onChange={e => setJustification(e.target.value)}
               placeholder="Why is this action needed?"
-              className="w-full resize-none rounded-lg border border-slate-700/50 bg-sentinel-900/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-600 focus:border-cyan-500/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/20"
+              className="w-full resize-none rounded-[12px] border-0 bg-apple-fill2 px-3.5 py-2.5 text-[14px] text-apple-label placeholder:text-[var(--placeholder)] focus:outline-none focus:ring-2 focus:ring-apple-accent"
             />
           </div>
 
-          {/* Explicit acknowledgement */}
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-700/50 bg-sentinel-900/50 px-4 py-3">
+          <label className="flex cursor-pointer items-start gap-3 rounded-[14px] bg-apple-fill2 px-4 py-3">
             <input
               type="checkbox"
               checked={confirmCheck}
               onChange={e => setConfirmCheck(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-cyan-500"
+              className="mt-0.5 h-4 w-4 accent-apple-accent"
             />
-            <span className="text-[13px] leading-snug text-slate-300">
+            <span className="text-[13.5px] leading-snug text-apple-label">
               I understand this will{' '}
-              <span className="font-semibold text-slate-100">
-                write directly to the connected Jira project
-              </span>{' '}
+              <span className="font-semibold">write directly to the connected Jira project</span>{' '}
               on my behalf.
             </span>
           </label>
         </div>
 
-        {/* Footer */}
-        <div
-          className={cn(
-            'flex items-center justify-between gap-3 border-t border-slate-700/40 px-6 py-4',
-            !confirmCheck && 'opacity-60'
-          )}
-        >
+        <div className="flex items-center justify-between gap-3 border-t border-apple-separator px-6 py-4">
           <Button variant="ghost" onClick={onClose} disabled={submitting}>
             Cancel
           </Button>

@@ -132,83 +132,86 @@ export const DemoTour: React.FC<DemoTourProps> = ({
   };
 
   return (
-    <div className="bg-gradient-to-r from-sentinel-950 via-sentinel-900 to-cyan-950/60 border-b border-cyan-500/25 px-6 py-3 shadow-panel relative z-40">
+    <div className="apple-glass-bar border-b border-apple-separator px-4 sm:px-6 py-3 relative z-20">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        {/* Left: Step Info & Narrative */}
-        <div className="flex items-center gap-3.5 flex-1 min-w-[320px]">
-          <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center shrink-0">
-            <Compass className="w-5 h-5 text-cyan-400" />
+        <div className="flex items-center gap-3.5 flex-1 min-w-[280px]">
+          <div className="w-9 h-9 rounded-[10px] bg-[#007aff]/12 flex items-center justify-center shrink-0">
+            <Compass className="w-5 h-5 text-apple-accentText" />
           </div>
           <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-400 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/30">
+              <span className="text-[11px] font-semibold text-apple-accentText bg-[#007aff]/12 px-2 py-0.5 rounded-full">
                 Step {step.id} of {DEMO_STEPS.length}
               </span>
-              <span className="text-xs font-bold text-slate-100 truncate">
+              <span className="text-[13px] font-semibold text-apple-label truncate">
                 {step.subtitle}
               </span>
             </div>
-            <p className="text-[11px] text-slate-300 line-clamp-1 max-w-3xl">
+            <p className="text-[12px] text-apple-label2 line-clamp-1 max-w-3xl">
               {step.narrative}
             </p>
           </div>
         </div>
 
-        {/* Center: Step Pills */}
         <div className="hidden xl:flex items-center gap-1.5">
           {DEMO_STEPS.map((s, idx) => (
             <button
               key={s.id}
+              type="button"
               onClick={() => goToStep(idx)}
               className={`h-1.5 rounded-full transition-all ${
                 idx === currentStepIndex
-                  ? 'w-7 bg-cyan-400 shadow-sm shadow-cyan-400/50'
-                  : 'w-2 bg-slate-700 hover:bg-slate-500'
+                  ? 'w-7 bg-apple-accentFill'
+                  : 'w-2 bg-apple-fill hover:bg-apple-label3'
               }`}
               title={`Step ${s.id}: ${s.title}`}
+              aria-label={`Step ${s.id}: ${s.title}`}
             />
           ))}
         </div>
 
-        {/* Right: Controls */}
         <div className="flex items-center gap-2 shrink-0">
           <button
+            type="button"
             onClick={() => setIsAutoPlaying(!isAutoPlaying)}
-            className={`h-8 flex items-center gap-1.5 px-2.5 rounded-lg text-[11px] font-mono font-semibold border transition-colors ${
+            className={`h-8 flex items-center gap-1.5 px-3 rounded-full text-[12px] font-semibold transition-colors ${
               isAutoPlaying
-                ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300'
-                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200'
+                ? 'bg-apple-accentFill text-white'
+                : 'bg-apple-fill2 text-apple-label2 hover:text-apple-label'
             }`}
             title={isAutoPlaying ? 'Pause Auto-Play' : 'Auto-Play Storyline'}
           >
-            {isAutoPlaying ? <Pause className="w-3 h-3 text-cyan-400" /> : <Play className="w-3 h-3" />}
+            {isAutoPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
             {isAutoPlaying ? 'Playing' : 'Auto-Tour'}
           </button>
 
           <button
+            type="button"
             onClick={handlePrev}
             disabled={currentStepIndex === 0}
-            className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 border border-slate-700 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full bg-apple-fill2 hover:bg-apple-fill disabled:opacity-40 disabled:cursor-not-allowed text-apple-label transition-colors"
             title="Previous Step"
+            aria-label="Previous Step"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
 
           <button
+            type="button"
             onClick={handleNext}
-            className="h-8 flex items-center gap-1 px-3 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs shadow-md shadow-cyan-500/20 transition-all"
+            className="h-8 flex items-center gap-1 px-3.5 rounded-full bg-apple-accentFill hover:opacity-95 text-white font-semibold text-[12.5px] transition-all"
             title="Next Step"
           >
             Next
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
 
-          <div className="h-4 w-px bg-slate-800 mx-0.5" />
-
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/80 transition-colors"
+            className="w-8 h-8 flex items-center justify-center rounded-full text-apple-label2 hover:text-apple-label hover:bg-apple-fill2 transition-colors"
             title="Exit Demo Tour"
+            aria-label="Exit Demo Tour"
           >
             <X className="w-4 h-4" />
           </button>
