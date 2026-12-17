@@ -286,38 +286,55 @@ export const CommandCenter: React.FC<CommandCenterProps> = ({
             />
           ) : (
             <ul>
-              {topRisks.map(risk => (
-                <li key={risk.id} className="apple-list-row">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      sound.play('click');
-                      onSelectRisk(risk);
-                      onNavigate('risk-explorer' as ScreenId);
-                    }}
-                    className="group flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-apple-fill2/50"
-                  >
-                    <SeverityBadge severity={risk.severity} className="shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold text-apple-label">{risk.title}</p>
-                      <div className="mt-0.5 flex min-w-0 items-center gap-2">
-                        <span className="text-[11.5px] font-medium text-apple-label2">
-                          {titleCase(risk.category)}
-                        </span>
-                        <span className="text-apple-label3">·</span>
-                        <span className="truncate font-mono text-[11.5px] text-apple-label2">
-                          {risk.relatedIssueKeys.join(' · ') || 'No linked issues'}
-                        </span>
+              {topRisks.map(risk => {
+                const iconTile =
+                  risk.severity === 'CRITICAL'
+                    ? 'bg-[#ff3b30] text-white'
+                    : risk.severity === 'HIGH'
+                      ? 'bg-[#ff9500] text-white'
+                      : 'bg-[#007aff] text-white';
+                return (
+                  <li key={risk.id} className="apple-list-row-icon relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sound.play('click');
+                        onSelectRisk(risk);
+                        onNavigate('risk-explorer' as ScreenId);
+                      }}
+                      className="group flex w-full items-center gap-3.5 px-4 py-3 text-left transition-colors duration-150 hover:bg-apple-fill2/50"
+                    >
+                      <span
+                        className={cn(
+                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] shadow-sm',
+                          iconTile
+                        )}
+                        aria-hidden="true"
+                      >
+                        <ShieldAlert className="h-4 w-4" strokeWidth={2} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14.5px] font-semibold text-apple-label">{risk.title}</p>
+                        <div className="mt-0.5 flex min-w-0 items-center gap-2">
+                          <span className="text-[12px] font-medium text-apple-label2">
+                            {titleCase(risk.category)}
+                          </span>
+                          <span className="text-apple-label3">·</span>
+                          <span className="truncate font-mono text-[11.5px] text-apple-label2">
+                            {risk.relatedIssueKeys.join(' · ') || 'No linked issues'}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                    <ConfidenceMeter value={risk.confidence} className="hidden shrink-0 sm:flex" />
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 text-apple-label3 transition-colors duration-150 group-hover:text-apple-label"
-                      strokeWidth={2}
-                    />
-                  </button>
-                </li>
-              ))}
+                      <SeverityBadge severity={risk.severity} className="hidden sm:inline-flex shrink-0" />
+                      <ConfidenceMeter value={risk.confidence} className="hidden md:flex shrink-0" />
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-apple-label3 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-apple-label2"
+                        strokeWidth={2.2}
+                      />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Card>

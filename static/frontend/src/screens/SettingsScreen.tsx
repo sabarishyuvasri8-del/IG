@@ -190,248 +190,211 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const envLine = environmentCopy[health.environment];
 
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full max-w-4xl space-y-6">
       {/* 1. Header */}
       <PageHeader
-        title="Settings & integrations"
-        description="Connected Atlassian services, runtime environment, and data provenance."
-        actions={<SlidersHorizontal className="h-4 w-4 text-slate-500" strokeWidth={1.8} />}
+        eyebrow="System Preferences"
+        title="Settings & Integrations"
+        description="Connected Atlassian services, runtime environment, and diagnostic self-checks."
       />
 
-      {/* 2. Environment banner */}
-      <Card
-        title="Runtime environment"
-        subtitle="Execution context for every authenticator, resolver, and API call."
-        headerActions={
-          <Badge tone={envTone} className="tracking-[0.08em]">{envLabel}</Badge>
-        }
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-xl text-[13.5px] leading-relaxed text-apple-label2">{envLine}</p>
-          <BodyToggle
-            checked={isSandboxMode}
-            onChange={onToggleSandbox}
-            label="Sandbox mode"
-            caption={isSandboxMode ? 'Local demo data — no live writes' : 'Live Atlassian data'}
-          />
+      {/* 2. Environment Section (Apple Inset Grouped List) */}
+      <div>
+        <p className="apple-section-header">Environment</p>
+        <div className="apple-list">
+          <div className="apple-list-row flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+            <div className="flex items-start gap-3.5 min-w-0 flex-1">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#ff9500] text-white">
+                <SlidersHorizontal className="h-4 w-4" strokeWidth={2} />
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-[15px] font-semibold text-apple-label">Runtime Environment</p>
+                  <Badge tone={envTone}>{envLabel}</Badge>
+                </div>
+                <p className="mt-0.5 text-[13px] leading-snug text-apple-label2">{envLine}</p>
+              </div>
+            </div>
+            <BodyToggle
+              checked={isSandboxMode}
+              onChange={onToggleSandbox}
+              label="Sandbox Mode"
+              caption={isSandboxMode ? 'Local demo data' : 'Live Atlassian data'}
+            />
+          </div>
         </div>
-      </Card>
+      </div>
 
-      {/* 3. Service grid */}
-      <div className="grid gap-5 md:grid-cols-2">
-        {/* Jira */}
-        <Card
-          title="Jira"
-          subtitle="Work items, releases, and permissions — via Jira REST"
-          headerActions={
-            <Badge tone={health.jira.connected ? 'emerald' : 'rose'}>
-              {health.jira.connected ? 'Connected' : 'Disconnected'}
-            </Badge>
-          }
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-apple-accentText">
-              <Plug className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] text-apple-label2">
-                {health.jira.connected ? 'OAuth 2.0 user token active.' : 'Service unreachable — check credentials.'}{' '}
-                {health.jira.siteUrl && (
-                  <a
-                    href={health.jira.siteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-0.5 font-medium text-apple-accentText hover:underline"
-                  >
-                    {health.jira.siteUrl.replace(/^https?:\/\//, '')}
-                    <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
-                  </a>
-                )}
-              </p>
-              {health.jira.scopesGranted.length > 0 && (
-                <div>
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
-                    Scopes granted
-                  </p>
-                  <div className="flex flex-wrap gap-1">
+      {/* 3. Connected Services (Apple System Settings Inset Grouped List) */}
+      <div>
+        <p className="apple-section-header">Connected Services</p>
+        <div className="apple-list">
+          {/* Jira */}
+          <div className="apple-list-row-icon relative flex items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-start gap-3.5 min-w-0 flex-1">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#007aff] text-white">
+                <Plug className="h-4 w-4" strokeWidth={2} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[15px] font-semibold text-apple-label">Jira Cloud</p>
+                <p className="text-[13px] text-apple-label2">
+                  {health.jira.connected ? 'OAuth 2.0 user token active' : 'Service unreachable'}
+                  {health.jira.siteUrl && (
+                    <>
+                      {' · '}
+                      <a
+                        href={health.jira.siteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 font-medium text-apple-accentText hover:underline"
+                      >
+                        {health.jira.siteUrl.replace(/^https?:\/\//, '')}
+                        <ExternalLink className="h-3 w-3" strokeWidth={1.8} />
+                      </a>
+                    </>
+                  )}
+                </p>
+                {health.jira.scopesGranted.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1">
                     {health.jira.scopesGranted.map(scope => (
                       <EnvKey key={scope}>{scope}</EnvKey>
                     ))}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
+            <Badge tone={health.jira.connected ? 'emerald' : 'rose'}>
+              {health.jira.connected ? 'Connected' : 'Disconnected'}
+            </Badge>
           </div>
-        </Card>
 
-        {/* Confluence */}
-        <Card
-          title="Confluence"
-          subtitle="ADRs and documentation — via Confluence REST"
-          headerActions={
+          {/* Confluence */}
+          <div className="apple-list-row-icon relative flex items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#5856d6] text-white">
+                <Cloud className="h-4 w-4" strokeWidth={2} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-apple-label">Confluence</p>
+                <p className="text-[13px] text-apple-label2">
+                  {health.confluence.connected
+                    ? `CQL ADR search active${health.confluence.spacesCount !== undefined ? ` · ${health.confluence.spacesCount} spaces indexed` : ''}`
+                    : 'Documentation lookups disabled'}
+                </p>
+              </div>
+            </div>
             <Badge tone={health.confluence.connected ? 'emerald' : 'rose'}>
               {health.confluence.connected ? 'Connected' : 'Disconnected'}
             </Badge>
-          }
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-apple-accentText">
-              <Cloud className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] text-apple-label2">
-                {health.confluence.connected
-                  ? 'CQL search for architecture decision records responding normally.'
-                  : 'Service unreachable — documentation lookups disabled.'}
-              </p>
-              {health.confluence.spacesCount !== undefined && (
+          </div>
+
+          {/* Bitbucket */}
+          <div className="apple-list-row-icon relative flex items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#8e8e93] text-white">
+                <GitBranch className="h-4 w-4" strokeWidth={2} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-apple-label">Bitbucket</p>
                 <p className="text-[13px] text-apple-label2">
-                  Spaces indexed:{' '}
-                  <span className="font-semibold tabular-nums text-apple-label">
-                    {health.confluence.spacesCount}
-                  </span>
+                  {health.bitbucket.connected ? 'Repository and PR data resolved' : 'Repository data unavailable'}
                 </p>
-              )}
-            </div>
-          </div>
-        </Card>
-
-        {/* Bitbucket */}
-        <Card
-          title="Bitbucket"
-          subtitle="Repositories, commits, and pull requests — via Bitbucket REST"
-          headerActions={
-            <Badge tone={health.bitbucket.connected ? 'emerald' : 'rose'}>
-              {health.bitbucket.connected ? 'Connected' : 'Disconnected'}
-            </Badge>
-          }
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-apple-label2">
-              <GitBranch className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] text-apple-label2">
-                {health.bitbucket.connected
-                  ? 'Repository and PR data resolved.'
-                  : 'Repository data unavailable.'}
-              </p>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
-                  Mode
-                </span>
-                <Badge tone={bitbucketModeMeta[health.bitbucket.mode].tone}>
-                  {bitbucketModeMeta[health.bitbucket.mode].label}
-                </Badge>
               </div>
             </div>
-          </div>
-        </Card>
-
-        {/* Teamwork Graph */}
-        <Card
-          title="Teamwork Graph"
-          subtitle="Cross-product entity relationships — via GraphQL"
-          headerActions={
-            <Badge tone={health.teamworkGraph.available ? 'emerald' : 'rose'}>
-              {health.teamworkGraph.available ? 'Available' : 'Unavailable'}
-            </Badge>
-          }
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-apple-greenText">
-              <Network className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13px] text-apple-label2">
-                {health.teamworkGraph.available
-                  ? 'Entity graph pipeline responding.'
-                  : 'Graph API unavailable — relationship synthesis degraded.'}
-              </p>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
-                  Mode
-                </span>
-                <Badge tone={teamworkGraphModeMeta[health.teamworkGraph.mode].tone}>
-                  {teamworkGraphModeMeta[health.teamworkGraph.mode].label}
-                </Badge>
-              </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Badge tone={bitbucketModeMeta[health.bitbucket.mode].tone}>
+                {bitbucketModeMeta[health.bitbucket.mode].label}
+              </Badge>
+              <Badge tone={health.bitbucket.connected ? 'emerald' : 'rose'}>
+                {health.bitbucket.connected ? 'Connected' : 'Disconnected'}
+              </Badge>
             </div>
           </div>
-        </Card>
+
+          {/* Teamwork Graph */}
+          <div className="apple-list-row-icon relative flex items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#34c759] text-white">
+                <Network className="h-4 w-4" strokeWidth={2} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-apple-label">Teamwork Graph</p>
+                <p className="text-[13px] text-apple-label2">
+                  {health.teamworkGraph.available
+                    ? 'Cross-product GraphQL entity pipeline responding'
+                    : 'Graph API unavailable — relationship synthesis degraded'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Badge tone={teamworkGraphModeMeta[health.teamworkGraph.mode].tone}>
+                {teamworkGraphModeMeta[health.teamworkGraph.mode].label}
+              </Badge>
+              <Badge tone={health.teamworkGraph.available ? 'emerald' : 'rose'}>
+                {health.teamworkGraph.available ? 'Available' : 'Unavailable'}
+              </Badge>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* 4. Rovo Agent + AI Provider */}
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card
-          title="Rovo Agent"
-          subtitle="SENTINEL investigator agent registration"
-          headerActions={
+      {/* 4. Intelligence & Agent */}
+      <div>
+        <p className="apple-section-header">Intelligence &amp; Agent</p>
+        <div className="apple-list">
+          <div className="apple-list-row-icon relative flex items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#af52de] text-white">
+                <Bot className="h-4 w-4" strokeWidth={2} />
+              </span>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-[15px] font-semibold text-apple-label">Rovo Agent</p>
+                  <EnvKey>{health.rovoAgent.agentKey}</EnvKey>
+                </div>
+                <p className="text-[13px] text-apple-label2">
+                  Exposed Forge actions: <span className="font-semibold tabular-nums text-apple-label">{health.rovoAgent.actionsCount}</span>
+                </p>
+              </div>
+            </div>
             <Badge tone={health.rovoAgent.registered ? 'emerald' : 'rose'}>
               {health.rovoAgent.registered ? 'Registered' : 'Not registered'}
             </Badge>
-          }
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-[#8322b5] dark:text-[#da8fff]">
-              <Bot className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-apple-label2">
-                  Agent key
-                </span>
-                <EnvKey>{health.rovoAgent.agentKey}</EnvKey>
-              </div>
-              <p className="text-[13px] text-apple-label2">
-                Exposed Forge actions:{' '}
-                <span className="font-semibold tabular-nums text-apple-label">
-                  {health.rovoAgent.actionsCount}
-                </span>
-              </p>
-            </div>
           </div>
-        </Card>
 
-        <Card
-          title="AI Provider"
-          subtitle="Inference and reasoning pipeline"
-          headerActions={
+          <div className="apple-list-row-icon relative flex items-center justify-between gap-4 px-5 py-3.5">
+            <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#ff2d55] text-white">
+                <Sparkles className="h-4 w-4" strokeWidth={2} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold text-apple-label">{health.aiProvider.providerName}</p>
+                <p className="text-[13px] text-apple-label2">{health.aiProvider.status}</p>
+              </div>
+            </div>
             <Badge tone={aiModeMeta[health.aiProvider.mode].tone}>
               {aiModeMeta[health.aiProvider.mode].label}
             </Badge>
-          }
-        >
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-apple-fill2 text-[#8322b5] dark:text-[#da8fff]">
-              <Sparkles className="h-5 w-5" strokeWidth={1.8} />
-            </span>
-            <div className="min-w-0 flex-1 space-y-2">
-              <p className="text-[13.5px] font-semibold text-apple-label">
-                {health.aiProvider.providerName}
-              </p>
-              <p className="text-[13px] text-apple-label2">{health.aiProvider.status}</p>
-            </div>
           </div>
-        </Card>
+        </div>
       </div>
 
-      {/* 5. Runtime diagnostics */}
-      <Card
-        title="Runtime diagnostics"
-        subtitle="Internal subsystem self-check"
-        headerActions={
+      {/* 5. Runtime Diagnostics */}
+      <div>
+        <div className="flex items-center justify-between px-4 pb-2">
+          <p className="text-[12.5px] font-medium uppercase tracking-[0.02em] text-apple-label2">
+            Runtime Diagnostics
+          </p>
           <Button variant="secondary" size="sm" onClick={handleRunDiagnostics} disabled={isRunningDiagnostics}>
             {isRunningDiagnostics ? (
               <Spinner className="h-3.5 w-3.5" />
             ) : (
               <FlaskConical className="h-3.5 w-3.5" strokeWidth={1.8} />
             )}
-            {isRunningDiagnostics ? 'Running…' : 'Run Full Diagnostics'}
+            {isRunningDiagnostics ? 'Running…' : 'Run Diagnostics'}
           </Button>
-        }
-      >
-        <div>
+        </div>
+        <div className="apple-list px-5 py-1">
           {DIAGNOSTIC_ITEMS.map(item => (
             <DiagRow
               key={item.label}
@@ -442,18 +405,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           ))}
         </div>
         {isRunningDiagnostics && (
-          <p className="mt-3 flex items-center gap-2 text-[12.5px] text-apple-label2">
+          <p className="mt-2.5 px-4 flex items-center gap-2 text-[12.5px] text-apple-label2">
             <Spinner className="h-3.5 w-3.5" />
             Probing resolver, persistence, bridge, and transport layers…
           </p>
         )}
         {!isRunningDiagnostics && Object.keys(diagResults).length === 0 && (
-          <p className="mt-3 flex items-center gap-1.5 text-[12.5px] text-apple-label2">
+          <p className="mt-2.5 px-4 flex items-center gap-1.5 text-[12.5px] text-apple-label2">
             <Info className="h-3.5 w-3.5" strokeWidth={1.8} />
-            Run full diagnostics to probe each subsystem with a live round-trip.
+            Run diagnostics to probe each subsystem with a live round-trip.
           </p>
         )}
-      </Card>
+      </div>
     </div>
   );
 };

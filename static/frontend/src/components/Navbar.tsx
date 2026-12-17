@@ -1,20 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import {
   RefreshCw,
-  PlayCircle,
   CircleHelp,
   Compass,
-  Cloud,
-  CloudOff,
   Search,
-  CircleCheck,
   Menu,
   Volume2,
   VolumeX,
-  Clock,
   PanelLeftClose,
   PanelLeft,
   ChevronRight,
+  Play,
 } from 'lucide-react';
 import { Button, IconButton } from './ui';
 import { cn } from '../utils/cn';
@@ -41,19 +37,16 @@ const SyncStatus: React.FC<{ lastSyncedAt: number | null; isLoading: boolean }> 
 
   return (
     <span
-      className={cn(
-        'hidden items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium lg:inline-flex',
-        isLoading
-          ? 'bg-[#007aff]/12 text-apple-accentText'
-          : 'bg-apple-fill2 text-apple-label2'
-      )}
+      className="hidden items-center gap-1.5 text-[12px] font-medium text-apple-label2 xl:inline-flex"
       title={lastSyncedAt ? `Last sync: ${new Date(lastSyncedAt).toLocaleTimeString()}` : 'Not synced yet'}
     >
-      {isLoading ? (
-        <RefreshCw size={12} className="animate-spin" />
-      ) : (
-        <CircleCheck size={12} className="text-apple-greenText" />
-      )}
+      <span
+        className={cn(
+          'h-1.5 w-1.5 rounded-full',
+          isLoading ? 'bg-apple-accent animate-pulse' : 'bg-apple-green'
+        )}
+        aria-hidden="true"
+      />
       <span className="tabular-nums">{isLoading ? 'Syncing…' : `Synced ${relative(lastSyncedAt)}`}</span>
     </span>
   );
@@ -96,8 +89,9 @@ export const Navbar: React.FC<{
   };
 
   return (
-    <header className="apple-glass-bar sticky top-0 z-30 flex shrink-0 items-center justify-between gap-3 border-b border-apple-separator px-4 sm:px-6 py-2.5">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+    <header className="apple-glass-bar sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-apple-separator px-4 sm:px-6">
+      {/* Left: Sidebar toggle + macOS Window Title / Breadcrumb */}
+      <div className="flex min-w-0 items-center gap-2.5">
         {onToggleMobileMenu && (
           <button
             type="button"
@@ -106,9 +100,9 @@ export const Navbar: React.FC<{
               onToggleMobileMenu();
             }}
             aria-label="Open navigation drawer"
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-apple-fill2 text-apple-label transition-colors hover:bg-apple-fill lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-apple-fill2 text-apple-label transition-colors hover:bg-apple-fill lg:hidden"
           >
-            <Menu size={18} strokeWidth={1.8} />
+            <Menu size={17} strokeWidth={1.8} />
           </button>
         )}
 
@@ -121,38 +115,27 @@ export const Navbar: React.FC<{
             }}
             aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={isSidebarCollapsed ? 'Expand sidebar ([)' : 'Collapse sidebar ([)'}
-            className="hidden lg:flex h-9 w-9 items-center justify-center rounded-full bg-apple-fill2 text-apple-label2 hover:bg-apple-fill hover:text-apple-label transition-colors"
+            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-[8px] text-apple-label2 hover:bg-apple-fill2 hover:text-apple-label transition-colors"
           >
             {isSidebarCollapsed ? (
-              <PanelLeft size={16} strokeWidth={1.8} />
+              <PanelLeft size={17} strokeWidth={1.8} />
             ) : (
-              <PanelLeftClose size={16} strokeWidth={1.8} />
+              <PanelLeftClose size={17} strokeWidth={1.8} />
             )}
           </button>
         )}
 
-        {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13px] text-apple-label2">
-          <span className="hidden sm:inline font-medium">Atlas Core</span>
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[13.5px]">
+          <span className="hidden sm:inline font-medium text-apple-label2">Atlas Core</span>
           <ChevronRight size={13} className="hidden sm:inline text-apple-label3" aria-hidden="true" />
-          <h2 className="truncate text-[15px] sm:text-[16px] font-semibold tracking-[-0.01em] text-apple-label">
+          <h2 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-apple-label">
             {currentScreenTitle}
           </h2>
         </nav>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2">
-        <span
-          title="Release 2.8.0 Deployment Target: Nov 22, 2026"
-          className="hidden xl:inline-flex items-center gap-1.5 rounded-full bg-apple-fill2 px-3 py-1 text-[12px] font-medium text-apple-label2"
-        >
-          <Clock size={12} className="text-apple-orangeText" />
-          <span>Release in 3d</span>
-        </span>
-
-        <SyncStatus lastSyncedAt={lastSyncedAt} isLoading={isLoading} />
-
-        {/* Command Palette Trigger */}
+      {/* Center: Spotlight-style Search Pill */}
+      <div className="hidden md:flex flex-1 justify-center max-w-sm">
         <button
           type="button"
           onClick={() => {
@@ -160,27 +143,27 @@ export const Navbar: React.FC<{
             onOpenPalette();
           }}
           title="Search everything (⌘K)"
-          className="hidden items-center gap-2 rounded-full bg-apple-fill2 px-3 py-1.5 text-[12.5px] text-apple-label2 transition-colors hover:bg-apple-fill hover:text-apple-label sm:flex"
+          className="flex h-8 w-full items-center justify-between gap-2 rounded-full bg-apple-fill2 px-3.5 text-[13px] text-apple-label2 transition-colors hover:bg-apple-fill hover:text-apple-label"
         >
-          <Search size={13} strokeWidth={1.8} />
-          <span className="hidden md:inline">Search…</span>
+          <span className="flex items-center gap-2">
+            <Search size={13.5} strokeWidth={1.8} />
+            <span>Search SENTINEL…</span>
+          </span>
           <kbd className="rounded bg-apple-cell px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-apple-label2 shadow-sm">
             ⌘K
           </kbd>
         </button>
+      </div>
 
-        {/* Environment pill */}
-        <span
-          className={cn(
-            'hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-semibold md:inline-flex',
-            isSandboxMode
-              ? 'bg-[#ff9500]/14 text-apple-orangeText'
-              : 'bg-[#34c759]/14 text-apple-greenText'
-          )}
-        >
-          {isSandboxMode ? <CloudOff size={12} /> : <Cloud size={12} />}
-          {isSandboxMode ? 'Sandbox' : 'Live'}
-        </span>
+      {/* Right: Calm Apple Toolbar Actions */}
+      <div className="flex items-center gap-2">
+        <SyncStatus lastSyncedAt={lastSyncedAt} isLoading={isLoading} />
+
+        {isSandboxMode && (
+          <span className="hidden sm:inline-flex items-center rounded-full bg-[#ff9500]/14 px-2.5 py-0.5 text-[11.5px] font-semibold text-apple-orangeText">
+            Sandbox
+          </span>
+        )}
 
         <Button
           variant="secondary"
@@ -191,57 +174,64 @@ export const Navbar: React.FC<{
           }}
           className="hidden sm:inline-flex rounded-full"
         >
-          <PlayCircle size={15} />
+          <Play size={12} fill="currentColor" />
           Deploy Check
         </Button>
 
-        <IconButton
-          icon={
-            soundEnabled ? (
-              <Volume2 size={16} strokeWidth={1.8} />
-            ) : (
-              <VolumeX size={16} strokeWidth={1.8} />
-            )
-          }
-          label={soundEnabled ? 'Mute audio feedback' : 'Enable audio feedback'}
-          onClick={handleToggleSound}
-          active={soundEnabled}
-        />
-
-        <IconButton
-          icon={<Compass size={16} strokeWidth={1.8} />}
-          label="Toggle guided demo tour"
-          onClick={() => {
-            sound.play('click');
-            onToggleDemoTour();
-          }}
-          active={isDemoTourActive}
-        />
-
-        <IconButton
-          icon={<CircleHelp size={16} strokeWidth={1.8} />}
-          label="Keyboard shortcuts (?)"
-          onClick={() => {
-            sound.play('click');
-            onOpenShortcuts();
-          }}
-        />
-
-        <IconButton
-          icon={
-            <RefreshCw
-              size={16}
-              strokeWidth={1.8}
-              className={isLoading ? 'animate-spin' : undefined}
-            />
-          }
-          label="Refresh data"
-          onClick={() => {
-            sound.play('click');
-            onRefresh();
-          }}
-          disabled={isLoading}
-        />
+        <div className="flex items-center gap-1">
+          <IconButton
+            icon={<Search size={15} strokeWidth={1.8} />}
+            label="Search (⌘K)"
+            onClick={() => {
+              sound.play('click');
+              onOpenPalette();
+            }}
+          />
+          <IconButton
+            icon={
+              soundEnabled ? (
+                <Volume2 size={15} strokeWidth={1.8} />
+              ) : (
+                <VolumeX size={15} strokeWidth={1.8} />
+              )
+            }
+            label={soundEnabled ? 'Mute audio feedback' : 'Enable audio feedback'}
+            onClick={handleToggleSound}
+            active={soundEnabled}
+          />
+          <IconButton
+            icon={<Compass size={15} strokeWidth={1.8} />}
+            label="Toggle guided demo tour"
+            onClick={() => {
+              sound.play('click');
+              onToggleDemoTour();
+            }}
+            active={isDemoTourActive}
+          />
+          <IconButton
+            icon={<CircleHelp size={15} strokeWidth={1.8} />}
+            label="Keyboard shortcuts (?)"
+            onClick={() => {
+              sound.play('click');
+              onOpenShortcuts();
+            }}
+          />
+          <IconButton
+            icon={
+              <RefreshCw
+                size={15}
+                strokeWidth={1.8}
+                className={isLoading ? 'animate-spin' : undefined}
+              />
+            }
+            label="Refresh data"
+            onClick={() => {
+              sound.play('click');
+              onRefresh();
+            }}
+            disabled={isLoading}
+          />
+        </div>
       </div>
     </header>
   );

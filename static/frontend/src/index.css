@@ -53,8 +53,12 @@
   /* Radii & Spacing */
   --radius-sm: 10px;
   --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-lg: 22px;
   --radius-pill: 999px;
+
+  /* Apple Card Elevation (borderless in light mode, hairline in dark mode) */
+  --card-border: rgba(0, 0, 0, 0.04);
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
 
   /* Typography */
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -101,6 +105,8 @@
     --glass-bg: rgba(28, 28, 30, 0.72);
     --glass-border: rgba(255, 255, 255, 0.12);
     --glass-highlight: rgba(255, 255, 255, 0.12);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
 }
 
@@ -188,10 +194,28 @@
 }
 
 /* Apple Grouped List & Hairline Separator */
+.apple-card {
+  background: var(--bg-cell);
+  border-radius: var(--radius-lg);
+  border: 0.5px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+}
+
 .apple-list {
   background: var(--bg-cell);
   border-radius: var(--radius-lg);
+  border: 0.5px solid var(--card-border);
+  box-shadow: var(--card-shadow);
   overflow: hidden;
+}
+
+.apple-section-header {
+  padding: 0 16px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--label-2);
 }
 
 .apple-list-row {
@@ -203,6 +227,22 @@
   position: absolute;
   top: 0;
   left: 16px;
+  right: 0;
+  height: 0.5px;
+  background: var(--separator);
+}
+
+.apple-list-row-indented + .apple-list-row-indented::before {
+  content: "";
+  position: relative;
+  display: block;
+}
+
+.apple-list-row-icon + .apple-list-row-icon::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 60px;
   right: 0;
   height: 0.5px;
   background: var(--separator);
