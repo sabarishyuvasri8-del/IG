@@ -7,7 +7,6 @@ pub enum SoundEffect {
     Tab,
     Toggle,
     Success,
-    Alert,
 }
 
 /// Plays a subtle native Web Audio API micro-interaction tone directly from Rust/Wasm.
@@ -73,17 +72,6 @@ pub fn play_sound(effect: SoundEffect, enabled: bool) {
             let _ = gain.connect_with_audio_node(&ctx.destination());
             let _ = osc.start_with_when(now);
             let _ = osc.stop_with_when(now + 0.25);
-        }
-        SoundEffect::Alert => {
-            osc.set_type(OscillatorType::Triangle);
-            let _ = osc.frequency().set_value_at_time(320.0, now);
-            let _ = osc.frequency().set_value_at_time(240.0, now + 0.09);
-            let _ = gain.gain().set_value_at_time(0.045, now);
-            let _ = gain.gain().exponential_ramp_to_value_at_time(0.0001, now + 0.20);
-            let _ = osc.connect_with_audio_node(&gain);
-            let _ = gain.connect_with_audio_node(&ctx.destination());
-            let _ = osc.start_with_when(now);
-            let _ = osc.stop_with_when(now + 0.21);
         }
     }
 

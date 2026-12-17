@@ -2,9 +2,39 @@ use leptos::prelude::*;
 
 use crate::audio::{play_sound, SoundEffect};
 use crate::data::{RecommendedAction, ScreenId, Severity};
+use crate::icons::{IconKind, LineIcon};
 
 #[component]
 pub fn ReadinessGauge(score: Signal<i32>) -> impl IntoView {
+    let (display_score, set_display_score) = signal(score.get_untracked().clamp(0, 100));
+
+    // Kinetic number interpolation in pure Rust/Wasm via Effect
+    Effect::new(move |_| {
+        let target = score.get().clamp(0, 100);
+        let start = display_score.get_untracked();
+        if start == target {
+            return;
+        }
+        let Some(win) = web_sys::window() else {
+            set_display_score.set(target);
+            return;
+        };
+        let step_count = 10;
+        for step in 1..=step_count {
+            let progress = step as f64 / step_count as f64;
+            let eased = 1.0 - (1.0 - progress).powi(3);
+            let val = (start as f64 + (target - start) as f64 * eased).round() as i32;
+            let cb = wasm_bindgen::closure::Closure::once(move || {
+                let _ = set_display_score.try_set(val);
+            });
+            let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(
+                wasm_bindgen::JsCast::unchecked_ref(cb.as_ref()),
+                step * 22,
+            );
+            cb.forget();
+        }
+    });
+
     let clamped = move || score.get().clamp(0, 100);
     let color = move || {
         let s = clamped();
@@ -19,58 +49,62 @@ pub fn ReadinessGauge(score: Signal<i32>) -> impl IntoView {
     let status_text = move || {
         let s = clamped();
         if s >= 85 {
-            "Ready to Ship"
+            "Pass"
         } else if s >= 70 {
-            "Conditional Hold"
+            "Conditional"
         } else {
-            "Blocked — Action Required"
+            "Hold"
         }
     };
-    // Semi-circle circumference for r=84 is pi * 84 ~= 263.89
+    let dot_badge = move || {
+        let s = clamped();
+        if s >= 85 {
+            "badge badge-green"
+        } else if s >= 70 {
+            "badge badge-orange"
+        } else {
+            "badge badge-red"
+        }
+    };
+    // Semi-circle circumference r=84 => pi * 84 = 263.89
     let dash_offset = move || {
         let pct = clamped() as f64 / 100.0;
         263.89 * (1.0 - pct)
     };
 
     view! {
-        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 0;">
-            <svg viewBox="0 0 220 132" style="width:100%;max-width:240px;overflow:visible;" aria-label="Release readiness gauge">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+            <svg viewBox="0 0 220 128" style="width:100%;max-width:230px;overflow:visible;" aria-label="Readiness gauge">
                 <path
-                    d="M 26 112 A 84 84 0 0 1 194 112"
+                    d="M 26 110 A 84 84 0 0 1 194 110"
                     fill="none"
-                    stroke="var(--fill-tertiary)"
-                    stroke-width="14"
+                    stroke="var(--fill)"
+                    stroke-width="10"
                     stroke-linecap="round"
                 />
                 <path
-                    d="M 26 112 A 84 84 0 0 1 194 112"
+                    d="M 26 110 A 84 84 0 0 1 194 110"
                     fill="none"
                     stroke=color
-                    stroke-width="14"
+                    stroke-width="10"
                     stroke-linecap="round"
                     stroke-dasharray="263.89"
                     stroke-dashoffset=move || format!("{:.2}", dash_offset())
-                    style="transition: stroke-dashoffset 520ms cubic-bezier(0.32, 0.72, 0, 1), stroke 320ms ease;"
+                    style="transition: stroke-dashoffset 420ms var(--ease), stroke 260ms ease;"
                 />
                 <text
                     x="110"
                     y="92"
                     text-anchor="middle"
-                    style="font-size:38px;font-weight:700;fill:var(--label);font-variant-numeric:tabular-nums;"
+                    class="tabular"
+                    style="font-size:38px;font-weight:500;fill:var(--label);"
                 >
-                    {move || format!("{}%", clamped())}
-                </text>
-                <text
-                    x="110"
-                    y="114"
-                    text-anchor="middle"
-                    style="font-size:11px;font-weight:600;fill:var(--label-secondary);letter-spacing:0.04em;"
-                >
-                    "READINESS INDEX"
+                    {move || format!("{}%", display_score.get())}
                 </text>
             </svg>
-            <div style="margin-top:4px;font-size:13px;font-weight:600;" style:color=color>
-                {status_text}
+            <div style="margin-top:4px;display:flex;align-items:center;gap:8px;">
+                <span class=dot_badge>{status_text}</span>
+                <span class="t-meta tabular">"85% threshold"</span>
             </div>
         </div>
     }
@@ -86,7 +120,7 @@ pub fn SeverityBadge(severity: Severity) -> impl IntoView {
 #[component]
 pub fn NavSidebar(
     active: ReadSignal<ScreenId>,
-    set_active: WriteSignal<ScreenId>,
+    on_select: Callback<ScreenId>,
     collapsed: ReadSignal<bool>,
     set_collapsed: WriteSignal<bool>,
     sound_enabled: ReadSignal<bool>,
@@ -94,19 +128,19 @@ pub fn NavSidebar(
     on_go_landing: Callback<()>,
 ) -> impl IntoView {
     let nav_items = vec![
-        ("Overview", vec![
-            (ScreenId::Overview, "Command Center", "⌘1"),
-            (ScreenId::Risks, "Risk Explorer", "⌘2"),
-            (ScreenId::Graph, "Dependency Map", "⌘3"),
+        ("Workspace", vec![
+            (ScreenId::Overview, "Overview", IconKind::Grid, "1"),
+            (ScreenId::Risks, "Risks", IconKind::Alert, "2"),
+            (ScreenId::Graph, "Topology", IconKind::Topology, "3"),
         ]),
         ("Verification", vec![
-            (ScreenId::Readiness, "Release Guardian", "⌘4"),
-            (ScreenId::Investigator, "AI Investigator", "⌘5"),
-            (ScreenId::Decisions, "Decision Intel", "⌘6"),
+            (ScreenId::Readiness, "Release gate", IconKind::Gauge, "4"),
+            (ScreenId::Investigator, "Trace", IconKind::Trace, "5"),
+            (ScreenId::Decisions, "Decisions", IconKind::Diff, "6"),
         ]),
-        ("Execution", vec![
-            (ScreenId::Actions, "Action Center", "⌘7"),
-            (ScreenId::Settings, "Settings", "⌘8"),
+        ("System", vec![
+            (ScreenId::Actions, "Actions", IconKind::Action, "7"),
+            (ScreenId::Settings, "Settings", IconKind::Settings, "8"),
         ]),
     ];
 
@@ -115,55 +149,78 @@ pub fn NavSidebar(
             <div class="sidebar-head">
                 <button
                     class="brand-btn"
-                    title="Return to SENTINEL Landing"
+                    title="Landing page"
                     on:click=move |_| {
                         play_sound(SoundEffect::Tab, sound_enabled.get());
                         on_go_landing.run(());
                     }
                 >
-                    <span class="brand-icon">"S"</span>
+                    <span class="brand-mark">
+                        <LineIcon kind=IconKind::Mark />
+                    </span>
                     <Show when=move || !collapsed.get() fallback=|| ()>
-                        <div style="text-align:left;min-width:0;">
-                            <div style="font-size:14px;font-weight:700;letter-spacing:-0.01em;color:var(--label);">"SENTINEL"</div>
-                        </div>
+                        <span style="font-size:15px;font-weight:600;letter-spacing:-0.01em;">"SENTINEL"</span>
                     </Show>
                 </button>
                 <button
                     class="icon-btn"
-                    title="Toggle Sidebar"
-                    aria-label="Toggle Sidebar"
+                    aria-label="Toggle sidebar"
                     on:click=move |_| {
                         play_sound(SoundEffect::Click, sound_enabled.get());
                         set_collapsed.update(|c| *c = !*c);
                     }
                 >
-                    {move || if collapsed.get() { "›" } else { "‹" }}
+                    <Show
+                        when=move || collapsed.get()
+                        fallback=|| view! { <LineIcon kind=IconKind::ChevronLeft /> }
+                    >
+                        <LineIcon kind=IconKind::ChevronRight />
+                    </Show>
                 </button>
             </div>
 
-            <nav class="sidebar-nav" aria-label="Workspace Navigation">
+            <nav class="sidebar-nav" aria-label="Workspace">
+                <div class="nav-group">
+                    <button
+                        class="nav-item"
+                        title="Landing page"
+                        on:click=move |_| {
+                            play_sound(SoundEffect::Tab, sound_enabled.get());
+                            on_go_landing.run(());
+                        }
+                    >
+                        <span style="display:flex;align-items:center;gap:8px;">
+                            <span class="nav-icon-wrap"><LineIcon kind=IconKind::Home /></span>
+                            <Show when=move || !collapsed.get() fallback=|| ()>
+                                <span>"Landing"</span>
+                            </Show>
+                        </span>
+                        <Show when=move || !collapsed.get() fallback=|| ()>
+                            <span class="keycap">"0"</span>
+                        </Show>
+                    </button>
+                </div>
+
                 {nav_items.into_iter().map(|(group_name, items)| {
                     view! {
-                        <div>
+                        <div class="nav-group">
                             <Show when=move || !collapsed.get() fallback=|| ()>
                                 <div class="nav-group-label">{group_name}</div>
                             </Show>
-                            {items.into_iter().map(|(id, label, shortcut)| {
+                            {items.into_iter().map(|(id, label, icon, shortcut)| {
                                 let is_active = move || active.get() == id;
                                 view! {
                                     <button
                                         class="nav-item"
-                                        class:active=is_active
+                                        attr:aria-current=move || if is_active() { "page" } else { "false" }
                                         title=label
                                         on:click=move |_| {
                                             play_sound(SoundEffect::Tab, sound_enabled.get());
-                                            set_active.set(id);
+                                            on_select.run(id);
                                         }
                                     >
                                         <span style="display:flex;align-items:center;gap:8px;min-width:0;">
-                                            <span style="width:7px;height:7px;border-radius:99px;flex-shrink:0;"
-                                                style:background=move || if is_active() { "var(--accent)" } else { "var(--label-tertiary)" }
-                                            ></span>
+                                            <span class="nav-icon-wrap"><LineIcon kind=icon /></span>
                                             <Show when=move || !collapsed.get() fallback=|| ()>
                                                 <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{label}</span>
                                             </Show>
@@ -171,15 +228,11 @@ pub fn NavSidebar(
                                         <Show when=move || !collapsed.get() fallback=|| ()>
                                             {if id == ScreenId::Actions {
                                                 view! {
-                                                    <span class="badge badge-blue" style="font-size:10px;padding:1px 6px;">
-                                                        {move || pending_count.get()}
-                                                    </span>
+                                                    <span class="t-meta mono">{move || pending_count.get()}</span>
                                                 }.into_any()
                                             } else {
                                                 view! {
-                                                    <span style="font-size:10px;color:var(--label-tertiary);font-family:var(--font-mono);">
-                                                        {shortcut}
-                                                    </span>
+                                                    <span class="keycap">{shortcut}</span>
                                                 }.into_any()
                                             }}
                                         </Show>
@@ -197,29 +250,45 @@ pub fn NavSidebar(
 #[component]
 pub fn MobileTabBar(
     active: ReadSignal<ScreenId>,
-    set_active: WriteSignal<ScreenId>,
+    on_select: Callback<ScreenId>,
+    on_go_landing: Callback<()>,
     sound_enabled: ReadSignal<bool>,
 ) -> impl IntoView {
     let tabs = [
-        (ScreenId::Overview, "Overview"),
-        (ScreenId::Risks, "Risks"),
-        (ScreenId::Graph, "Map"),
-        (ScreenId::Readiness, "Gate"),
-        (ScreenId::Actions, "Actions"),
+        (ScreenId::Overview, "Overview", IconKind::Grid),
+        (ScreenId::Risks, "Risks", IconKind::Alert),
+        (ScreenId::Graph, "Map", IconKind::Topology),
+        (ScreenId::Readiness, "Gate", IconKind::Gauge),
+        (ScreenId::Investigator, "Trace", IconKind::Trace),
+        (ScreenId::Decisions, "ADR", IconKind::Diff),
+        (ScreenId::Actions, "Actions", IconKind::Action),
+        (ScreenId::Settings, "Settings", IconKind::Settings),
     ];
     view! {
-        <nav class="mobile-tabbar apple-glass" aria-label="Quick Navigation">
-            {tabs.into_iter().map(|(id, label)| {
+        <nav class="mobile-tabbar apple-glass" aria-label="Navigation">
+            <button
+                class="tab-btn"
+                on:click=move |_| {
+                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                    on_go_landing.run(());
+                }
+            >
+                <LineIcon kind=IconKind::Home />
+                <span>"Home"</span>
+            </button>
+            {tabs.into_iter().map(|(id, label, icon)| {
+                let is_active = move || active.get() == id;
                 view! {
                     <button
                         class="tab-btn"
-                        class:active=move || active.get() == id
+                        attr:aria-current=move || if is_active() { "page" } else { "false" }
                         on:click=move |_| {
                             play_sound(SoundEffect::Tab, sound_enabled.get());
-                            set_active.set(id);
+                            on_select.run(id);
                         }
                     >
-                        {label}
+                        <LineIcon kind=icon />
+                        <span>{label}</span>
                     </button>
                 }
             }).collect_view()}
@@ -236,7 +305,9 @@ pub fn ApprovalModal(
     view! {
         <Show when=move || action.get().is_some() fallback=|| ()>
             {move || {
-                let act = action.get().unwrap();
+                let Some(act) = action.get() else {
+                    return ().into_any();
+                };
                 let act_confirm = act.clone();
                 view! {
                     <div
@@ -246,21 +317,21 @@ pub fn ApprovalModal(
                         on:click=move |_| on_close.run(())
                     >
                         <div class="modal-sheet anim-sheet" on:click=move |ev| ev.stop_propagation()>
-                            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
                                 <h3 class="t-title-2">{act.title}</h3>
                                 <span class="badge badge-green">{act.delta}</span>
                             </div>
 
-                            <div class="apple-card" style="margin-top:14px;padding:12px 14px;background:var(--bg-grouped);">
-                                <div class="t-eyebrow" style="margin-bottom:6px;">
+                            <div class="apple-card" style="margin-top:16px;padding:12px 16px;background:var(--bg-grouped);">
+                                <div class="t-meta" style="margin-bottom:8px;">
                                     {format!("{} · {}", act.target, act.channel)}
                                 </div>
-                                <pre style="margin:0;font-family:var(--font-mono);font-size:11.5px;color:var(--label);overflow-x:auto;line-height:1.5;">
+                                <pre style="margin:0;font-family:var(--font-mono);font-size:12px;color:var(--label);overflow-x:auto;line-height:1.5;">
                                     {act.payload_json}
                                 </pre>
                             </div>
 
-                            <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+                            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
                                 <button class="btn btn-secondary" on:click=move |_| on_close.run(())>
                                     "Cancel"
                                 </button>
@@ -268,12 +339,12 @@ pub fn ApprovalModal(
                                     class="btn btn-primary"
                                     on:click=move |_| on_confirm.run(act_confirm.clone())
                                 >
-                                    "Approve & Execute"
+                                    "Execute"
                                 </button>
                             </div>
                         </div>
                     </div>
-                }
+                }.into_any()
             }}
         </Show>
     }
