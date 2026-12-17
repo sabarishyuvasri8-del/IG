@@ -71,6 +71,7 @@ interface SidebarProps {
   onCloseMobile?: () => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  onOpenLanding?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -83,6 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   isCollapsed = false,
   onToggleCollapse,
+  onOpenLanding,
 }) => {
   useEffect(() => {
     if (!isMobileOpen || !onCloseMobile) return;
@@ -114,7 +116,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           collapsed ? 'justify-center' : 'justify-between'
         )}
       >
-        <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            sound.play('click');
+            onOpenLanding?.();
+          }}
+          title="Back to SENTINEL Landing Page"
+          className="flex items-center gap-2.5 text-left rounded-[10px] hover:opacity-80 transition-opacity"
+        >
           <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-apple-accentFill text-white shadow-sm">
             <svg
               viewBox="0 0 24 24"
@@ -136,7 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <p className="text-[11px] font-medium text-apple-label2">Risk Intelligence</p>
             </div>
           )}
-        </div>
+        </button>
 
         {isSheet && onCloseMobile && (
           <button

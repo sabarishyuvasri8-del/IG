@@ -11,6 +11,7 @@ import { bridge } from './bridge/bridgeClient';
 import { sound } from './utils/sound';
 
 // Screens are code-split: only the active screen's chunk is fetched.
+const LandingPage = lazy(() => import('./screens/LandingPage').then(m => ({ default: m.LandingPage })));
 const CommandCenter = lazy(() => import('./screens/CommandCenter').then(m => ({ default: m.CommandCenter })));
 const RiskExplorer = lazy(() => import('./screens/RiskExplorer').then(m => ({ default: m.RiskExplorer })));
 const DependencyMap = lazy(() => import('./screens/DependencyMap').then(m => ({ default: m.DependencyMap })));
@@ -43,6 +44,7 @@ const ScreenFallback: React.FC = () => (
 );
 
 export const App: React.FC = () => {
+  const [showLanding, setShowLanding] = useState(true);
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('command-center');
   const [isLoading, setIsLoading] = useState(false);
   const [isSandboxMode, setIsSandboxMode] = useState(bridge.isLocalMode());
@@ -339,6 +341,19 @@ export const App: React.FC = () => {
     }
   };
 
+  if (showLanding) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-apple-grouped p-8"><ScreenFallback /></div>}>
+        <LandingPage
+          onLaunchCockpit={screen => {
+            if (screen) setCurrentScreen(screen);
+            setShowLanding(false);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="flex h-screen bg-apple-grouped text-apple-label overflow-hidden font-sans">
       {/* Toast Notification Container */}
@@ -364,6 +379,7 @@ export const App: React.FC = () => {
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(prev => !prev)}
+        onOpenLanding={() => setShowLanding(true)}
       />
 
       {/* Main Area */}
