@@ -125,7 +125,6 @@ pub fn NavSidebar(
                     <Show when=move || !collapsed.get() fallback=|| ()>
                         <div style="text-align:left;min-width:0;">
                             <div style="font-size:14px;font-weight:700;letter-spacing:-0.01em;color:var(--label);">"SENTINEL"</div>
-                            <div style="font-size:11px;color:var(--label-secondary);">"Rust / Wasm Core"</div>
                         </div>
                     </Show>
                 </button>
@@ -248,18 +247,13 @@ pub fn ApprovalModal(
                     >
                         <div class="modal-sheet anim-sheet" on:click=move |ev| ev.stop_propagation()>
                             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
-                                <div>
-                                    <div class="t-eyebrow">"Mutating Action Confirmation"</div>
-                                    <h3 class="t-title-2" style="margin-top:4px;">{act.title}</h3>
-                                </div>
+                                <h3 class="t-title-2">{act.title}</h3>
                                 <span class="badge badge-green">{act.delta}</span>
                             </div>
 
-                            <p class="t-sub" style="margin-top:10px;line-height:1.5;">{act.description}</p>
-
-                            <div class="apple-card" style="margin-top:16px;padding:12px 14px;background:var(--bg-grouped);">
+                            <div class="apple-card" style="margin-top:14px;padding:12px 14px;background:var(--bg-grouped);">
                                 <div class="t-eyebrow" style="margin-bottom:6px;">
-                                    {format!("Target: {} • {}", act.target, act.channel)}
+                                    {format!("{} · {}", act.target, act.channel)}
                                 </div>
                                 <pre style="margin:0;font-family:var(--font-mono);font-size:11.5px;color:var(--label);overflow-x:auto;line-height:1.5;">
                                     {act.payload_json}

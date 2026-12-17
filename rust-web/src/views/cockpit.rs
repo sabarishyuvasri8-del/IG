@@ -116,38 +116,31 @@ fn OverviewScreen(
             // Top KPI Strip
             <div class="grid-4">
                 <div class="apple-card">
-                    <div class="t-eyebrow">"Readiness Gate"</div>
+                    <div class="t-eyebrow">"Readiness"</div>
                     <div style="font-size:30px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums;">
                         {move || format!("{}%", readiness_score.get())}
                     </div>
-                    <div class="t-sub" style="margin-top:4px;">"Target threshold: 85%"</div>
                 </div>
                 <div class="apple-card">
-                    <div class="t-eyebrow">"Critical Blockers"</div>
+                    <div class="t-eyebrow">"Critical"</div>
                     <div style="font-size:30px;font-weight:700;margin-top:6px;color:var(--red);font-variant-numeric:tabular-nums;">
                         {move || crit_count.get()}
                     </div>
-                    <div class="t-sub" style="margin-top:4px;">"Tier-0 release holds"</div>
                 </div>
                 <div class="apple-card">
                     <div class="t-eyebrow">"ADR Conflicts"</div>
                     <div style="font-size:30px;font-weight:700;margin-top:6px;color:var(--orange);">"2"</div>
-                    <div class="t-sub" style="margin-top:4px;">"ADR-014, ADR-019"</div>
                 </div>
                 <div class="apple-card">
-                    <div class="t-eyebrow">"Runtime Engine"</div>
+                    <div class="t-eyebrow">"Runtime"</div>
                     <div style="font-size:30px;font-weight:700;margin-top:6px;color:var(--green);">"Wasm"</div>
-                    <div class="t-sub" style="margin-top:4px;">"Zero-copy Rust core"</div>
                 </div>
             </div>
 
             // Main Split: Gauge + Blockers
             <div class="grid-split">
                 <div class="apple-card" style="display:flex;flex-direction:column;justify-content:space-between;">
-                    <div>
-                        <div class="t-eyebrow">"Release 2.8.0"</div>
-                        <h2 class="t-title-2" style="margin-top:4px;">"Launch Readiness"</h2>
-                    </div>
+                    <h2 class="t-title-2">"Release 2.8.0"</h2>
                     <ReadinessGauge score=readiness_score />
                     <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;">
                         <button
@@ -157,17 +150,14 @@ fn OverviewScreen(
                                 set_screen.set(ScreenId::Readiness);
                             }
                         >
-                            "Open Release Guardian"
+                            "Release Guardian"
                         </button>
                     </div>
                 </div>
 
                 <div class="apple-card">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                        <div>
-                            <div class="t-eyebrow">"Active Signals"</div>
-                            <h2 class="t-title-2" style="margin-top:4px;">"Top Correlated Blockers"</h2>
-                        </div>
+                        <h2 class="t-title-2">"Blockers"</h2>
                         <button
                             class="btn btn-ghost"
                             on:click=move |_| {
@@ -175,7 +165,7 @@ fn OverviewScreen(
                                 set_screen.set(ScreenId::Risks);
                             }
                         >
-                            "View All →"
+                            "All →"
                         </button>
                     </div>
 
@@ -205,7 +195,7 @@ fn OverviewScreen(
                                             <div style="font-size:14px;font-weight:600;color:var(--label);margin-top:4px;">
                                                 {risk.title}
                                             </div>
-                                            <div class="t-sub">{format!("{} • Owner: {}", risk.service, risk.owner)}</div>
+                                            <div class="t-sub">{risk.service}</div>
                                         </div>
                                         <span style="color:var(--label-tertiary);font-size:18px;">"›"</span>
                                     </button>
@@ -616,9 +606,7 @@ fn ReadinessScreen(
         <div class="anim-enter" style="display:flex;flex-direction:column;gap:20px;">
             <div class="grid-split">
                 <div class="apple-card">
-                    <div class="t-eyebrow">"What-If Sandbox"</div>
-                    <h2 class="t-title-2" style="margin-top:4px;">"Simulate Remediation Impact"</h2>
-                    <p class="t-sub" style="margin-top:6px;">"Toggle candidate risk mitigations to preview CAB gate eligibility."</p>
+                    <h2 class="t-title-2">"What-If Sandbox"</h2>
 
                     <div class="apple-list" style="margin-top:14px;">
                         <For
@@ -714,11 +702,8 @@ fn ReadinessScreen(
             <Show when=move || cab_open.get() fallback=|| ()>
                 <div class="modal-backdrop" on:click=move |_| set_cab_open.set(false)>
                     <div class="modal-sheet anim-sheet" on:click=move |ev| ev.stop_propagation()>
-                        <div class="t-eyebrow">"Change Advisory Board"</div>
-                        <h3 class="t-title-2" style="margin-top:4px;">"Release 2.8.0 Attestation"</h3>
-                        <p class="t-sub" style="margin-top:8px;line-height:1.5;">
-                            "Attesting records the current Rust/Wasm telemetry snapshot, ADR compliance state, and simulated delta into the immutable release ledger."
-                        </p>
+                        <h3 class="t-title-2">"Release 2.8.0 Attestation"</h3>
+                        <p class="t-sub" style="margin-top:8px;">"Sign off current readiness snapshot."</p>
                         <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
                             <button class="btn btn-secondary" on:click=move |_| set_cab_open.set(false)>"Close"</button>
                             <button
@@ -841,7 +826,6 @@ fn DecisionsScreen(sound_enabled: ReadSignal<bool>) -> impl IntoView {
                                     <span class=badge>{adr.status}</span>
                                 </div>
                                 <h3 class="t-headline" style="margin-top:8px;">{adr.title}</h3>
-                                <p class="t-sub" style="margin-top:6px;line-height:1.5;">{adr.decision_text}</p>
                             </div>
                             <button
                                 class="btn btn-secondary"
@@ -850,7 +834,7 @@ fn DecisionsScreen(sound_enabled: ReadSignal<bool>) -> impl IntoView {
                                     set_selected_adr.set(Some(adr_click.clone()));
                                 }
                             >
-                                "Inspect Conflict Diff"
+                                "View Diff"
                             </button>
                         </div>
                     }
@@ -898,8 +882,7 @@ fn ActionsScreen(
     view! {
         <div class="anim-enter grid-split">
             <div class="apple-card">
-                <div class="t-eyebrow">"Mutating Operations"</div>
-                <h2 class="t-title-2" style="margin-top:4px;margin-bottom:12px;">"Action Center"</h2>
+                <h2 class="t-title-2" style="margin-bottom:12px;">"Actions"</h2>
 
                 <div class="apple-list">
                     <For
@@ -916,8 +899,7 @@ fn ActionsScreen(
                                             <span style="font-size:14px;font-weight:600;">{act.title}</span>
                                             <SeverityBadge severity=act.priority />
                                         </div>
-                                        <div class="t-sub" style="margin-top:4px;">{act.description}</div>
-                                        <div class="t-sub" style="margin-top:4px;color:var(--accent);">{format!("{} • {}", act.target, act.delta)}</div>
+                                        <div class="t-sub" style="margin-top:4px;color:var(--accent);">{format!("{} · {}", act.target, act.delta)}</div>
                                     </div>
                                     <Show
                                         when=move || !done()
@@ -974,15 +956,12 @@ fn SettingsScreen(
     view! {
         <div class="anim-enter" style="max-width:720px;display:flex;flex-direction:column;gap:18px;">
             <div>
-                <div class="apple-section-header">"Experience & Audio"</div>
+                <div class="apple-section-header">"Preferences"</div>
                 <div class="apple-list">
                     <div class="apple-list-row">
                         <div style="display:flex;align-items:center;gap:12px;">
                             <span class="apple-list-row-icon" style="background:var(--accent);">"♪"</span>
-                            <div>
-                                <div style="font-size:14.5px;font-weight:600;">"Tactile Web Audio"</div>
-                                <div class="t-sub">"Native Rust/Wasm AudioContext micro-interactions"</div>
-                            </div>
+                            <span style="font-size:14.5px;font-weight:600;">"Tactile Audio"</span>
                         </div>
                         <button
                             class="apple-switch"
@@ -997,10 +976,7 @@ fn SettingsScreen(
                     <div class="apple-list-row">
                         <div style="display:flex;align-items:center;gap:12px;">
                             <span class="apple-list-row-icon" style="background:var(--orange);">"⌘"</span>
-                            <div>
-                                <div style="font-size:14.5px;font-weight:600;">"Sandbox Dry-Run Mode"</div>
-                                <div class="t-sub">"Simulate GitHub, Jira & Slack mutations locally"</div>
-                            </div>
+                            <span style="font-size:14.5px;font-weight:600;">"Sandbox Mode"</span>
                         </div>
                         <button
                             class="apple-switch"

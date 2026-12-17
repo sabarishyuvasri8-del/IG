@@ -102,16 +102,13 @@ fn App() -> impl IntoView {
 
                 <div class="main-col">
                     <header class="toolbar apple-glass-bar">
-                        <div>
-                            <h1 style="margin:0;font-size:17px;font-weight:700;letter-spacing:-0.015em;">
-                                {move || active_screen.get().title()}
-                            </h1>
-                            <div class="t-sub">{move || active_screen.get().subtitle()}</div>
-                        </div>
+                        <h1 style="margin:0;font-size:17px;font-weight:700;letter-spacing:-0.015em;">
+                            {move || active_screen.get().title()}
+                        </h1>
 
                         <div style="display:flex;align-items:center;gap:8px;">
                             <span class="badge badge-blue">
-                                {move || format!("Readiness {}%", readiness_score.get())}
+                                {move || format!("{}%", readiness_score.get())}
                             </span>
                             <button
                                 class="btn btn-secondary"
@@ -120,7 +117,7 @@ fn App() -> impl IntoView {
                                     set_show_landing.set(true);
                                 }
                             >
-                                "Overview Page"
+                                "Home"
                             </button>
                         </div>
                     </header>
