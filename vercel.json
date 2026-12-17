@@ -1,8 +1,7 @@
 {
-  "buildCommand": "cd static/frontend && npm install && npm run build",
-  "outputDirectory": "static/frontend/dist",
+  "buildCommand": "",
+  "outputDirectory": "rust-web/dist",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
-

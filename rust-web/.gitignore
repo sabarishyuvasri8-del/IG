@@ -1,5 +1,6 @@
 /target
 /dist/.vercel
 /dist/.env.local
+/dist/.trunk-lock
 .vercel
 .env.local

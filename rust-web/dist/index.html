@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0c" />
+    <meta
+      name="description"
+      content="SENTINEL — Release verification and risk intelligence."
+    />
+    <title>SENTINEL</title>
+    
+    <link rel="stylesheet" href="/apple-3d7ae4f226896431.css" integrity="sha384-nScq09qcAWvlo8qoHu8l6e2kAD/J+2Q/JnlvpAxhEnC8Pf7Xa8sxtXt7SEOHh2eH"/>
+    
+<script type="module">
+import init, * as bindings from '/sentinel-rust-web-509fbadae07df8e9.js';
+
+const wasm = await init({ module_or_path: '/sentinel-rust-web-19e70ff84342039a_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <link rel="modulepreload" href="/sentinel-rust-web-509fbadae07df8e9.js" crossorigin="anonymous" integrity="sha384-F0zNCfzL5681xAtUGaSKp1zl+Oa45sDC3ne7bejr/evJrKpl8ARyar2gvZ0pNpLo"><link rel="preload" href="/sentinel-rust-web-19e70ff84342039a_bg.wasm" crossorigin="anonymous" integrity="sha384-dMgwbwwBSH2U/qiBw7eUWEXaEQmvLxU0F+NQDN88LhXzaqdr4oNdFUsMWdUDXH3t" as="fetch" type="application/wasm"></head>
+  <body>
+    <div id="app"></div>
+  </body>
+</html>
