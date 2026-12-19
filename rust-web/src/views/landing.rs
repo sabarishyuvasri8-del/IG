@@ -295,15 +295,15 @@ pub fn LandingPage(
                                 <span>"Open MCP server"</span>
                                 <LineIcon kind=IconKind::ArrowRight />
                             </button>
-                            <a
-                                href="#how-it-works"
+                            <button
                                 class="btn btn-secondary btn-pill"
                                 on:click=move |_| {
-                                    play_sound(SoundEffect::Click, sound_enabled.get());
+                                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                                    on_enter_cockpit.run(ScreenId::Overview);
                                 }
                             >
                                 "See how it works"
-                            </a>
+                            </button>
                         </div>
 
                         <div style="margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-top:20px;border-top:0.5px solid var(--separator);">
