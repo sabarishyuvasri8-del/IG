@@ -62,6 +62,7 @@ fn App() -> impl IntoView {
     let (mcp_url, set_mcp_url) = signal(load_saved_url());
     let (mcp_token, set_mcp_token) = signal(String::new());
     let (mcp_status, set_mcp_status) = signal(McpStatus::Disconnected);
+    let (mcp_hydrated, set_mcp_hydrated) = signal(false);
     let mcp_req_seq = StoredValue::new(0u64);
 
     // Dynamic domain dataset (hydrates from MCP server when connected; defaults to demo benchmark)
@@ -189,6 +190,7 @@ fn App() -> impl IntoView {
                     set_completed_action_ids.set(Vec::new());
                     set_what_if_ids.set(Vec::new());
                     set_cab_signed.set(false);
+                    set_mcp_hydrated.set(true);
                     set_mcp_status.set(McpStatus::Connected {
                         mode: snap.mode,
                         site_url: snap.site_url,
@@ -210,6 +212,7 @@ fn App() -> impl IntoView {
     let on_disconnect_mcp = Callback::new(move |_: ()| {
         let next_seq = mcp_req_seq.get_value().wrapping_add(1);
         mcp_req_seq.set_value(next_seq);
+        set_mcp_hydrated.set(false);
         set_mcp_status.set(McpStatus::Disconnected);
         set_base_score.set(61);
         set_risks.set(initial_risks());
@@ -544,6 +547,7 @@ fn App() -> impl IntoView {
                 token=mcp_token
                 set_token=set_mcp_token
                 status=mcp_status
+                hydrated=mcp_hydrated
                 sound_enabled=sound_enabled
                 on_connect=on_connect_mcp
                 on_disconnect=on_disconnect_mcp

@@ -244,7 +244,7 @@ fn OverviewScreen(
                     <div class="apple-list" style="margin-top:12px;border:0;box-shadow:none;">
                         <For
                             each=move || risks.get()
-                            key=|r| r.id.clone()
+                            key=|r| format!("{}|{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.score, r.impact_delta)
                             children=move |risk| {
                                 let rid = risk.id.clone();
                                 let aid = risk.action_id.clone();
@@ -312,7 +312,7 @@ fn OverviewScreen(
                     <div class="apple-list" style="border:0;box-shadow:none;">
                         <For
                             each=move || services.get()
-                            key=|s| s.name.clone()
+                            key=|s| format!("{}|{}|{}|{}", s.name, s.latency_ms, s.readiness, s.status)
                             children=move |svc| {
                                 let act_opt = svc.action_id.clone();
                                 let act_click = svc.action_id.clone();
@@ -360,7 +360,7 @@ fn OverviewScreen(
                     <div class="apple-list" style="border:0;box-shadow:none;">
                         <For
                             each=move || audit_logs.get()
-                            key=|log| log.id
+                            key=|log| format!("{}|{}|{}|{}|{}", log.id, log.timestamp, log.target, log.outcome, log.action)
                             children=move |log| {
                                 view! {
                                     <button
@@ -497,7 +497,7 @@ fn RisksScreen(
                     >
                         <For
                             each=move || filtered_risks.get()
-                            key=|r| r.id.clone()
+                            key=|r| format!("{}|{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.score, r.impact_delta)
                             children=move |risk| {
                                 let rid = risk.id.clone();
                                 let rid_cmp = rid.clone();
@@ -865,7 +865,7 @@ fn ReadinessScreen(
                     <div class="apple-list" style="margin-top:14px;background:var(--bg-grouped);">
                         <For
                             each=move || risks.get()
-                            key=|r| r.id.clone()
+                            key=|r| format!("{}|{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.score, r.impact_delta)
                             children=move |risk| {
                                 let rid = risk.id.clone();
                                 let rid_check = rid.clone();
@@ -936,7 +936,7 @@ fn ReadinessScreen(
                 <div class="apple-list" style="border:0;box-shadow:none;">
                     <For
                         each=move || actions.get()
-                        key=|a| a.id.clone()
+                        key=|a| format!("{}|{}|{}|{}|{}", a.id, a.target, a.title, a.points, a.channel)
                         children=move |act| {
                             let aid = act.id.clone();
                             let done = Signal::derive(move || completed_action_ids.get().contains(&aid));
@@ -1033,7 +1033,7 @@ fn InvestigatorScreen(
                 <div class="apple-segmented">
                     <For
                         each=move || risks.get()
-                        key=|r| r.id.clone()
+                        key=|r| format!("{}|{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.score, r.impact_delta)
                         children=move |risk| {
                             let rid = risk.id.clone();
                             let rid_cmp = rid.clone();
@@ -1147,7 +1147,7 @@ fn DecisionsScreen(
             <div class="apple-list">
                 <For
                     each=move || decisions.get()
-                    key=|d| d.id.clone()
+                    key=|d| format!("{}|{}|{}|{}", d.id, d.title, d.status, d.runtime_text)
                     children=move |adr| {
                         let adr_click = adr.clone();
                         let aid = adr.action_id.clone();
@@ -1322,7 +1322,7 @@ fn ActionsScreen(
                 <div class="apple-list" style="border:0;box-shadow:none;">
                     <For
                         each=move || actions.get()
-                        key=|a| a.id.clone()
+                        key=|a| format!("{}|{}|{}|{}|{}", a.id, a.target, a.title, a.points, a.channel)
                         children=move |act| {
                             let aid = act.id.clone();
                             let done = Signal::derive(move || completed_action_ids.get().contains(&aid));
@@ -1416,7 +1416,7 @@ fn ActionsScreen(
                 <div class="apple-list" style="border:0;box-shadow:none;">
                     <For
                         each=move || audit_logs.get()
-                        key=|l| l.id
+                        key=|l| format!("{}|{}|{}|{}|{}", l.id, l.timestamp, l.target, l.outcome, l.action)
                         children=move |log| {
                             view! {
                                 <div class="apple-list-row">

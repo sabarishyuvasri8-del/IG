@@ -161,7 +161,7 @@ export class AtlassianClient {
       const safeRelease = escapeJqlValue(releaseName.trim());
       const jql = `project = "${safeProject}" AND fixVersion = "${safeRelease}"`;
       const res = await this.request<any>(
-        `/rest/api/3/search?jql=${encodeURIComponent(jql)}&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
+        `/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}&maxResults=50&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
       );
 
       if (res.issues && res.issues.length > 0) {
@@ -187,7 +187,7 @@ export class AtlassianClient {
       // If no release-tagged issues, query latest open issues
       const fallbackJql = `project = "${safeProject}" ORDER BY updated DESC`;
       const fallbackRes = await this.request<any>(
-        `/rest/api/3/search?jql=${encodeURIComponent(fallbackJql)}&maxResults=20&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
+        `/rest/api/3/search/jql?jql=${encodeURIComponent(fallbackJql)}&maxResults=20&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
       );
 
       return (fallbackRes.issues || []).map((iss: any) => ({
@@ -231,7 +231,7 @@ export class AtlassianClient {
 
     try {
       const res = await this.request<any>(
-        `/rest/api/3/search?jql=${encodeURIComponent(jql)}&maxResults=${safeMax}&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions,created,updated`
+        `/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}&maxResults=${safeMax}&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions,created,updated`
       );
 
       return (res.issues || []).map((iss: any) => ({

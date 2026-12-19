@@ -55,37 +55,35 @@ pub fn LandingPage(
         dispose_scene();
     });
 
-    let is_resolved = move |act_id: &'static str| {
+    let is_resolved = move |act_id: &str| {
         completed_action_ids.get().contains(&act_id.to_string())
-    };
-    let is_sim_or_done = move |act_id: &'static str, risk_id: &'static str| {
-        is_resolved(act_id) || what_if_ids.get().contains(&risk_id.to_string())
     };
 
     let active_blocker_count = Signal::derive(move || {
         let done = completed_action_ids.get();
-        ["act-1", "act-2", "act-3", "act-4"]
+        risks
+            .get()
             .iter()
-            .filter(|id| !done.contains(&id.to_string()))
+            .filter(|r| !done.contains(&r.action_id))
             .count()
     });
 
     let adr_drift_count = Signal::derive(move || {
         let done = completed_action_ids.get();
-        ["act-1", "act-2"]
+        risks
+            .get()
             .iter()
-            .filter(|id| !done.contains(&id.to_string()))
+            .filter(|r| r.adr_id.is_some() && !done.contains(&r.action_id))
             .count()
     });
 
-    let toggle_sim = move |risk_id: &'static str| {
+    let toggle_sim = move |risk_id: String| {
         play_sound(SoundEffect::Toggle, sound_enabled.get());
         set_what_if_ids.update(|list| {
-            let key = risk_id.to_string();
-            if let Some(pos) = list.iter().position(|x| x == &key) {
+            if let Some(pos) = list.iter().position(|x| x == &risk_id) {
                 list.remove(pos);
             } else {
-                list.push(key);
+                list.push(risk_id);
             }
         });
     };
@@ -388,62 +386,50 @@ pub fn LandingPage(
                                 </div>
 
                                 <div class="apple-list" style="background:var(--bg-grouped);">
-                                    <div class="apple-list-row" style="padding:10px 12px;">
-                                        <div>
-                                            <div style="font-size:13px;font-weight:500;">"Auth TTL 24h"</div>
-                                            <div class="t-meta mono">"AUTH-104 · +14%"</div>
-                                        </div>
-                                        <Show
-                                            when=move || !is_resolved("act-1")
-                                            fallback=|| view! { <span class="badge badge-green">"Done"</span> }
-                                        >
-                                            <button
-                                                class="apple-switch"
-                                                role="switch"
-                                                aria-checked={move || is_sim_or_done("act-1", "r1").to_string()}
-                                                aria-label="Auth TTL 24h"
-                                                on:click=move |_| toggle_sim("r1")
-                                            ></button>
-                                        </Show>
-                                    </div>
-
-                                    <div class="apple-list-row" style="padding:10px 12px;">
-                                        <div>
-                                            <div style="font-size:13px;font-weight:500;">"Postgres idempotency"</div>
-                                            <div class="t-meta mono">"PAY-209 · +11%"</div>
-                                        </div>
-                                        <Show
-                                            when=move || !is_resolved("act-2")
-                                            fallback=|| view! { <span class="badge badge-green">"Done"</span> }
-                                        >
-                                            <button
-                                                class="apple-switch"
-                                                role="switch"
-                                                aria-checked={move || is_sim_or_done("act-2", "r2").to_string()}
-                                                aria-label="Postgres idempotency"
-                                                on:click=move |_| toggle_sim("r2")
-                                            ></button>
-                                        </Show>
-                                    </div>
-
-                                    <div class="apple-list-row" style="padding:10px 12px;">
-                                        <div>
-                                            <div style="font-size:13px;font-weight:500;">"Canary header"</div>
-                                            <div class="t-meta mono">"QA-88 · +4%"</div>
-                                        </div>
-                                        <Show
-                                            when=move || !is_resolved("act-4")
-                                            fallback=|| view! { <span class="badge badge-green">"Done"</span> }
-                                        >
-                                            <button
-                                                class="apple-switch"
-                                                role="switch"
-                                                aria-checked={move || is_sim_or_done("act-4", "r4").to_string()}
-                                                aria-label="Canary header"
-                                                on:click=move |_| toggle_sim("r4")
-                                            ></button>
-                                        </Show>
-                                    </div>
+                                    <For
+                                        each={move || risks.get().into_iter().take(3).collect::<Vec<_>>()}
+                                        key=|r| format!("{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.impact_delta)
+                                        children=move |risk| {
+                                            let rid = risk.id.clone();
+                                            let aid = risk.action_id.clone();
+                                            let rid_toggle = rid.clone();
+                                            let rid_aria = rid.clone();
+                                            let aid_aria = aid.clone();
+                                            let label_text = risk.title.clone();
+                                            let meta_text = format!("{} · +{}%", risk.ticket, risk.impact_delta);
+                                            view! {
+                                                <div class="apple-list-row" style="padding:10px 12px;gap:12px;">
+                                                    <div style="min-width:0;flex:1;">
+                                                        <div style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{label_text.clone()}</div>
+                                                        <div class="t-meta mono">{meta_text}</div>
+                                                    </div>
+                                                    <Show
+                                                        when=move || !completed_action_ids.get().contains(&aid)
+                                                        fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                                    >
+                                                        <button
+                                                            class="apple-switch"
+                                                            role="switch"
+                                                            aria-checked={
+                                                                let aid_c = aid_aria.clone();
+                                                                let rid_c = rid_aria.clone();
+                                                                move || {
+                                                                    let active = completed_action_ids.get().contains(&aid_c)
+                                                                        || what_if_ids.get().contains(&rid_c);
+                                                                    active.to_string()
+                                                                }
+                                                            }
+                                                            aria-label=label_text.clone()
+                                                            on:click={
+                                                                let rid_c = rid_toggle.clone();
+                                                                move |_| toggle_sim(rid_c.clone())
+                                                            }
+                                                        ></button>
+                                                    </Show>
+                                                </div>
+                                            }
+                                        }
+                                    />
                                 </div>
                             </div>
                         </div>
@@ -683,7 +669,7 @@ pub fn LandingPage(
                         <div class="apple-list" style="background:var(--bg-grouped);">
                             <For
                                 each=move || risks.get()
-                                key=|r| r.id.clone()
+                                key=|r| format!("{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.impact_delta)
                                 children=move |risk| {
                                     let rid_view = StoredValue::new(risk.id.clone());
                                     let rid_trace = risk.id.clone();

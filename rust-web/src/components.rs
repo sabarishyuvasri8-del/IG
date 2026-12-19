@@ -611,6 +611,7 @@ pub fn McpConnectModal(
     token: ReadSignal<String>,
     set_token: WriteSignal<String>,
     status: ReadSignal<McpStatus>,
+    hydrated: ReadSignal<bool>,
     sound_enabled: ReadSignal<bool>,
     on_connect: Callback<()>,
     on_disconnect: Callback<()>,
@@ -644,6 +645,7 @@ pub fn McpConnectModal(
                     </p>
 
                     <form
+                        novalidate
                         on:submit=move |ev| {
                             ev.prevent_default();
                             if !matches!(status.get_untracked(), McpStatus::Connecting) {
@@ -713,7 +715,7 @@ pub fn McpConnectModal(
 
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px;flex-wrap:wrap;">
                             <Show
-                                when={move || matches!(status.get(), McpStatus::Connected { .. })}
+                                when={move || hydrated.get() || matches!(status.get(), McpStatus::Connected { .. })}
                                 fallback=|| view! { <span></span> }
                             >
                                 <button
