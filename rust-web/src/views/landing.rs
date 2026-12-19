@@ -289,22 +289,21 @@ pub fn LandingPage(
                                 class="btn btn-primary btn-pill"
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Success, sound_enabled.get());
-                                    on_enter_cockpit.run(ScreenId::Overview);
+                                    on_open_mcp.run(());
                                 }
                             >
-                                <span>"Open cockpit"</span>
+                                <span>"Open MCP server"</span>
                                 <LineIcon kind=IconKind::ArrowRight />
                             </button>
-                            <button
+                            <a
+                                href="#how-it-works"
                                 class="btn btn-secondary btn-pill"
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Click, sound_enabled.get());
-                                    on_open_cmd.run(());
                                 }
                             >
-                                <span>"Quick jump"</span>
-                                <span class="keycap">"⌘K"</span>
-                            </button>
+                                "See how it works"
+                            </a>
                         </div>
 
                         <div style="margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-top:20px;border-top:0.5px solid var(--separator);">
@@ -570,7 +569,7 @@ pub fn LandingPage(
                 </section>
 
                 // Section 3: Interactive 5-Step Pipeline Rail + Live Detail Readout
-                <section class="apple-card scroll-reveal" style="margin-top:28px;padding:20px;">
+                <section id="how-it-works" class="apple-card scroll-reveal" style="margin-top:28px;padding:20px;scroll-margin-top:80px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
                         <h2 class="t-title-2">"How verification runs"</h2>
                         <span class="t-meta mono">"5-stage deterministic pipeline"</span>
