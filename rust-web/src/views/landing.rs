@@ -1,16 +1,14 @@
 use leptos::prelude::*;
 
 use crate::audio::{play_sound, SoundEffect};
-use crate::components::{McpStatusPill, ReadinessGauge};
+use crate::components::ReadinessGauge;
 use crate::data::{RecommendedAction, RiskItem, ScreenId};
 use crate::icons::{IconKind, LineIcon};
-use crate::mcp::McpStatus;
 
 #[component]
 pub fn LandingPage(
     risks: ReadSignal<Vec<RiskItem>>,
     actions: ReadSignal<Vec<RecommendedAction>>,
-    mcp_status: ReadSignal<McpStatus>,
     on_open_mcp: Callback<()>,
     on_enter_cockpit: Callback<ScreenId>,
     on_select_risk: Callback<String>,
@@ -227,7 +225,6 @@ pub fn LandingPage(
                     </div>
 
                     <div style="display:flex;align-items:center;gap:4px;">
-                        <McpStatusPill status=mcp_status on_click=on_open_mcp />
                         <button
                             class="icon-btn"
                             title="Command palette (⌘K)"

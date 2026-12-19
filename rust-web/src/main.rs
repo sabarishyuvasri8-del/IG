@@ -353,7 +353,6 @@ fn App() -> impl IntoView {
                         <LandingPage
                             risks=risks
                             actions=actions
-                            mcp_status=mcp_status
                             on_open_mcp=open_mcp_cb
                             on_enter_cockpit=go_cockpit
                             on_select_risk=on_select_risk
