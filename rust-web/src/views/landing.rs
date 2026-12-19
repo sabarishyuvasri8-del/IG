@@ -471,7 +471,7 @@ pub fn LandingPage(
                             </div>
 
                             <div class="node-chip-grid">
-                                {orbital_nodes.into_iter().map(|(id, label, act_opt, _risk_id)| {
+                                {orbital_nodes.into_iter().map(|(id, label, _act_opt, _risk_id)| {
                                     let id_str = id.to_string();
                                     let id_cmp = id_str.clone();
                                     let is_pressed = Signal::derive(move || active_node.get() == id_cmp);
@@ -484,23 +484,6 @@ pub fn LandingPage(
                                                 set_active_node.set(id_str.clone());
                                             }
                                         >
-                                            <span
-                                                class="status-dot"
-                                                style:background={move || {
-                                                    match act_opt {
-                                                        None => "var(--green)",
-                                                        Some(aid) => {
-                                                            if completed_action_ids.get().contains(&aid.to_string()) {
-                                                                "var(--green)"
-                                                            } else if id == "auth" || id == "billing" {
-                                                                "var(--red)"
-                                                            } else {
-                                                                "var(--orange)"
-                                                            }
-                                                        }
-                                                    }
-                                                }}
-                                            ></span>
                                             <span>{label}</span>
                                         </button>
                                     }
