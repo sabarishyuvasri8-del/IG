@@ -170,10 +170,21 @@ pub fn LandingPage(
             <div class="scroll-progress" aria-hidden="true"></div>
 
             <div class="landing-foreground">
-                // Floating Liquid Glass Navigation Bar (fixed at top, never scrolls away)
+                // Optical Liquid Glass refraction filter (inline SVG, 0px layout footprint)
+                <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+                    <defs>
+                        <filter id="sentinel-liquid-refract" x="-8%" y="-20%" width="116%" height="140%" color-interpolation-filters="sRGB">
+                            <feTurbulence type="fractalNoise" baseFrequency="0.014 0.038" numOctaves="2" seed="7" result="noise" />
+                            <feGaussianBlur in="noise" stdDeviation="1.4" result="smoothNoise" />
+                            <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="11" xChannelSelector="R" yChannelSelector="G" />
+                        </filter>
+                    </defs>
+                </svg>
+
+                // Pure Liquid Glass Floating Navigation Bar (fixed at top, never scrolls away)
                 <header style="position:fixed;top:12px;left:0;right:0;z-index:50;padding:0 16px;pointer-events:none;">
                     <div
-                        class="apple-glass"
+                        class="liquid-glass-nav"
                         style="max-width:1120px;margin:0 auto;border-radius:var(--r-pill);padding:6px 8px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:auto;"
                     >
                         <button

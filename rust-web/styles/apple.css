@@ -233,11 +233,186 @@ code, pre, kbd, .mono {
   backdrop-filter: blur(22px) saturate(160%);
 }
 
+/* Pure Optical Liquid Glass Navbar (iOS 26 / macOS Tahoe style) */
+.liquid-glass-nav {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(255, 255, 255, 0.30) 48%,
+      rgba(244, 246, 252, 0.42) 100%
+    );
+  -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.06);
+  backdrop-filter: blur(18px) saturate(210%) brightness(1.06);
+  backdrop-filter: url(#sentinel-liquid-refract) blur(16px) saturate(210%) brightness(1.06);
+  border: 0.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 15, 22, 0.08),
+    inset 0 0 22px rgba(255, 255, 255, 0.42),
+    0 12px 36px -8px rgba(0, 0, 0, 0.14),
+    0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+/* Curved top optical sheen / lens caustic */
+.liquid-glass-nav::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.22) 32%,
+    rgba(255, 255, 255, 0.06) 62%,
+    rgba(255, 255, 255, 0.65) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.liquid-glass-nav::after {
+  content: "";
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 1px;
+  height: 52%;
+  border-radius: 999px 999px 60% 60% / 100% 100% 35% 35%;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.liquid-glass-nav > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Dark theme smoked optical crystal calibration */
+html[data-theme="dark"] .liquid-glass-nav {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.05) 48%,
+      rgba(255, 255, 255, 0.09) 100%
+    );
+  -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.14);
+  backdrop-filter: blur(18px) saturate(210%) brightness(1.14);
+  backdrop-filter: url(#sentinel-liquid-refract) blur(16px) saturate(210%) brightness(1.14);
+  border: 0.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 24px rgba(255, 255, 255, 0.07),
+    0 18px 44px -10px rgba(0, 0, 0, 0.62),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .liquid-glass-nav::before {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.10) 34%,
+    rgba(255, 255, 255, 0.04) 64%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+}
+
+html[data-theme="dark"] .liquid-glass-nav::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.20) 0%,
+    rgba(255, 255, 255, 0.0) 100%
+  );
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .liquid-glass-nav {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.05) 48%,
+        rgba(255, 255, 255, 0.09) 100%
+      );
+    -webkit-backdrop-filter: blur(18px) saturate(210%) brightness(1.14);
+    backdrop-filter: blur(18px) saturate(210%) brightness(1.14);
+    backdrop-filter: url(#sentinel-liquid-refract) blur(16px) saturate(210%) brightness(1.14);
+    border: 0.5px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 0 24px rgba(255, 255, 255, 0.07),
+      0 18px 44px -10px rgba(0, 0, 0, 0.62),
+      0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  html:not([data-theme="light"]) .liquid-glass-nav::before {
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(255, 255, 255, 0.10) 34%,
+      rgba(255, 255, 255, 0.04) 64%,
+      rgba(255, 255, 255, 0.28) 100%
+    );
+  }
+  html:not([data-theme="light"]) .liquid-glass-nav::after {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.20) 0%,
+      rgba(255, 255, 255, 0.0) 100%
+    );
+  }
+}
+
+/* Recessed liquid glass segmented control inside the navbar */
+.liquid-glass-nav .apple-segmented {
+  background: rgba(120, 120, 128, 0.14);
+  border: 0.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+  border-radius: var(--r-pill);
+}
+
+.liquid-glass-nav .apple-segmented button {
+  border-radius: var(--r-pill);
+}
+
+.liquid-glass-nav .apple-segmented button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 2px 8px rgba(0, 0, 0, 0.10);
+}
+
+html[data-theme="dark"] .liquid-glass-nav .apple-segmented {
+  background: rgba(0, 0, 0, 0.22);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="dark"] .liquid-glass-nav .apple-segmented button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
 @media (prefers-reduced-transparency: reduce) {
-  .apple-glass, .apple-glass-bar {
+  .apple-glass, .apple-glass-bar, .liquid-glass-nav {
     background: var(--bg-elevated);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+  .liquid-glass-nav::before,
+  .liquid-glass-nav::after {
+    display: none;
   }
 }
 
