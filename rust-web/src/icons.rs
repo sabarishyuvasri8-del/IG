@@ -21,6 +21,8 @@ pub enum IconKind {
     Check,
     RotateCcw,
     Copy,
+    Sun,
+    Moon,
 }
 
 #[component]
@@ -52,6 +54,8 @@ pub fn LineIcon(kind: IconKind) -> impl IntoView {
         IconKind::Check => "M3.2 8.2 6.4 11.4 12.8 4.6",
         IconKind::RotateCcw => "M3.2 6.5A5 5 0 1 1 4.5 11M3 3.5v3h3",
         IconKind::Copy => "M5.5 5.5h7v7h-7v-7Zm-2 4.5V3.5a1 1 0 0 1 1-1H11",
+        IconKind::Sun => "M8 5a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0-3v1.3m0 9.4V14M2 8h1.3m9.4 0H14M3.76 3.76l.92.92m6.64 6.64.92.92M12.24 3.76l-.92.92m-6.64 6.64-.92.92",
+        IconKind::Moon => "M13.2 9.9A5.5 5.5 0 0 1 6.1 2.8a5.5 5.5 0 1 0 7.1 7.1Z",
     };
 
     view! {

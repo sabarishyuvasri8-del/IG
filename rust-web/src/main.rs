@@ -39,6 +39,23 @@ fn App() -> impl IntoView {
     let (sound_enabled, set_sound_enabled) = signal(true);
     let (sandbox_mode, set_sandbox_mode) = signal(true);
     let (cmd_open, set_cmd_open) = signal(false);
+    let (is_light, set_is_light) = signal(initial_is_light());
+
+    // Apply explicit white/dark theme across the entire website and persist in localStorage
+    Effect::new(move |_| {
+        let light = is_light.get();
+        let theme_str = if light { "light" } else { "dark" };
+        if let Some(win) = web_sys::window() {
+            if let Some(doc) = win.document() {
+                if let Some(el) = doc.document_element() {
+                    let _ = el.set_attribute("data-theme", theme_str);
+                }
+            }
+            if let Ok(Some(storage)) = win.local_storage() {
+                let _ = storage.set_item("sentinel_theme", theme_str);
+            }
+        }
+    });
 
     // MCP connection state (URL saved in localStorage; Bearer token kept in session memory only)
     let (mcp_modal_open, set_mcp_modal_open) = signal(false);
@@ -396,6 +413,8 @@ fn App() -> impl IntoView {
                             projected_score=projected_score
                             sound_enabled=sound_enabled
                             set_sound_enabled=set_sound_enabled
+                            is_light=is_light
+                            set_is_light=set_is_light
                             on_reset=on_reset
                         />
                     }
@@ -420,6 +439,23 @@ fn App() -> impl IntoView {
 
                             <div style="display:flex;align-items:center;gap:8px;">
                                 <McpStatusPill status=mcp_status on_click=open_mcp_cb />
+                                <button
+                                    class="icon-btn"
+                                    title="Toggle white/dark theme"
+                                    aria-label="Toggle theme"
+                                    on:click=move |_| {
+                                        let next = !is_light.get();
+                                        set_is_light.set(next);
+                                        play_sound(SoundEffect::Toggle, sound_enabled.get());
+                                    }
+                                >
+                                    <Show
+                                        when=move || is_light.get()
+                                        fallback=|| view! { <LineIcon kind=IconKind::Sun /> }
+                                    >
+                                        <LineIcon kind=IconKind::Moon />
+                                    </Show>
+                                </button>
                                 <button
                                     class="icon-btn"
                                     title="Command palette (⌘K)"
@@ -528,6 +564,27 @@ fn App() -> impl IntoView {
             />
         </>
     }
+}
+
+fn initial_is_light() -> bool {
+    let Some(win) = web_sys::window() else {
+        return false;
+    };
+    if let Ok(Some(storage)) = win.local_storage() {
+        if let Ok(Some(saved)) = storage.get_item("sentinel_theme") {
+            if saved == "light" {
+                return true;
+            }
+            if saved == "dark" {
+                return false;
+            }
+        }
+    }
+    win.match_media("(prefers-color-scheme: light)")
+        .ok()
+        .flatten()
+        .map(|mq| mq.matches())
+        .unwrap_or(false)
 }
 
 fn main() {

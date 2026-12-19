@@ -79,9 +79,8 @@ const VERTEX_SHADER = /* glsl */ `
     float push = exp(-dist * dist * 0.65) * 0.42;
     pos.xy += normalize(delta + vec2(0.0001)) * push * (1.0 - uReduced);
 
-    // Shift composition right on desktop hero, softly centered while scrolling
-    float shiftX = mix(uMobile > 0.5 ? 0.0 : 1.75, 0.0, stageA);
-    pos.x += shiftX;
+    // Keep particle distillation centered symmetrically behind the monumental hero wordmark
+    pos.x += 0.0;
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPos;
@@ -226,7 +225,7 @@ class SentinelParticleDistillation {
 
     const mqlDark = window.matchMedia('(prefers-color-scheme: dark)');
     const mqlReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    this.themeDark = mqlDark.matches;
+    this.themeDark = this.resolveThemeDark(mqlDark);
     this.reducedMotion = mqlReduce.matches;
 
     let renderer;
@@ -304,11 +303,23 @@ class SentinelParticleDistillation {
         this.scheduleFrame();
       }
     };
-    this._onThemeChange = (e) => {
-      this.themeDark = e.matches;
+    this._onThemeChange = () => {
+      this.themeDark = this.resolveThemeDark(mqlDark);
       this.applyTheme();
       this.renderOnce();
     };
+    this._themeObserver = new MutationObserver(() => {
+      const nextDark = this.resolveThemeDark(mqlDark);
+      if (nextDark !== this.themeDark) {
+        this.themeDark = nextDark;
+        this.applyTheme();
+        this.renderOnce();
+      }
+    });
+    this._themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
     this._onMotionChange = (e) => {
       this.reducedMotion = e.matches;
       this.material.uniforms.uReduced.value = this.reducedMotion ? 1 : 0;
@@ -335,6 +346,13 @@ class SentinelParticleDistillation {
       this.scheduleFrame();
     }
     return true;
+  }
+
+  resolveThemeDark(mqlDark) {
+    const forced = document.documentElement.getAttribute('data-theme');
+    if (forced === 'light') return false;
+    if (forced === 'dark') return true;
+    return mqlDark ? mqlDark.matches : true;
   }
 
   applyTheme() {
@@ -443,6 +461,7 @@ class SentinelParticleDistillation {
     document.removeEventListener('visibilitychange', this._onVisibility);
     if (this._mqlDark) this._mqlDark.removeEventListener('change', this._onThemeChange);
     if (this._mqlReduce) this._mqlReduce.removeEventListener('change', this._onMotionChange);
+    if (this._themeObserver) { this._themeObserver.disconnect(); this._themeObserver = null; }
     if (this.geometry) { this.geometry.dispose(); this.geometry = null; }
     if (this.material) { this.material.dispose(); this.material = null; }
     if (this.renderer) { this.renderer.dispose(); this.renderer = null; }

@@ -22,6 +22,8 @@ pub fn LandingPage(
     projected_score: Signal<i32>,
     sound_enabled: ReadSignal<bool>,
     set_sound_enabled: WriteSignal<bool>,
+    is_light: ReadSignal<bool>,
+    set_is_light: WriteSignal<bool>,
     on_reset: Callback<()>,
 ) -> impl IntoView {
     let (active_node, set_active_node) = signal("auth".to_string());
@@ -223,6 +225,23 @@ pub fn LandingPage(
                         <div style="display:flex;align-items:center;gap:4px;">
                             <button
                                 class="icon-btn"
+                                title="Toggle white/dark theme"
+                                aria-label="Toggle theme"
+                                on:click=move |_| {
+                                    let next = !is_light.get();
+                                    set_is_light.set(next);
+                                    play_sound(SoundEffect::Toggle, sound_enabled.get());
+                                }
+                            >
+                                <Show
+                                    when=move || is_light.get()
+                                    fallback=|| view! { <LineIcon kind=IconKind::Sun /> }
+                                >
+                                    <LineIcon kind=IconKind::Moon />
+                                </Show>
+                            </button>
+                            <button
+                                class="icon-btn"
                                 title="Command palette (⌘K)"
                                 aria-label="Open command palette"
                                 on:click=move |_| {
@@ -265,89 +284,110 @@ pub fn LandingPage(
                 </header>
 
                 <main style="max-width:1120px;margin:0 auto;padding:0 24px 80px;">
-                    // Section 1: Spatial Hero framed beside the live Three.js Release Gate Gyroscope
-                    <section class="spatial-hero anim-enter">
-                        <div style="max-width:480px;">
-                            <h1 class="t-hero">
-                                "Release"
-                                <br />
-                                "certainty"
-                            </h1>
-                            <p class="t-sub" style="margin-top:16px;font-size:16px;line-height:1.55;color:var(--label-2);">
-                                "Correlates pull requests, ADR ceilings, Jira blockers, and canary traces into one deterministic go/no-go gate — compiled in Rust to WebAssembly."
-                            </p>
+                    // Section 1: Centered Monumental Brand Hero with keynote letter motion & live particle distillation
+                    <section class="hero-centered">
+                        <div class="hero-eyebrow anim-enter">
+                            <span
+                                class="status-dot"
+                                style:background={move || if projected_score.get() >= 85 { "var(--green)" } else { "var(--orange)" }}
+                            ></span>
+                            <span>"Release 2.8.0 · Verification Engine"</span>
+                        </div>
 
-                            <div style="margin-top:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                                <button
-                                    class="btn btn-primary btn-pill"
-                                    on:click=move |_| {
-                                        play_sound(SoundEffect::Success, sound_enabled.get());
-                                        on_open_mcp.run(());
+                        <h1 class="hero-wordmark" aria-label="SENTINEL">
+                            {["S", "E", "N", "T", "I", "N", "E", "L"]
+                                .into_iter()
+                                .enumerate()
+                                .map(|(i, ch)| {
+                                    view! {
+                                        <span
+                                            class="hero-wordmark-letter"
+                                            style={format!("--i:{};", i)}
+                                            aria-hidden="true"
+                                        >
+                                            {ch}
+                                        </span>
                                     }
-                                >
-                                    <span>"Open MCP server"</span>
-                                    <LineIcon kind=IconKind::ArrowRight />
-                                </button>
-                                <button
-                                    class="btn btn-secondary btn-pill"
-                                    on:click=move |_| {
-                                        play_sound(SoundEffect::Tab, sound_enabled.get());
-                                        on_enter_cockpit.run(ScreenId::Overview);
-                                    }
-                                >
-                                    "See how it works"
-                                </button>
+                                })
+                                .collect_view()}
+                        </h1>
+
+                        <div class="hero-rule" aria-hidden="true"></div>
+
+                        <p class="hero-tagline anim-enter anim-delay-2">
+                            "Release certainty — distilled from pull requests, ADR policy ceilings, Jira blockers, and canary traces into one deterministic gate."
+                        </p>
+
+                        <div class="hero-actions anim-enter anim-delay-3">
+                            <button
+                                class="btn btn-primary btn-pill"
+                                on:click=move |_| {
+                                    play_sound(SoundEffect::Success, sound_enabled.get());
+                                    on_open_mcp.run(());
+                                }
+                            >
+                                <span>"Open MCP server"</span>
+                                <LineIcon kind=IconKind::ArrowRight />
+                            </button>
+                            <button
+                                class="btn btn-secondary btn-pill"
+                                on:click=move |_| {
+                                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                                    on_enter_cockpit.run(ScreenId::Overview);
+                                }
+                            >
+                                "See how it works"
+                            </button>
+                        </div>
+
+                        <div class="hero-stats anim-enter anim-delay-4">
+                            <div>
+                                <div class="t-stat tabular">{move || active_blocker_count.get()}</div>
+                                <div class="t-meta" style="margin-top:4px;">"Blockers"</div>
                             </div>
-
-                            <div style="margin-top:40px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-top:20px;border-top:0.5px solid var(--separator);">
-                                <div>
-                                    <div class="t-stat tabular">{move || active_blocker_count.get()}</div>
-                                    <div class="t-meta" style="margin-top:4px;">"Blockers"</div>
-                                </div>
-                                <div>
-                                    <div class="t-stat tabular">"6"</div>
-                                    <div class="t-meta" style="margin-top:4px;">"Tier-0 nodes"</div>
-                                </div>
-                                <div>
-                                    <div class="t-stat tabular">{move || adr_drift_count.get()}</div>
-                                    <div class="t-meta" style="margin-top:4px;">"ADR drifts"</div>
-                                </div>
-                                <div>
-                                    <div class="t-stat tabular">"85%"</div>
-                                    <div class="t-meta" style="margin-top:4px;">"Gate floor"</div>
-                                </div>
+                            <div>
+                                <div class="t-stat tabular">"6"</div>
+                                <div class="t-meta" style="margin-top:4px;">"Tier-0 nodes"</div>
+                            </div>
+                            <div>
+                                <div class="t-stat tabular">{move || adr_drift_count.get()}</div>
+                                <div class="t-meta" style="margin-top:4px;">"ADR drifts"</div>
+                            </div>
+                            <div>
+                                <div class="t-stat tabular">"85%"</div>
+                                <div class="t-meta" style="margin-top:4px;">"Gate floor"</div>
                             </div>
                         </div>
 
-                        // Open 3D Stage Column + Compact Floating Liquid Glass Instrument Dock
-                        <div class="spatial-stage-col">
-                            <div id="gate" class="spatial-dock anim-enter anim-delay-1">
-                                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                                    <span class="t-headline">"Release 2.8.0 · Gate"</span>
-                                    <div style="display:flex;align-items:center;gap:8px;">
-                                        <Show
-                                            when=move || !what_if_ids.get().is_empty() || !completed_action_ids.get().is_empty()
-                                            fallback=|| ()
+                        // Centered Interactive Release Gate Card syncing straight into the Particle Field
+                        <div id="gate" class="hero-gate-card anim-enter anim-delay-4">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                                <span class="t-headline">"Release 2.8.0 · Live gate"</span>
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <Show
+                                        when=move || !what_if_ids.get().is_empty() || !completed_action_ids.get().is_empty()
+                                        fallback=|| ()
+                                    >
+                                        <button
+                                            class="icon-btn"
+                                            title="Reset simulation"
+                                            aria-label="Reset simulation"
+                                            on:click=move |_| {
+                                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                                on_reset.run(());
+                                            }
                                         >
-                                            <button
-                                                class="icon-btn"
-                                                title="Reset simulation"
-                                                aria-label="Reset simulation"
-                                                on:click=move |_| {
-                                                    play_sound(SoundEffect::Click, sound_enabled.get());
-                                                    on_reset.run(());
-                                                }
-                                            >
-                                                <LineIcon kind=IconKind::RotateCcw />
-                                            </button>
-                                        </Show>
-                                        <span class="t-meta mono tabular">
-                                            {move || format!("{}%", projected_score.get())}
-                                        </span>
-                                    </div>
+                                            <LineIcon kind=IconKind::RotateCcw />
+                                        </button>
+                                    </Show>
+                                    <span class="t-meta mono tabular">
+                                        {move || format!("{}%", projected_score.get())}
+                                    </span>
                                 </div>
+                            </div>
 
-                                <div style="padding:4px 0 12px;">
+                            <div class="hero-gate-grid">
+                                <div style="padding:4px 0;">
                                     <ReadinessGauge score=projected_score />
                                 </div>
 
