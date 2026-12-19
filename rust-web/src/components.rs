@@ -1,4 +1,5 @@
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
 
 use crate::audio::{play_sound, SoundEffect};
 use crate::data::{RecommendedAction, RiskItem, ScreenId, Severity};
@@ -27,7 +28,7 @@ pub fn ReadinessGauge(score: Signal<i32>) -> impl IntoView {
                 let _ = set_display_score.try_set(val);
             });
             let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(
-                wasm_bindgen::JsCast::unchecked_ref(cb.as_ref()),
+                cb.as_ref().unchecked_ref(),
                 step * 22,
             );
             cb.forget();
@@ -87,7 +88,7 @@ pub fn ReadinessGauge(score: Signal<i32>) -> impl IntoView {
                     stroke-width="10"
                     stroke-linecap="round"
                     stroke-dasharray="263.89"
-                    stroke-dashoffset=move || format!("{:.2}", dash_offset())
+                    stroke-dashoffset={move || format!("{:.2}", dash_offset())}
                     style="transition: stroke-dashoffset 420ms var(--ease), stroke 260ms ease;"
                 />
                 <text
@@ -124,6 +125,7 @@ pub fn ProactiveBanner(
     sound_enabled: ReadSignal<bool>,
     on_request_approve: Callback<RecommendedAction>,
     on_select_screen: Callback<ScreenId>,
+    on_trace_risk: Callback<String>,
     on_reset: Callback<()>,
 ) -> impl IntoView {
     let next_action = Signal::derive(move || {
@@ -161,7 +163,7 @@ pub fn ProactiveBanner(
                     }.into_any()
                 } else if let Some(act) = next_action.get() {
                     let act_btn = act.clone();
-                    let rid = act.risk_id;
+                    let rid = act.risk_id.to_string();
                     view! {
                         <div style="display:flex;align-items:center;gap:10px;min-width:0;">
                             <span class="status-dot" style="background:var(--accent);"></span>
@@ -176,9 +178,8 @@ pub fn ProactiveBanner(
                                 class="btn btn-ghost"
                                 style="height:30px;padding:0 10px;font-size:12.5px;"
                                 on:click=move |_| {
-                                    let _ = rid;
                                     play_sound(SoundEffect::Tab, sound_enabled.get());
-                                    on_select_screen.run(ScreenId::Investigator);
+                                    on_trace_risk.run(rid.clone());
                                 }
                             >
                                 "Trace"
@@ -229,6 +230,45 @@ pub fn NavSidebar(
     pending_count: Signal<usize>,
     on_go_landing: Callback<()>,
 ) -> impl IntoView {
+    let nav_ref = NodeRef::<leptos::html::Nav>::new();
+    let (pill_y, set_pill_y) = signal(0.0f64);
+    let (pill_h, set_pill_h) = signal(36.0f64);
+    let (pill_ready, set_pill_ready) = signal(false);
+
+    // Dynamically measure active nav button so the liquid glass pill + accent rail glide smoothly
+    let measure_active = move || {
+        let Some(nav_el) = nav_ref.get() else {
+            return;
+        };
+        let nav_elem: &web_sys::Element = nav_el.as_ref();
+        if let Ok(Some(active_el)) = nav_elem.query_selector(".nav-item[aria-current=\"page\"]") {
+            let nav_rect = nav_elem.get_bounding_client_rect();
+            let item_rect = active_el.get_bounding_client_rect();
+            let top = (item_rect.top() - nav_rect.top()) + nav_elem.scroll_top() as f64;
+            let height = item_rect.height();
+            let _ = set_pill_y.try_set(top);
+            let _ = set_pill_h.try_set(height);
+            let _ = set_pill_ready.try_set(true);
+        }
+    };
+
+    Effect::new(move |_| {
+        let _active = active.get();
+        let _col = collapsed.get();
+        measure_active();
+        if let Some(win) = web_sys::window() {
+            // Re-measure after sidebar collapse transition completes
+            let cb = wasm_bindgen::closure::Closure::once(move || {
+                measure_active();
+            });
+            let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(
+                cb.as_ref().unchecked_ref(),
+                40,
+            );
+            cb.forget();
+        }
+    });
+
     let nav_items = vec![
         ("Workspace", vec![
             (ScreenId::Overview, "Overview", IconKind::Grid, "1"),
@@ -266,6 +306,7 @@ pub fn NavSidebar(
                 </button>
                 <button
                     class="icon-btn"
+                    title="Toggle sidebar"
                     aria-label="Toggle sidebar"
                     on:click=move |_| {
                         play_sound(SoundEffect::Click, sound_enabled.get());
@@ -281,7 +322,34 @@ pub fn NavSidebar(
                 </button>
             </div>
 
-            <nav class="sidebar-nav" aria-label="Workspace">
+            <nav class="sidebar-nav" aria-label="Workspace" node_ref=nav_ref>
+                <div
+                    class="sidebar-active-pill"
+                    aria-hidden="true"
+                    style={move || {
+                        let op = if pill_ready.get() { "1" } else { "0" };
+                        format!(
+                            "transform: translateY({:.1}px); height: {:.1}px; opacity: {};",
+                            pill_y.get(),
+                            pill_h.get(),
+                            op
+                        )
+                    }}
+                ></div>
+                <div
+                    class="sidebar-active-rail"
+                    aria-hidden="true"
+                    style={move || {
+                        let op = if pill_ready.get() { "1" } else { "0" };
+                        let rail_h = 20.0;
+                        let rail_y = pill_y.get() + (pill_h.get() - rail_h) / 2.0;
+                        format!(
+                            "transform: translateY({:.1}px); height: {:.1}px; opacity: {};",
+                            rail_y, rail_h, op
+                        )
+                    }}
+                ></div>
+
                 <div class="nav-group">
                     <button
                         class="nav-item"
@@ -310,11 +378,11 @@ pub fn NavSidebar(
                                 <div class="nav-group-label">{group_name}</div>
                             </Show>
                             {items.into_iter().map(|(id, label, icon, shortcut)| {
-                                let is_active = move || active.get() == id;
+                                let is_active = Signal::derive(move || active.get() == id);
                                 view! {
                                     <button
                                         class="nav-item"
-                                        attr:aria-current=move || if is_active() { "page" } else { "false" }
+                                        aria-current={move || if is_active.get() { "page" } else { "false" }}
                                         title=label
                                         on:click=move |_| {
                                             play_sound(SoundEffect::Tab, sound_enabled.get());
@@ -379,11 +447,11 @@ pub fn MobileTabBar(
                 <span>"Home"</span>
             </button>
             {tabs.into_iter().map(|(id, label, icon)| {
-                let is_active = move || active.get() == id;
+                let is_active = Signal::derive(move || active.get() == id);
                 view! {
                     <button
                         class="tab-btn"
-                        attr:aria-current=move || if is_active() { "page" } else { "false" }
+                        aria-current={move || if is_active.get() { "page" } else { "false" }}
                         on:click=move |_| {
                             play_sound(SoundEffect::Tab, sound_enabled.get());
                             on_select.run(id);
@@ -464,8 +532,19 @@ pub fn CommandPalette(
     on_select_screen: Callback<ScreenId>,
     on_select_risk: Callback<String>,
     on_request_approve: Callback<RecommendedAction>,
+    on_reset: Callback<()>,
 ) -> impl IntoView {
     let (query, set_query) = signal(String::new());
+    let input_ref = NodeRef::<leptos::html::Input>::new();
+
+    Effect::new(move |_| {
+        if open.get() {
+            let _ = set_query.try_set(String::new());
+            if let Some(el) = input_ref.get() {
+                let _ = el.focus();
+            }
+        }
+    });
 
     let pages = [
         ("Landing", "Page", None::<ScreenId>),
@@ -503,19 +582,51 @@ pub fn CommandPalette(
                             style="flex:1;border:0;background:transparent;padding:0;height:32px;"
                             type="search"
                             placeholder="Jump to page, risk, or fix"
-                            autofocus=true
+                            node_ref=input_ref
                             prop:value=move || query.get()
                             on:input=move |ev| set_query.set(event_target_value(&ev))
                         />
-                        <span class="keycap">"Esc"</span>
+                        <button
+                            class="btn btn-ghost"
+                            style="height:26px;padding:0 8px;font-size:11px;"
+                            on:click=move |_| {
+                                set_query.set(String::new());
+                                set_open.set(false);
+                            }
+                        >
+                            "Esc"
+                        </button>
                     </div>
 
                     <div class="apple-list" style="margin-top:12px;max-height:340px;overflow-y:auto;background:var(--bg-grouped);">
                         {move || {
                             let q = query.get().to_lowercase();
-                            let page_rows = pages.into_iter().filter(|(label, _, _)| {
-                                q.is_empty() || label.to_lowercase().contains(&q)
-                            }).map(|(label, kind, target)| {
+                            let matched_pages: Vec<_> = pages
+                                .into_iter()
+                                .filter(|(label, _, _)| q.is_empty() || label.to_lowercase().contains(&q))
+                                .collect();
+                            let matched_risks: Vec<_> = risks
+                                .get()
+                                .into_iter()
+                                .filter(|r| q.is_empty() || r.ticket.to_lowercase().contains(&q) || r.title.to_lowercase().contains(&q))
+                                .collect();
+                            let done = completed_action_ids.get();
+                            let matched_actions: Vec<_> = actions
+                                .get()
+                                .into_iter()
+                                .filter(|a| !done.contains(&a.id.to_string()) && (q.is_empty() || a.title.to_lowercase().contains(&q)))
+                                .collect();
+                            let show_reset = q.is_empty() || "reset".contains(&q) || "simulation".contains(&q);
+
+                            if matched_pages.is_empty() && matched_risks.is_empty() && matched_actions.is_empty() && !show_reset {
+                                return view! {
+                                    <div class="apple-list-row" style="justify-content:center;color:var(--label-3);">
+                                        "No matching commands"
+                                    </div>
+                                }.into_any();
+                            }
+
+                            let page_rows = matched_pages.into_iter().map(|(label, kind, target)| {
                                 view! {
                                     <button
                                         class="apple-list-row"
@@ -535,9 +646,7 @@ pub fn CommandPalette(
                                 }
                             }).collect_view();
 
-                            let risk_rows = risks.get().into_iter().filter(|r| {
-                                q.is_empty() || r.ticket.to_lowercase().contains(&q) || r.title.to_lowercase().contains(&q)
-                            }).map(|r| {
+                            let risk_rows = matched_risks.into_iter().map(|r| {
                                 let rid = r.id.to_string();
                                 view! {
                                     <button
@@ -550,19 +659,16 @@ pub fn CommandPalette(
                                             on_select_screen.run(ScreenId::Risks);
                                         }
                                     >
-                                        <div style="display:flex;align-items:center;gap:8px;">
+                                        <div style="display:flex;align-items:center;gap:8px;min-width:0;">
                                             <span class="t-meta mono" style="color:var(--accent-text);">{r.ticket}</span>
-                                            <span style="font-size:13.5px;">{r.title}</span>
+                                            <span style="font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{r.title}</span>
                                         </div>
                                         <span class="t-meta">"Risk"</span>
                                     </button>
                                 }
                             }).collect_view();
 
-                            let done = completed_action_ids.get();
-                            let action_rows = actions.get().into_iter().filter(|a| {
-                                !done.contains(&a.id.to_string()) && (q.is_empty() || a.title.to_lowercase().contains(&q))
-                            }).map(|a| {
+                            let action_rows = matched_actions.into_iter().map(|a| {
                                 let act_run = a.clone();
                                 view! {
                                     <button
@@ -580,13 +686,33 @@ pub fn CommandPalette(
                                 }
                             }).collect_view();
 
+                            let reset_row = if show_reset {
+                                view! {
+                                    <button
+                                        class="apple-list-row"
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Click, sound_enabled.get());
+                                            set_query.set(String::new());
+                                            set_open.set(false);
+                                            on_reset.run(());
+                                        }
+                                    >
+                                        <span style="font-size:13.5px;font-weight:500;">"Reset simulation state"</span>
+                                        <span class="t-meta">"System"</span>
+                                    </button>
+                                }.into_any()
+                            } else {
+                                ().into_any()
+                            };
+
                             view! {
                                 <>
                                     {page_rows}
                                     {risk_rows}
                                     {action_rows}
+                                    {reset_row}
                                 </>
-                            }
+                            }.into_any()
                         }}
                     </div>
                 </div>

@@ -2,12 +2,17 @@ use leptos::prelude::*;
 
 use crate::audio::{play_sound, SoundEffect};
 use crate::components::ReadinessGauge;
-use crate::data::ScreenId;
+use crate::data::{RecommendedAction, RiskItem, ScreenId};
 use crate::icons::{IconKind, LineIcon};
 
 #[component]
 pub fn LandingPage(
+    risks: ReadSignal<Vec<RiskItem>>,
+    actions: ReadSignal<Vec<RecommendedAction>>,
     on_enter_cockpit: Callback<ScreenId>,
+    on_select_risk: Callback<String>,
+    on_trace_risk: Callback<String>,
+    on_request_approve: Callback<RecommendedAction>,
     on_open_cmd: Callback<()>,
     what_if_ids: ReadSignal<Vec<String>>,
     set_what_if_ids: WriteSignal<Vec<String>>,
@@ -56,11 +61,53 @@ pub fn LandingPage(
     };
 
     let pipeline = [
-        ("01", "Ingest", "PR #482 · Jira · ADR-014", ScreenId::Overview),
-        ("02", "Correlate", "Active release blockers", ScreenId::Risks),
-        ("03", "Map", "6-node blast radius", ScreenId::Graph),
-        ("04", "Simulate", "What-if readiness gate", ScreenId::Readiness),
-        ("05", "Execute", "Audited mutations", ScreenId::Actions),
+        (
+            "01",
+            "Ingest",
+            "PR #482 · Jira · ADR-014",
+            "Pulls config diffs, Jira blocker chains, ADR policy ceilings, and canary traces into a typed in-memory graph.",
+            "18 ms parse",
+            ScreenId::Overview,
+        ),
+        (
+            "02",
+            "Correlate",
+            "Active release blockers",
+            "Joins pull requests against active policies to surface exact conflicts with owners and severity scoring.",
+            "4 signals",
+            ScreenId::Risks,
+        ),
+        (
+            "03",
+            "Map",
+            "6-node blast radius",
+            "Traces upstream ingress and downstream external payment edges to show which Tier-0 services are gated.",
+            "2 Tier-0 paths",
+            ScreenId::Graph,
+        ),
+        (
+            "04",
+            "Simulate",
+            "What-if readiness gate",
+            "Tests candidate fixes locally in the Wasm engine before modifying repositories, tickets, or cluster configs.",
+            "85% threshold",
+            ScreenId::Readiness,
+        ),
+        (
+            "05",
+            "Execute",
+            "Audited mutations",
+            "Generates reviewable JSON payloads, logs every operator decision, and updates readiness across every screen.",
+            "Clipboard export",
+            ScreenId::Actions,
+        ),
+    ];
+
+    let integrations = [
+        ("Source control", "GitHub · Bitbucket", "Diffs TOML, YAML, and GraphQL schema files on every PR.", "PR #482 · #491", "Synced", ScreenId::Risks),
+        ("Issue tracker", "Jira", "Maps blocker dependencies, component owners, and release tags.", "PAY-209 · QA-88", "Live", ScreenId::Risks),
+        ("Decision records", "Confluence ADRs", "Compares ratified TTL, retry, and budget policies against code.", "ADR-014 · 019 · 022", "Enforced", ScreenId::Decisions),
+        ("Runtime probes", "Datadog · CI", "Tracks p99 subgraph latency, error rates, and canary headers.", "deploy.yml · 42 ms", "Healthy", ScreenId::Graph),
     ];
 
     let mini_nodes = [
@@ -109,6 +156,17 @@ pub fn LandingPage(
     })
     .collect_view();
 
+    let footer_links = [
+        ("Overview", ScreenId::Overview),
+        ("Risks", ScreenId::Risks),
+        ("Topology", ScreenId::Graph),
+        ("Release gate", ScreenId::Readiness),
+        ("Trace", ScreenId::Investigator),
+        ("Decisions", ScreenId::Decisions),
+        ("Actions", ScreenId::Actions),
+        ("Settings", ScreenId::Settings),
+    ];
+
     view! {
         <div style="min-height:100vh;background:var(--bg);color:var(--label);">
             <div class="scroll-progress" aria-hidden="true"></div>
@@ -119,7 +177,16 @@ pub fn LandingPage(
                     class="apple-glass"
                     style="max-width:1120px;margin:0 auto;border-radius:var(--r-pill);padding:6px 8px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;"
                 >
-                    <div style="display:flex;align-items:center;gap:10px;">
+                    <button
+                        class="brand-btn"
+                        title="Scroll to top"
+                        on:click=move |_| {
+                            play_sound(SoundEffect::Click, sound_enabled.get());
+                            if let Some(win) = web_sys::window() {
+                                win.scroll_to_with_x_and_y(0.0, 0.0);
+                            }
+                        }
+                    >
                         <span class="brand-mark">
                             <LineIcon kind=IconKind::Mark />
                         </span>
@@ -131,12 +198,22 @@ pub fn LandingPage(
                             ></span>
                             "2.8.0"
                         </span>
-                    </div>
+                    </button>
 
                     <div class="apple-segmented" role="group" aria-label="Surface mode">
-                        <button attr:aria-pressed="true">"Overview"</button>
                         <button
-                            attr:aria-pressed="false"
+                            aria-pressed="true"
+                            on:click=move |_| {
+                                play_sound(SoundEffect::Tab, sound_enabled.get());
+                                if let Some(win) = web_sys::window() {
+                                    win.scroll_to_with_x_and_y(0.0, 0.0);
+                                }
+                            }
+                        >
+                            "Overview"
+                        </button>
+                        <button
+                            aria-pressed="false"
                             on:click=move |_| {
                                 play_sound(SoundEffect::Tab, sound_enabled.get());
                                 on_enter_cockpit.run(ScreenId::Overview);
@@ -160,6 +237,7 @@ pub fn LandingPage(
                         </button>
                         <button
                             class="icon-btn"
+                            title="Toggle audio"
                             aria-label="Toggle audio"
                             on:click=move |_| {
                                 let next = !sound_enabled.get();
@@ -189,8 +267,8 @@ pub fn LandingPage(
                 </div>
             </header>
 
-            <main style="max-width:1120px;margin:0 auto;padding:56px 24px 96px;">
-                // Asymmetric First-Screen Composition
+            <main style="max-width:1120px;margin:0 auto;padding:52px 24px 80px;">
+                // Section 1: Asymmetric Hero + Live Synchronized Release Gate Instrument
                 <section class="grid-hero anim-enter">
                     <div>
                         <h1 class="t-hero">
@@ -198,11 +276,11 @@ pub fn LandingPage(
                             <br />
                             "certainty"
                         </h1>
-                        <p class="t-sub" style="margin-top:16px;font-size:17px;color:var(--label-2);">
-                            "Zero drift before ship"
+                        <p class="t-sub" style="margin-top:16px;font-size:16px;line-height:1.55;max-width:440px;color:var(--label-2);">
+                            "Correlates pull requests, ADR ceilings, Jira blockers, and canary traces into one deterministic go/no-go gate — compiled in Rust to WebAssembly."
                         </p>
 
-                        <div style="margin-top:28px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                        <div style="margin-top:26px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                             <button
                                 class="btn btn-primary btn-pill"
                                 on:click=move |_| {
@@ -225,7 +303,7 @@ pub fn LandingPage(
                             </button>
                         </div>
 
-                        <div style="margin-top:40px;display:flex;gap:28px;flex-wrap:wrap;padding-top:20px;border-top:0.5px solid var(--separator);">
+                        <div style="margin-top:36px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-top:20px;border-top:0.5px solid var(--separator);">
                             <div>
                                 <div class="t-stat tabular">{move || active_blocker_count.get()}</div>
                                 <div class="t-meta" style="margin-top:4px;">"Blockers"</div>
@@ -238,13 +316,17 @@ pub fn LandingPage(
                                 <div class="t-stat tabular">{move || adr_drift_count.get()}</div>
                                 <div class="t-meta" style="margin-top:4px;">"ADR drifts"</div>
                             </div>
+                            <div>
+                                <div class="t-stat tabular">"85%"</div>
+                                <div class="t-meta" style="margin-top:4px;">"Gate floor"</div>
+                            </div>
                         </div>
                     </div>
 
                     // Live Synchronized Release Gate Instrument
                     <div id="gate" class="apple-card anim-enter anim-delay-1" style="padding:24px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                            <span class="t-headline">"Release 2.8.0"</span>
+                            <span class="t-headline">"Release 2.8.0 · Live gate"</span>
                             <div style="display:flex;align-items:center;gap:8px;">
                                 <Show
                                     when=move || !what_if_ids.get().is_empty() || !completed_action_ids.get().is_empty()
@@ -276,18 +358,29 @@ pub fn LandingPage(
                             <div class="apple-list-row">
                                 <div>
                                     <div style="font-size:13.5px;font-weight:500;">"Auth TTL 24h"</div>
-                                    <div class="t-meta mono">"AUTH-104"</div>
+                                    <div class="t-meta mono">"AUTH-104 · ADR-014"</div>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:12px;">
                                     <span class="t-meta mono tabular" style="color:var(--green-text);">"+14%"</span>
                                     <Show
                                         when=move || !is_resolved("act-1")
-                                        fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                        fallback=move || view! {
+                                            <button
+                                                class="badge badge-green"
+                                                style="border:0;cursor:pointer;"
+                                                on:click=move |_| {
+                                                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                    on_enter_cockpit.run(ScreenId::Actions);
+                                                }
+                                            >
+                                                "Done"
+                                            </button>
+                                        }
                                     >
                                         <button
                                             class="apple-switch"
                                             role="switch"
-                                            attr:aria-checked=move || is_sim_or_done("act-1", "r1").to_string()
+                                            aria-checked={move || is_sim_or_done("act-1", "r1").to_string()}
                                             aria-label="Auth TTL 24h"
                                             on:click=move |_| toggle_sim("r1")
                                         ></button>
@@ -298,18 +391,29 @@ pub fn LandingPage(
                             <div class="apple-list-row">
                                 <div>
                                     <div style="font-size:13.5px;font-weight:500;">"Postgres idempotency"</div>
-                                    <div class="t-meta mono">"PAY-209"</div>
+                                    <div class="t-meta mono">"PAY-209 · ADR-019"</div>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:12px;">
                                     <span class="t-meta mono tabular" style="color:var(--green-text);">"+11%"</span>
                                     <Show
                                         when=move || !is_resolved("act-2")
-                                        fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                        fallback=move || view! {
+                                            <button
+                                                class="badge badge-green"
+                                                style="border:0;cursor:pointer;"
+                                                on:click=move |_| {
+                                                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                    on_enter_cockpit.run(ScreenId::Actions);
+                                                }
+                                            >
+                                                "Done"
+                                            </button>
+                                        }
                                     >
                                         <button
                                             class="apple-switch"
                                             role="switch"
-                                            attr:aria-checked=move || is_sim_or_done("act-2", "r2").to_string()
+                                            aria-checked={move || is_sim_or_done("act-2", "r2").to_string()}
                                             aria-label="Postgres idempotency"
                                             on:click=move |_| toggle_sim("r2")
                                         ></button>
@@ -320,18 +424,29 @@ pub fn LandingPage(
                             <div class="apple-list-row">
                                 <div>
                                     <div style="font-size:13.5px;font-weight:500;">"Canary header"</div>
-                                    <div class="t-meta mono">"QA-88"</div>
+                                    <div class="t-meta mono">"QA-88 · deploy.yml"</div>
                                 </div>
                                 <div style="display:flex;align-items:center;gap:12px;">
                                     <span class="t-meta mono tabular" style="color:var(--green-text);">"+4%"</span>
                                     <Show
                                         when=move || !is_resolved("act-4")
-                                        fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                        fallback=move || view! {
+                                            <button
+                                                class="badge badge-green"
+                                                style="border:0;cursor:pointer;"
+                                                on:click=move |_| {
+                                                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                    on_enter_cockpit.run(ScreenId::Actions);
+                                                }
+                                            >
+                                                "Done"
+                                            </button>
+                                        }
                                     >
                                         <button
                                             class="apple-switch"
                                             role="switch"
-                                            attr:aria-checked=move || is_sim_or_done("act-4", "r4").to_string()
+                                            aria-checked={move || is_sim_or_done("act-4", "r4").to_string()}
                                             aria-label="Canary header"
                                             on:click=move |_| toggle_sim("r4")
                                         ></button>
@@ -342,7 +457,7 @@ pub fn LandingPage(
                     </div>
                 </section>
 
-                // Scroll-Driven Asymmetric Telemetry Strip
+                // Section 2: Interactive Telemetry Strip
                 <section class="grid-asymmetric scroll-reveal" style="margin-top:48px;">
                     <div class="apple-card interactive-card">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
@@ -380,7 +495,7 @@ pub fn LandingPage(
                             {mini_nodes}
                         </svg>
 
-                        <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;">
+                        <div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
                             <span class="t-meta mono">
                                 {move || match active_node.get().as_str() {
                                     "auth" => if is_resolved("act-1") { "Auth · 24h TTL" } else { "Auth · AUTH-104 (168h)" },
@@ -389,10 +504,22 @@ pub fn LandingPage(
                                     _ => if projected_score.get() >= 85 { "Release 2.8.0 · Ready" } else { "Release 2.8.0 · Hold" },
                                 }}
                             </span>
-                            <span
-                                class="status-dot"
-                                style:background=move || if active_blocker_count.get() == 0 { "var(--green)" } else { "var(--red)" }
-                            ></span>
+                            <button
+                                class="btn btn-ghost"
+                                style="height:26px;padding:0 8px;font-size:12px;"
+                                on:click=move |_| {
+                                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                                    let target_risk = match active_node.get().as_str() {
+                                        "auth" => "r1",
+                                        "billing" => "r2",
+                                        "edge" => "r3",
+                                        _ => "r4",
+                                    };
+                                    on_select_risk.run(target_risk.to_string());
+                                }
+                            >
+                                "View blocker"
+                            </button>
                         </div>
                     </div>
 
@@ -438,20 +565,24 @@ pub fn LandingPage(
                     </button>
                 </section>
 
-                // Interactive 5-Step Flow Selector Rail
-                <section class="apple-card scroll-reveal" style="margin-top:24px;padding:16px;">
+                // Section 3: Interactive 5-Step Pipeline Rail + Live Detail Readout
+                <section class="apple-card scroll-reveal" style="margin-top:28px;padding:20px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
+                        <h2 class="t-title-2">"How verification runs"</h2>
+                        <span class="t-meta mono">"5-stage deterministic pipeline"</span>
+                    </div>
+
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
-                        {pipeline.into_iter().enumerate().map(|(idx, (step, name, detail, route))| {
+                        {pipeline.into_iter().enumerate().map(|(idx, (step, name, detail, _, _, _route))| {
                             let is_sel = move || active_step.get() == idx;
                             view! {
                                 <button
-                                    style="text-align:left;padding:12px 14px;border-radius:var(--r-md);border:0.5px solid var(--separator);cursor:pointer;transition:background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);"
-                                    style:background=move || if is_sel() { "var(--bg-raised)" } else { "var(--bg-grouped)" }
-                                    style:border-color=move || if is_sel() { "var(--accent)" } else { "var(--separator)" }
+                                    class="step-card"
+                                    data-active={move || is_sel().to_string()}
                                     on:mouseenter=move |_| set_active_step.set(idx)
                                     on:click=move |_| {
-                                        play_sound(SoundEffect::Tab, sound_enabled.get());
-                                        on_enter_cockpit.run(route);
+                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                        set_active_step.set(idx);
                                     }
                                 >
                                     <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -464,7 +595,314 @@ pub fn LandingPage(
                             }
                         }).collect_view()}
                     </div>
+
+                    {move || {
+                        let (step, name, _, summary, metric, target_route) = pipeline[active_step.get()];
+                        view! {
+                            <div style="margin-top:14px;padding:14px 16px;border-radius:var(--r-md);background:var(--bg-grouped);border:0.5px solid var(--separator);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+                                <div style="min-width:0;flex:1;">
+                                    <div style="display:flex;align-items:center;gap:8px;">
+                                        <span class="t-meta mono" style="color:var(--accent-text);">{step}</span>
+                                        <span class="t-headline">{name}</span>
+                                        <span class="badge badge-neutral">{metric}</span>
+                                    </div>
+                                    <p class="t-sub" style="margin-top:6px;line-height:1.5;">{summary}</p>
+                                </div>
+                                <button
+                                    class="btn btn-secondary"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Tab, sound_enabled.get());
+                                        on_enter_cockpit.run(target_route);
+                                    }
+                                >
+                                    <span>"Open stage"</span>
+                                    <LineIcon kind=IconKind::ArrowRight />
+                                </button>
+                            </div>
+                        }
+                    }}
                 </section>
+
+                // Section 4: Connected Signal Sources Matrix
+                <section class="scroll-reveal" style="margin-top:44px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
+                        <h2 class="t-title-2">"Connected release stack"</h2>
+                        <span class="t-meta">"Read-only analysis · sandboxed patches"</span>
+                    </div>
+
+                    <div class="grid-4">
+                        {integrations.into_iter().map(|(title, vendor, desc, sample, status, route)| {
+                            let badge = match status {
+                                "Enforced" => "badge badge-blue",
+                                "Live" => "badge badge-green",
+                                _ => "badge badge-neutral",
+                            };
+                            view! {
+                                <button
+                                    class="apple-card interactive-card"
+                                    style="text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:14px;"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Tab, sound_enabled.get());
+                                        on_enter_cockpit.run(route);
+                                    }
+                                >
+                                    <div>
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                            <span class="t-headline">{title}</span>
+                                            <span class=badge>{status}</span>
+                                        </div>
+                                        <div class="t-meta" style="margin-top:4px;">{vendor}</div>
+                                        <p class="t-sub" style="margin-top:10px;line-height:1.5;">{desc}</p>
+                                    </div>
+                                    <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:0.5px solid var(--separator);">
+                                        <span class="t-meta mono">{sample}</span>
+                                        <LineIcon kind=IconKind::ArrowRight />
+                                    </div>
+                                </button>
+                            }
+                        }).collect_view()}
+                    </div>
+                </section>
+
+                // Section 5: Live Blocker Register Preview
+                <section class="apple-card scroll-reveal" style="margin-top:44px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
+                        <div>
+                            <h2 class="t-title-2">"Release 2.8.0 blocker register"</h2>
+                            <p class="t-meta" style="margin-top:4px;">"Synced live with Cockpit actions and simulations"</p>
+                        </div>
+                        <button
+                            class="btn btn-secondary"
+                            on:click=move |_| {
+                                play_sound(SoundEffect::Tab, sound_enabled.get());
+                                on_enter_cockpit.run(ScreenId::Risks);
+                            }
+                        >
+                            <span>"Open register"</span>
+                            <LineIcon kind=IconKind::ArrowRight />
+                        </button>
+                    </div>
+
+                    <div class="apple-list" style="background:var(--bg-grouped);">
+                        <For
+                            each=move || risks.get()
+                            key=|r| r.id
+                            children=move |risk| {
+                                let rid_view = StoredValue::new(risk.id.to_string());
+                                let rid_trace = risk.id.to_string();
+                                let aid = risk.action_id.to_string();
+                                let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
+                                let linked_action = Signal::derive(move || {
+                                    actions.get().into_iter().find(|a| a.id == risk.action_id)
+                                });
+                                view! {
+                                    <div class="apple-list-row" style="flex-wrap:wrap;">
+                                        <div style="min-width:220px;flex:1;">
+                                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                <span class="t-meta mono" style="color:var(--accent-text);">{risk.ticket}</span>
+                                                <span style="font-size:13.5px;font-weight:500;">{risk.title}</span>
+                                            </div>
+                                            <div class="t-meta" style="margin-top:2px;">
+                                                {format!("{} · {} · Score {}", risk.service, risk.owner, risk.score)}
+                                            </div>
+                                        </div>
+
+                                        <div style="display:flex;align-items:center;gap:8px;">
+                                            <Show
+                                                when=move || !is_done.get()
+                                                fallback=|| view! { <span class="badge badge-green">"Resolved"</span> }
+                                            >
+                                                <span class=risk.severity.badge_class()>{risk.severity.label()}</span>
+                                            </Show>
+                                            <button
+                                                class="btn btn-ghost"
+                                                style="height:30px;padding:0 10px;font-size:12px;"
+                                                on:click=move |_| {
+                                                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                    on_trace_risk.run(rid_trace.clone());
+                                                }
+                                            >
+                                                "Trace"
+                                            </button>
+                                            <Show
+                                                when=move || !is_done.get()
+                                                fallback=move || view! {
+                                                    <button
+                                                        class="btn btn-secondary"
+                                                        style="height:30px;padding:0 10px;font-size:12px;"
+                                                        on:click=move |_| {
+                                                            play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                            on_select_risk.run(rid_view.get_value());
+                                                        }
+                                                    >
+                                                        "Inspect"
+                                                    </button>
+                                                }
+                                            >
+                                                <button
+                                                    class="btn btn-primary"
+                                                    style="height:30px;padding:0 12px;font-size:12px;"
+                                                    on:click=move |_| {
+                                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                                        if let Some(act) = linked_action.get() {
+                                                            on_request_approve.run(act);
+                                                        }
+                                                    }
+                                                >
+                                                    {format!("Fix (+{}%)", risk.impact_delta)}
+                                                </button>
+                                            </Show>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        />
+                    </div>
+                </section>
+
+                // Section 6: Architecture Specs & Gate Rules
+                <section class="grid-2 scroll-reveal" style="margin-top:44px;">
+                    <div class="apple-card">
+                        <h2 class="t-title-2" style="margin-bottom:14px;">"Technical specifications"</h2>
+                        <div class="apple-list" style="background:var(--bg-grouped);">
+                            <div class="apple-list-row">
+                                <span class="t-meta">"Engine"</span>
+                                <span class="mono" style="font-size:12.5px;">"Rust 1.100 · Leptos 0.7 CSR"</span>
+                            </div>
+                            <div class="apple-list-row">
+                                <span class="t-meta">"Target"</span>
+                                <span class="mono" style="font-size:12.5px;">"wasm32-unknown-unknown"</span>
+                            </div>
+                            <div class="apple-list-row">
+                                <span class="t-meta">"Audio"</span>
+                                <span class="mono" style="font-size:12.5px;">"Native Web Audio API"</span>
+                            </div>
+                            <div class="apple-list-row">
+                                <span class="t-meta">"Routing"</span>
+                                <span class="mono" style="font-size:12.5px;">"History API · SPA fallback"</span>
+                            </div>
+                            <div class="apple-list-row">
+                                <span class="t-meta">"Shortcuts"</span>
+                                <span class="mono" style="font-size:12.5px;">"⌘K Palette · 0–8 Views"</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="apple-card">
+                        <h2 class="t-title-2" style="margin-bottom:14px;">"Release gate thresholds"</h2>
+                        <div class="apple-list" style="background:var(--bg-grouped);">
+                            <div class="apple-list-row">
+                                <div>
+                                    <div style="font-size:13.5px;font-weight:500;">"85–100% · Pass"</div>
+                                    <div class="t-meta">"Eligible for automated CAB sign-off"</div>
+                                </div>
+                                <span class="badge badge-green">"Ship"</span>
+                            </div>
+                            <div class="apple-list-row">
+                                <div>
+                                    <div style="font-size:13.5px;font-weight:500;">"70–84% · Conditional"</div>
+                                    <div class="t-meta">"Manual reviewer override required"</div>
+                                </div>
+                                <span class="badge badge-orange">"Review"</span>
+                            </div>
+                            <div class="apple-list-row">
+                                <div>
+                                    <div style="font-size:13.5px;font-weight:500;">"0–69% · Hold"</div>
+                                    <div class="t-meta">"Tier-0 policy or payment conflict open"</div>
+                                </div>
+                                <span class="badge badge-red">"Block"</span>
+                            </div>
+                            <div class="apple-list-row">
+                                <div>
+                                    <div style="font-size:13.5px;font-weight:500;">"Audit retention"</div>
+                                    <div class="t-meta">"Every patch logged with timestamp & target"</div>
+                                </div>
+                                <span class="badge badge-neutral">"Export"</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                // Section 7: FAQ Accordion
+                <section class="scroll-reveal" style="margin-top:44px;">
+                    <h2 class="t-title-2" style="margin-bottom:14px;">"Common questions"</h2>
+                    <div class="apple-list">
+                        <details class="faq-item">
+                            <summary>
+                                <span>"How is the readiness score calculated?"</span>
+                                <span class="faq-chevron"><LineIcon kind=IconKind::ChevronRight /></span>
+                            </summary>
+                            <div class="faq-body">
+                                "Release 2.8.0 starts from a 61% baseline derived from open Tier-0 blockers. Each remediated or simulated item adds its exact risk delta: AUTH-104 (+14%), PAY-209 (+11%), CORE-312 (+7%), and QA-88 (+4%)."
+                            </div>
+                        </details>
+                        <details class="faq-item">
+                            <summary>
+                                <span>"Do switches mutate live repositories?"</span>
+                                <span class="faq-chevron"><LineIcon kind=IconKind::ChevronRight /></span>
+                            </summary>
+                            <div class="faq-body">
+                                "No. Toggle switches only update the shared what-if simulation across Landing and Release gate. Executing a patch inside the approval modal logs a dry-run entry when Sandbox mode is enabled in Settings."
+                            </div>
+                        </details>
+                        <details class="faq-item">
+                            <summary>
+                                <span>"How do Landing and Cockpit stay in sync?"</span>
+                                <span class="faq-chevron"><LineIcon kind=IconKind::ChevronRight /></span>
+                            </summary>
+                            <div class="faq-body">
+                                "Both surfaces read the same Leptos reactive signals. Resolving a blocker updates the Blast Radius map, ADR-014 status, Service Telemetry rows, Overview KPIs, and CAB readiness in one frame."
+                            </div>
+                        </details>
+                        <details class="faq-item">
+                            <summary>
+                                <span>"Which keyboard shortcuts are supported?"</span>
+                                <span class="faq-chevron"><LineIcon kind=IconKind::ChevronRight /></span>
+                            </summary>
+                            <div class="faq-body">
+                                "Press ⌘K (or Ctrl+K / /) anywhere to open the Command Palette. Press 0 for Landing, 1–8 to jump straight to Overview, Risks, Topology, Release gate, Trace, Decisions, Actions, or Settings, and Esc to close modals."
+                            </div>
+                        </details>
+                    </div>
+                </section>
+
+                // Footer with working links to every section
+                <footer class="site-footer">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span class="brand-mark"><LineIcon kind=IconKind::Mark /></span>
+                            <span style="font-size:14px;font-weight:600;">"SENTINEL"</span>
+                        </div>
+                        <div class="t-meta" style="margin-top:8px;">"Release 2.8.0 · Rust + WebAssembly"</div>
+                    </div>
+
+                    <div class="footer-links">
+                        {footer_links.into_iter().map(|(label, screen)| {
+                            view! {
+                                <button
+                                    class="btn btn-ghost"
+                                    style="height:32px;padding:0 10px;font-size:12.5px;"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Tab, sound_enabled.get());
+                                        on_enter_cockpit.run(screen);
+                                    }
+                                >
+                                    {label}
+                                </button>
+                            }
+                        }).collect_view()}
+                        <button
+                            class="btn btn-secondary"
+                            style="height:32px;padding:0 10px;font-size:12.5px;"
+                            on:click=move |_| {
+                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                on_open_cmd.run(());
+                            }
+                        >
+                            "⌘K"
+                        </button>
+                    </div>
+                </footer>
             </main>
         </div>
     }

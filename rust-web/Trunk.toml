@@ -5,3 +5,6 @@ public_url = "/"
 
 [watch]
 ignore = ["dist"]
+
+[serve]
+no_autoreload = true

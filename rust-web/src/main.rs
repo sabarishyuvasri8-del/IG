@@ -41,6 +41,8 @@ fn App() -> impl IntoView {
     let (audit_logs, set_audit_logs) = signal(initial_audit_logs());
     let (pending_modal_action, set_pending_modal_action) = signal::<Option<RecommendedAction>>(None);
 
+    let scroll_ref = NodeRef::<leptos::html::Main>::new();
+
     // Browser Back/Forward sync
     Effect::new(move |_| {
         let Some(win) = web_sys::window() else {
@@ -105,9 +107,8 @@ fn App() -> impl IntoView {
                 _ => None,
             };
             if let Some(route) = target_route {
-                let dir = if matches!(route, Route::Landing) { "backward" } else { "forward" };
                 push_route_url(route);
-                transition_view(dir, move || match route {
+                transition_view("forward", move || match route {
                     Route::Landing => set_show_landing.set(true),
                     Route::Cockpit(s) => {
                         set_active_screen.set(s);
@@ -125,19 +126,30 @@ fn App() -> impl IntoView {
         transition_view("backward", move || {
             set_show_landing.set(true);
         });
+        if let Some(win) = web_sys::window() {
+            win.scroll_to_with_x_and_y(0.0, 0.0);
+        }
     });
 
     let go_cockpit = Callback::new(move |screen: ScreenId| {
-        let dir = if show_landing.get_untracked() || (screen as usize) >= (active_screen.get_untracked() as usize) {
-            "forward"
-        } else {
-            "backward"
-        };
         push_route_url(Route::Cockpit(screen));
-        transition_view(dir, move || {
+        transition_view("forward", move || {
             set_active_screen.set(screen);
             set_show_landing.set(false);
         });
+        if let Some(el) = scroll_ref.get() {
+            el.set_scroll_top(0);
+        }
+    });
+
+    let on_select_risk = Callback::new(move |rid: String| {
+        set_selected_risk_id.set(rid);
+        go_cockpit.run(ScreenId::Risks);
+    });
+
+    let on_trace_risk = Callback::new(move |rid: String| {
+        set_selected_risk_id.set(rid);
+        go_cockpit.run(ScreenId::Investigator);
     });
 
     let pending_count = Signal::derive(move || {
@@ -241,7 +253,12 @@ fn App() -> impl IntoView {
                 fallback=move || {
                     view! {
                         <LandingPage
+                            risks=risks
+                            actions=actions
                             on_enter_cockpit=go_cockpit
+                            on_select_risk=on_select_risk
+                            on_trace_risk=on_trace_risk
+                            on_request_approve=Callback::new(move |act| set_pending_modal_action.set(Some(act)))
                             on_open_cmd=Callback::new(move |_| set_cmd_open.set(true))
                             what_if_ids=what_if_ids
                             set_what_if_ids=set_what_if_ids
@@ -285,7 +302,7 @@ fn App() -> impl IntoView {
                                 </button>
                                 <div class="apple-segmented" role="group" aria-label="Surface mode">
                                     <button
-                                        attr:aria-pressed="false"
+                                        aria-pressed="false"
                                         on:click=move |_| {
                                             play_sound(SoundEffect::Tab, sound_enabled.get());
                                             go_landing.run(());
@@ -293,7 +310,7 @@ fn App() -> impl IntoView {
                                     >
                                         "Overview"
                                     </button>
-                                    <button attr:aria-pressed="true">"Cockpit"</button>
+                                    <button aria-pressed="true">"Cockpit"</button>
                                 </div>
                                 <span class="badge badge-blue tabular">
                                     {move || format!("{}%", readiness_score.get())}
@@ -301,11 +318,12 @@ fn App() -> impl IntoView {
                             </div>
                         </header>
 
-                        <main class="content-scroll">
+                        <main class="content-scroll" node_ref=scroll_ref>
                             <div class="container">
                                 <CockpitView
                                     screen=active_screen
                                     on_select_screen=go_cockpit
+                                    on_trace_risk=on_trace_risk
                                     risks=risks
                                     selected_risk_id=selected_risk_id
                                     set_selected_risk_id=set_selected_risk_id
@@ -356,6 +374,7 @@ fn App() -> impl IntoView {
                 on_select_screen=go_cockpit
                 on_select_risk=Callback::new(move |rid| set_selected_risk_id.set(rid))
                 on_request_approve=Callback::new(move |act| set_pending_modal_action.set(Some(act)))
+                on_reset=on_reset
             />
         </>
     }

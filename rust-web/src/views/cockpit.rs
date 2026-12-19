@@ -1,4 +1,5 @@
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
 
 use crate::audio::{play_sound, SoundEffect};
 use crate::components::{ProactiveBanner, ReadinessGauge, SeverityBadge};
@@ -12,6 +13,7 @@ use crate::icons::{IconKind, LineIcon};
 pub fn CockpitView(
     screen: ReadSignal<ScreenId>,
     on_select_screen: Callback<ScreenId>,
+    on_trace_risk: Callback<String>,
     risks: ReadSignal<Vec<RiskItem>>,
     selected_risk_id: ReadSignal<String>,
     set_selected_risk_id: WriteSignal<String>,
@@ -42,6 +44,7 @@ pub fn CockpitView(
                 sound_enabled=sound_enabled
                 on_request_approve=on_request_approve
                 on_select_screen=on_select_screen
+                on_trace_risk=on_trace_risk
                 on_reset=on_reset
             />
 
@@ -49,11 +52,13 @@ pub fn CockpitView(
                 ScreenId::Overview => view! {
                     <OverviewScreen
                         risks=risks
+                        actions=actions
                         completed_action_ids=completed_action_ids
                         readiness_score=readiness_score
                         audit_logs=audit_logs
                         on_select_screen=on_select_screen
                         set_selected_risk_id=set_selected_risk_id
+                        on_request_approve=on_request_approve
                         sound_enabled=sound_enabled
                     />
                 }.into_any(),
@@ -67,6 +72,7 @@ pub fn CockpitView(
                         sound_enabled=sound_enabled
                         on_select_screen=on_select_screen
                         on_request_approve=on_request_approve
+                        on_reset=on_reset
                     />
                 }.into_any(),
                 ScreenId::Graph => view! {
@@ -117,6 +123,7 @@ pub fn CockpitView(
                     <ActionsScreen
                         actions=actions
                         completed_action_ids=completed_action_ids
+                        what_if_ids=what_if_ids
                         audit_logs=audit_logs
                         sound_enabled=sound_enabled
                         on_request_approve=on_request_approve
@@ -141,11 +148,13 @@ pub fn CockpitView(
 #[component]
 fn OverviewScreen(
     risks: ReadSignal<Vec<RiskItem>>,
+    actions: ReadSignal<Vec<RecommendedAction>>,
     completed_action_ids: ReadSignal<Vec<String>>,
     readiness_score: Signal<i32>,
     audit_logs: ReadSignal<Vec<AuditEntry>>,
     on_select_screen: Callback<ScreenId>,
     set_selected_risk_id: WriteSignal<String>,
+    on_request_approve: Callback<RecommendedAction>,
     sound_enabled: ReadSignal<bool>,
 ) -> impl IntoView {
     let services = service_health_rows();
@@ -178,7 +187,7 @@ fn OverviewScreen(
                     <div
                         class="t-stat"
                         style="margin-top:8px;"
-                        style:color=move || if crit_count.get() == 0 { "var(--green-text)" } else { "var(--red-text)" }
+                        style:color={move || if crit_count.get() == 0 { "var(--green-text)" } else { "var(--red-text)" }}
                     >
                         {move || crit_count.get()}
                     </div>
@@ -189,7 +198,7 @@ fn OverviewScreen(
                     <div
                         class="t-stat"
                         style="margin-top:8px;"
-                        style:color=move || if drift_count.get() == 0 { "var(--green-text)" } else { "var(--orange-text)" }
+                        style:color={move || if drift_count.get() == 0 { "var(--green-text)" } else { "var(--orange-text)" }}
                     >
                         {move || drift_count.get()}
                     </div>
@@ -241,8 +250,8 @@ fn OverviewScreen(
                                                 <span class="t-meta mono" style="color:var(--accent-text);">{risk.ticket}</span>
                                                 <span
                                                     style="font-size:13.5px;font-weight:500;"
-                                                    style:text-decoration=move || if is_done.get() { "line-through" } else { "none" }
-                                                    style:opacity=move || if is_done.get() { "0.6" } else { "1" }
+                                                    style:text-decoration={move || if is_done.get() { "line-through" } else { "none" }}
+                                                    style:opacity={move || if is_done.get() { "0.6" } else { "1" }}
                                                 >
                                                     {risk.title}
                                                 </span>
@@ -290,22 +299,40 @@ fn OverviewScreen(
                     <div class="apple-list" style="border:0;box-shadow:none;">
                         {services.into_iter().map(|svc| {
                             let act_opt = svc.action_id.map(|s| s.to_string());
+                            let act_click = svc.action_id;
                             let base_badge = if svc.readiness >= 90 { "badge badge-green" } else if svc.readiness >= 80 { "badge badge-orange" } else { "badge badge-red" };
                             view! {
-                                <div class="apple-list-row">
+                                <button
+                                    class="apple-list-row"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                        if let Some(aid) = act_click {
+                                            if !completed_action_ids.get().contains(&aid.to_string()) {
+                                                if let Some(act) = actions.get().into_iter().find(|a| a.id == aid) {
+                                                    on_request_approve.run(act);
+                                                    return;
+                                                }
+                                            }
+                                        }
+                                        on_select_screen.run(ScreenId::Graph);
+                                    }
+                                >
                                     <div>
                                         <div style="font-size:13.5px;font-weight:500;">{svc.name}</div>
                                         <div class="t-meta mono">{format!("{} ms · {}", svc.latency_ms, svc.error_rate)}</div>
                                     </div>
-                                    {move || {
-                                        let fixed = act_opt.as_ref().map(|id| completed_action_ids.get().contains(id)).unwrap_or(false);
-                                        if fixed {
-                                            view! { <span class="badge badge-green">"99% · Pass"</span> }.into_any()
-                                        } else {
-                                            view! { <span class=base_badge>{format!("{}% · {}", svc.readiness, svc.status)}</span> }.into_any()
-                                        }
-                                    }}
-                                </div>
+                                    <div style="display:flex;align-items:center;gap:6px;">
+                                        {move || {
+                                            let fixed = act_opt.as_ref().map(|id| completed_action_ids.get().contains(id)).unwrap_or(false);
+                                            if fixed {
+                                                view! { <span class="badge badge-green">"99% · Pass"</span> }.into_any()
+                                            } else {
+                                                view! { <span class=base_badge>{format!("{}% · {}", svc.readiness, svc.status)}</span> }.into_any()
+                                            }
+                                        }}
+                                        <LineIcon kind=IconKind::ChevronRight />
+                                    </div>
+                                </button>
                             }
                         }).collect_view()}
                     </div>
@@ -319,13 +346,19 @@ fn OverviewScreen(
                             key=|log| log.id
                             children=move |log| {
                                 view! {
-                                    <div class="apple-list-row">
+                                    <button
+                                        class="apple-list-row"
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Tab, sound_enabled.get());
+                                            on_select_screen.run(ScreenId::Actions);
+                                        }
+                                    >
                                         <div>
                                             <div style="font-size:13.5px;font-weight:500;">{log.action}</div>
                                             <div class="t-meta mono">{format!("{} · {}", log.timestamp, log.target)}</div>
                                         </div>
                                         <span class="badge badge-neutral">{log.outcome}</span>
-                                    </div>
+                                    </button>
                                 }
                             }
                         />
@@ -346,6 +379,7 @@ fn RisksScreen(
     sound_enabled: ReadSignal<bool>,
     on_select_screen: Callback<ScreenId>,
     on_request_approve: Callback<RecommendedAction>,
+    on_reset: Callback<()>,
 ) -> impl IntoView {
     let (filter, set_filter) = signal("All".to_string());
     let (query, set_query) = signal(String::new());
@@ -388,7 +422,7 @@ fn RisksScreen(
                         let k_click = k.clone();
                         view! {
                             <button
-                                attr:aria-pressed=move || (filter.get() == k).to_string()
+                                aria-pressed={move || (filter.get() == k).to_string()}
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Click, sound_enabled.get());
                                     set_filter.set(k_click.clone());
@@ -413,40 +447,72 @@ fn RisksScreen(
 
             <div class="grid-split">
                 <div class="apple-list">
-                    <For
-                        each=move || filtered_risks.get()
-                        key=|r| r.id
-                        children=move |risk| {
-                            let rid = risk.id.to_string();
-                            let rid_cmp = rid.clone();
-                            let aid = risk.action_id.to_string();
-                            let is_done = move || completed_action_ids.get().contains(&aid);
-                            view! {
-                                <button
-                                    class="apple-list-row"
-                                    attr:aria-selected=move || (selected_risk_id.get() == rid_cmp).to_string()
-                                    on:click=move |_| {
-                                        play_sound(SoundEffect::Click, sound_enabled.get());
-                                        set_selected_risk_id.set(rid.clone());
-                                    }
-                                >
-                                    <div>
-                                        <div style="display:flex;align-items:center;gap:8px;">
-                                            <span class="t-meta mono" style="color:var(--accent-text);">{risk.ticket}</span>
-                                            <Show
-                                                when=move || !is_done()
-                                                fallback=|| view! { <span class="badge badge-green">"Resolved"</span> }
-                                            >
-                                                <SeverityBadge severity=risk.severity />
-                                            </Show>
-                                        </div>
-                                        <div style="font-size:13.5px;font-weight:500;margin-top:4px;">{risk.title}</div>
-                                        <div class="t-meta" style="margin-top:2px;">{format!("{} · Score {}", risk.service, risk.score)}</div>
-                                    </div>
-                                </button>
-                            }
+                    <Show
+                        when={move || !filtered_risks.get().is_empty()}
+                        fallback=move || view! {
+                            <div class="apple-list-row" style="flex-direction:column;align-items:center;padding:32px 16px;gap:10px;">
+                                <span class="t-sub">"No matching risks"</span>
+                                <div style="display:flex;gap:8px;">
+                                    <button
+                                        class="btn btn-secondary"
+                                        style="height:30px;padding:0 12px;font-size:12px;"
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Click, sound_enabled.get());
+                                            set_filter.set("All".to_string());
+                                            set_query.set(String::new());
+                                        }
+                                    >
+                                        "Show all"
+                                    </button>
+                                    <button
+                                        class="btn btn-ghost"
+                                        style="height:30px;padding:0 12px;font-size:12px;"
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Click, sound_enabled.get());
+                                            on_reset.run(());
+                                        }
+                                    >
+                                        "Reset"
+                                    </button>
+                                </div>
+                            </div>
                         }
-                    />
+                    >
+                        <For
+                            each=move || filtered_risks.get()
+                            key=|r| r.id
+                            children=move |risk| {
+                                let rid = risk.id.to_string();
+                                let rid_cmp = rid.clone();
+                                let aid = risk.action_id.to_string();
+                                let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
+                                view! {
+                                    <button
+                                        class="apple-list-row"
+                                        aria-selected={move || (selected_risk_id.get() == rid_cmp).to_string()}
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Click, sound_enabled.get());
+                                            set_selected_risk_id.set(rid.clone());
+                                        }
+                                    >
+                                        <div>
+                                            <div style="display:flex;align-items:center;gap:8px;">
+                                                <span class="t-meta mono" style="color:var(--accent-text);">{risk.ticket}</span>
+                                                <Show
+                                                    when=move || !is_done.get()
+                                                    fallback=|| view! { <span class="badge badge-green">"Resolved"</span> }
+                                                >
+                                                    <SeverityBadge severity=risk.severity />
+                                                </Show>
+                                            </div>
+                                            <div style="font-size:13.5px;font-weight:500;margin-top:4px;">{risk.title}</div>
+                                            <div class="t-meta" style="margin-top:2px;">{format!("{} · Score {}", risk.service, risk.score)}</div>
+                                        </div>
+                                    </button>
+                                }
+                            }
+                        />
+                    </Show>
                 </div>
 
                 <div class="apple-card">
@@ -563,7 +629,7 @@ fn GraphScreen(
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
                     <span class="t-headline">"Service topology"</span>
                     <Show
-                        when=move || blocked_count.get() == 0
+                        when={move || blocked_count.get() == 0}
                         fallback=move || view! { <span class="badge badge-red">{format!("{} blocked", blocked_count.get())}</span> }
                     >
                         <span class="badge badge-green">"Clear"</span>
@@ -796,7 +862,8 @@ fn ReadinessScreen(
                                                 <button
                                                     class="apple-switch"
                                                     role="switch"
-                                                    attr:aria-checked=move || is_on.get().to_string()
+                                                    aria-checked={move || is_on.get().to_string()}
+                                                    aria-label={format!("Simulate {}", risk.ticket)}
                                                     on:click=move |_| {
                                                         play_sound(SoundEffect::Toggle, sound_enabled.get());
                                                         let target_rid = rid_stored.get_value();
@@ -829,7 +896,7 @@ fn ReadinessScreen(
                             set_cab_open.set(true);
                         }
                     >
-                        {move || if cab_signed.get() { "Signed" } else { "Sign CAB" }}
+                        {move || if cab_signed.get() { "Signed · Manage" } else { "Sign CAB" }}
                     </button>
                 </div>
             </div>
@@ -842,7 +909,7 @@ fn ReadinessScreen(
                         key=|a| a.id
                         children=move |act| {
                             let aid = act.id.to_string();
-                            let done = move || completed_action_ids.get().contains(&aid);
+                            let done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                             let act_stored = StoredValue::new(act.clone());
                             view! {
                                 <div class="apple-list-row">
@@ -851,12 +918,15 @@ fn ReadinessScreen(
                                         <div class="t-meta mono">{format!("{} · {}", act.target, act.delta)}</div>
                                     </div>
                                     <Show
-                                        when=move || !done()
+                                        when=move || !done.get()
                                         fallback=|| view! { <span class="badge badge-green">"Done"</span> }
                                     >
                                         <button
                                             class="btn btn-secondary"
-                                            on:click=move |_| on_request_approve.run(act_stored.get_value())
+                                            on:click=move |_| {
+                                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                                on_request_approve.run(act_stored.get_value());
+                                            }
                                         >
                                             "Run"
                                         </button>
@@ -875,16 +945,32 @@ fn ReadinessScreen(
                         <p class="t-sub" style="margin-top:8px;">{move || format!("Projected index {}%", projected_score.get())}</p>
                         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px;">
                             <button class="btn btn-secondary" on:click=move |_| set_cab_open.set(false)>"Close"</button>
-                            <button
-                                class="btn btn-primary"
-                                on:click=move |_| {
-                                    play_sound(SoundEffect::Success, sound_enabled.get());
-                                    set_cab_signed.set(true);
-                                    set_cab_open.set(false);
+                            <Show
+                                when=move || cab_signed.get()
+                                fallback=move || view! {
+                                    <button
+                                        class="btn btn-primary"
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Success, sound_enabled.get());
+                                            set_cab_signed.set(true);
+                                            set_cab_open.set(false);
+                                        }
+                                    >
+                                        "Confirm"
+                                    </button>
                                 }
                             >
-                                "Confirm"
-                            </button>
+                                <button
+                                    class="btn btn-secondary"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                        set_cab_signed.set(false);
+                                        set_cab_open.set(false);
+                                    }
+                                >
+                                    "Revoke sign-off"
+                                </button>
+                            </Show>
                         </div>
                     </div>
                 </div>
@@ -923,7 +1009,7 @@ fn InvestigatorScreen(
                             let rid_cmp = rid.clone();
                             view! {
                                 <button
-                                    attr:aria-pressed=move || (selected_risk_id.get() == rid_cmp).to_string()
+                                    aria-pressed={move || (selected_risk_id.get() == rid_cmp).to_string()}
                                     on:click=move |_| {
                                         play_sound(SoundEffect::Click, sound_enabled.get());
                                         set_selected_risk_id.set(rid.clone());
@@ -997,6 +1083,8 @@ fn InvestigatorScreen(
                                                     } else {
                                                         ().into_any()
                                                     }
+                                                } else if is_last && is_done {
+                                                    view! { <span class="badge badge-green">"Done"</span> }.into_any()
                                                 } else {
                                                     ().into_any()
                                                 }}
@@ -1133,6 +1221,7 @@ fn DecisionsScreen(
 fn ActionsScreen(
     actions: ReadSignal<Vec<RecommendedAction>>,
     completed_action_ids: ReadSignal<Vec<String>>,
+    what_if_ids: ReadSignal<Vec<String>>,
     audit_logs: ReadSignal<Vec<AuditEntry>>,
     sound_enabled: ReadSignal<bool>,
     on_request_approve: Callback<RecommendedAction>,
@@ -1146,28 +1235,30 @@ fn ActionsScreen(
         actions.get().iter().filter(|a| !done.contains(&a.id.to_string())).count()
     });
 
+    let has_changes = Signal::derive(move || {
+        !completed_action_ids.get().is_empty() || !what_if_ids.get().is_empty()
+    });
+
     view! {
         <div class="anim-enter grid-split">
             <div class="apple-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;">
                     <h2 class="t-headline">"Pending"</h2>
                     <div style="display:flex;gap:6px;">
-                        <Show
-                            when={move || remaining.get() > 0}
-                            fallback=move || view! {
-                                <button
-                                    class="btn btn-secondary"
-                                    style="height:30px;padding:0 10px;font-size:12px;"
-                                    on:click=move |_| {
-                                        play_sound(SoundEffect::Click, sound_enabled.get());
-                                        on_reset.run(());
-                                    }
-                                >
-                                    <LineIcon kind=IconKind::RotateCcw />
-                                    <span>"Reset"</span>
-                                </button>
-                            }
-                        >
+                        <Show when={move || has_changes.get()} fallback=|| ()>
+                            <button
+                                class="btn btn-secondary"
+                                style="height:30px;padding:0 10px;font-size:12px;"
+                                on:click=move |_| {
+                                    play_sound(SoundEffect::Click, sound_enabled.get());
+                                    on_reset.run(());
+                                }
+                            >
+                                <LineIcon kind=IconKind::RotateCcw />
+                                <span>"Reset"</span>
+                            </button>
+                        </Show>
+                        <Show when={move || remaining.get() > 0} fallback=|| ()>
                             <button
                                 class="btn btn-primary"
                                 style="height:30px;padding:0 12px;font-size:12px;"
@@ -1188,7 +1279,7 @@ fn ActionsScreen(
                         key=|a| a.id
                         children=move |act| {
                             let aid = act.id.to_string();
-                            let done = move || completed_action_ids.get().contains(&aid);
+                            let done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                             let act_stored = StoredValue::new(act.clone());
                             view! {
                                 <div class="apple-list-row">
@@ -1199,7 +1290,7 @@ fn ActionsScreen(
                                         </div>
                                     </div>
                                     <Show
-                                        when=move || !done()
+                                        when=move || !done.get()
                                         fallback=|| view! { <span class="badge badge-green">"Done"</span> }
                                     >
                                         <button
@@ -1236,6 +1327,14 @@ fn ActionsScreen(
                             if let Some(win) = web_sys::window() {
                                 let clipboard = win.navigator().clipboard();
                                 let _ = clipboard.write_text(&summary);
+                                let cb = wasm_bindgen::closure::Closure::once(move || {
+                                    let _ = set_copied.try_set(false);
+                                });
+                                let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(
+                                    cb.as_ref().unchecked_ref(),
+                                    1800,
+                                );
+                                cb.forget();
                             }
                             set_copied.set(true);
                         }
@@ -1292,7 +1391,7 @@ fn SettingsScreen(
                         <button
                             class="apple-switch"
                             role="switch"
-                            attr:aria-checked=move || sound_enabled.get().to_string()
+                            aria-checked={move || sound_enabled.get().to_string()}
                             aria-label="Tactile audio"
                             on:click=move |_| {
                                 let next = !sound_enabled.get();
@@ -1306,7 +1405,7 @@ fn SettingsScreen(
                         <button
                             class="apple-switch"
                             role="switch"
-                            attr:aria-checked=move || sandbox_mode.get().to_string()
+                            aria-checked={move || sandbox_mode.get().to_string()}
                             aria-label="Sandbox mode"
                             on:click=move |_| {
                                 play_sound(SoundEffect::Toggle, sound_enabled.get());
