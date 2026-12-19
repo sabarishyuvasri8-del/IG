@@ -2,6 +2,7 @@ mod audio;
 mod components;
 mod data;
 mod icons;
+mod mcp;
 mod nav;
 mod views;
 
@@ -10,11 +11,17 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::JsCast;
 
 use crate::audio::{play_sound, SoundEffect};
-use crate::components::{ApprovalModal, CommandPalette, MobileTabBar, NavSidebar};
+use crate::components::{
+    ApprovalModal, CommandPalette, McpConnectModal, McpStatusPill, MobileTabBar, NavSidebar,
+};
 use crate::data::{
-    initial_actions, initial_audit_logs, initial_risks, AuditEntry, RecommendedAction, ScreenId,
+    initial_actions, initial_audit_logs, initial_decisions, initial_graph_edges,
+    initial_graph_nodes, initial_risks, initial_services, AuditEntry, RecommendedAction, ScreenId,
 };
 use crate::icons::{IconKind, LineIcon};
+use crate::mcp::{
+    execute_remote_action, fetch_snapshot, load_saved_url, save_url, McpStatus,
+};
 use crate::nav::{current_route, push_route_url, transition_view, Route};
 use crate::views::cockpit::CockpitView;
 use crate::views::landing::LandingPage;
@@ -32,9 +39,21 @@ fn App() -> impl IntoView {
     let (sandbox_mode, set_sandbox_mode) = signal(true);
     let (cmd_open, set_cmd_open) = signal(false);
 
-    let (risks, _set_risks) = signal(initial_risks());
+    // MCP connection state (URL saved in localStorage; Bearer token kept in session memory only)
+    let (mcp_modal_open, set_mcp_modal_open) = signal(false);
+    let (mcp_url, set_mcp_url) = signal(load_saved_url());
+    let (mcp_token, set_mcp_token) = signal(String::new());
+    let (mcp_status, set_mcp_status) = signal(McpStatus::Disconnected);
+
+    // Dynamic domain dataset (hydrates from MCP server when connected; defaults to demo benchmark)
+    let (base_score, set_base_score) = signal(61i32);
+    let (risks, set_risks) = signal(initial_risks());
+    let (nodes, set_nodes) = signal(initial_graph_nodes());
+    let (edges, set_edges) = signal(initial_graph_edges());
+    let (decisions, set_decisions) = signal(initial_decisions());
+    let (services, set_services) = signal(initial_services());
+    let (actions, set_actions) = signal(initial_actions());
     let (selected_risk_id, set_selected_risk_id) = signal("r1".to_string());
-    let (actions, _set_actions) = signal(initial_actions());
     let (completed_action_ids, set_completed_action_ids) = signal(Vec::<String>::new());
     let (what_if_ids, set_what_if_ids) = signal(Vec::<String>::new());
     let (cab_signed, set_cab_signed) = signal(false);
@@ -62,7 +81,7 @@ fn App() -> impl IntoView {
         cb.forget();
     });
 
-    // Global keyboard shortcuts (Cmd/Ctrl+K or / -> Command Palette, 0..8 -> Routes, Esc -> Close)
+    // Global keyboard shortcuts
     Effect::new(move |_| {
         let Some(win) = web_sys::window() else {
             return;
@@ -74,6 +93,10 @@ fn App() -> impl IntoView {
                 return;
             }
             if ev.key() == "Escape" {
+                if mcp_modal_open.get_untracked() {
+                    set_mcp_modal_open.set(false);
+                    return;
+                }
                 if cmd_open.get_untracked() {
                     set_cmd_open.set(false);
                     return;
@@ -121,6 +144,58 @@ fn App() -> impl IntoView {
         cb.forget();
     });
 
+    let on_connect_mcp = Callback::new(move |_: ()| {
+        let url_val = mcp_url.get_untracked();
+        let token_val = mcp_token.get_untracked();
+        set_mcp_status.set(McpStatus::Connecting);
+        wasm_bindgen_futures::spawn_local(async move {
+            match fetch_snapshot(&url_val, &token_val).await {
+                Ok(snap) => {
+                    save_url(&url_val);
+                    let first_risk_id = snap.risks.first().map(|r| r.id.clone()).unwrap_or_default();
+                    set_base_score.set(snap.base_score);
+                    set_risks.set(snap.risks);
+                    set_nodes.set(snap.nodes);
+                    set_edges.set(snap.edges);
+                    set_decisions.set(snap.decisions);
+                    set_services.set(snap.services);
+                    set_actions.set(snap.actions);
+                    set_audit_logs.set(snap.audit_logs);
+                    set_selected_risk_id.set(first_risk_id);
+                    set_completed_action_ids.set(Vec::new());
+                    set_what_if_ids.set(Vec::new());
+                    set_cab_signed.set(false);
+                    set_mcp_status.set(McpStatus::Connected {
+                        mode: snap.mode,
+                        site_url: snap.site_url,
+                        latency_ms: snap.latency_ms,
+                        release: snap.release_name,
+                    });
+                    play_sound(SoundEffect::Success, sound_enabled.get_untracked());
+                }
+                Err(msg) => {
+                    set_mcp_status.set(McpStatus::Error(msg));
+                }
+            }
+        });
+    });
+
+    let on_disconnect_mcp = Callback::new(move |_: ()| {
+        set_mcp_status.set(McpStatus::Disconnected);
+        set_base_score.set(61);
+        set_risks.set(initial_risks());
+        set_nodes.set(initial_graph_nodes());
+        set_edges.set(initial_graph_edges());
+        set_decisions.set(initial_decisions());
+        set_services.set(initial_services());
+        set_actions.set(initial_actions());
+        set_audit_logs.set(initial_audit_logs());
+        set_selected_risk_id.set("r1".to_string());
+        set_completed_action_ids.set(Vec::new());
+        set_what_if_ids.set(Vec::new());
+        set_cab_signed.set(false);
+    });
+
     let go_landing = Callback::new(move |_: ()| {
         push_route_url(Route::Landing);
         transition_view("backward", move || {
@@ -154,7 +229,7 @@ fn App() -> impl IntoView {
 
     let pending_count = Signal::derive(move || {
         let done = completed_action_ids.get();
-        actions.get().iter().filter(|a| !done.contains(&a.id.to_string())).count()
+        actions.get().iter().filter(|a| !done.contains(&a.id)).count()
     });
 
     let readiness_score = Signal::derive(move || {
@@ -162,10 +237,10 @@ fn App() -> impl IntoView {
         let extra: i32 = actions
             .get()
             .iter()
-            .filter(|a| done.contains(&a.id.to_string()))
+            .filter(|a| done.contains(&a.id))
             .map(|a| a.points)
             .sum();
-        (61 + extra).clamp(0, 100)
+        (base_score.get() + extra).clamp(0, 100)
     });
 
     let projected_score = Signal::derive(move || {
@@ -173,7 +248,7 @@ fn App() -> impl IntoView {
         let sim = what_if_ids.get();
         let mut score = readiness_score.get();
         for act in actions.get() {
-            if !done.contains(&act.id.to_string()) && sim.contains(&act.risk_id.to_string()) {
+            if !done.contains(&act.id) && sim.contains(&act.risk_id) {
                 score += act.points;
             }
         }
@@ -182,26 +257,46 @@ fn App() -> impl IntoView {
 
     let on_confirm_action = Callback::new(move |act: RecommendedAction| {
         play_sound(SoundEffect::Success, sound_enabled.get());
+        let is_connected = matches!(mcp_status.get_untracked(), McpStatus::Connected { .. });
+        let url_val = mcp_url.get_untracked();
+        let token_val = mcp_token.get_untracked();
+        let act_id = act.id.clone();
+        let act_target = act.target.clone();
+        let act_title = act.title.clone();
+
         set_completed_action_ids.update(|list| {
-            let id = act.id.to_string();
-            if !list.contains(&id) {
-                list.push(id);
+            if !list.contains(&act_id) {
+                list.push(act_id.clone());
             }
         });
-        set_audit_logs.update(|logs| {
-            let next_id = logs.iter().map(|l| l.id).max().unwrap_or(0) + 1;
-            logs.insert(
-                0,
-                AuditEntry {
-                    id: next_id,
-                    timestamp: "Now",
-                    action: act.title.to_string(),
-                    target: act.target.to_string(),
-                    outcome: if sandbox_mode.get() { "Dry-run" } else { "Live" },
-                },
-            );
-        });
         set_pending_modal_action.set(None);
+
+        if is_connected {
+            wasm_bindgen_futures::spawn_local(async move {
+                match execute_remote_action(&url_val, &token_val, &act_id, &act_target, &act_title).await {
+                    Ok(entry) => {
+                        set_audit_logs.update(|logs| logs.insert(0, entry));
+                    }
+                    Err(err) => {
+                        set_mcp_status.set(McpStatus::Error(err));
+                    }
+                }
+            });
+        } else {
+            set_audit_logs.update(|logs| {
+                let next_id = logs.iter().map(|l| l.id).max().unwrap_or(0) + 1;
+                logs.insert(
+                    0,
+                    AuditEntry {
+                        id: next_id,
+                        timestamp: "Now".into(),
+                        action: act_title,
+                        target: act_target,
+                        outcome: if sandbox_mode.get() { "Dry-run".into() } else { "Local".into() },
+                    },
+                );
+            });
+        }
     });
 
     let on_run_all = Callback::new(move |_: ()| {
@@ -209,16 +304,15 @@ fn App() -> impl IntoView {
         let already = completed_action_ids.get();
         let pending: Vec<RecommendedAction> = all
             .into_iter()
-            .filter(|a| !already.contains(&a.id.to_string()))
+            .filter(|a| !already.contains(&a.id))
             .collect();
         if pending.is_empty() {
             return;
         }
         set_completed_action_ids.update(|list| {
             for act in &pending {
-                let id = act.id.to_string();
-                if !list.contains(&id) {
-                    list.push(id);
+                if !list.contains(&act.id) {
+                    list.push(act.id.clone());
                 }
             }
         });
@@ -229,10 +323,10 @@ fn App() -> impl IntoView {
                     0,
                     AuditEntry {
                         id: next_id,
-                        timestamp: "Now",
-                        action: act.title.to_string(),
-                        target: act.target.to_string(),
-                        outcome: if sandbox_mode.get() { "Dry-run" } else { "Live" },
+                        timestamp: "Now".into(),
+                        action: act.title,
+                        target: act.target,
+                        outcome: if sandbox_mode.get() { "Dry-run".into() } else { "Local".into() },
                     },
                 );
             }
@@ -243,8 +337,12 @@ fn App() -> impl IntoView {
         set_completed_action_ids.set(Vec::new());
         set_what_if_ids.set(Vec::new());
         set_cab_signed.set(false);
-        set_audit_logs.set(initial_audit_logs());
+        if !matches!(mcp_status.get_untracked(), McpStatus::Connected { .. }) {
+            set_audit_logs.set(initial_audit_logs());
+        }
     });
+
+    let open_mcp_cb = Callback::new(move |_| set_mcp_modal_open.set(true));
 
     view! {
         <>
@@ -255,6 +353,8 @@ fn App() -> impl IntoView {
                         <LandingPage
                             risks=risks
                             actions=actions
+                            mcp_status=mcp_status
+                            on_open_mcp=open_mcp_cb
                             on_enter_cockpit=go_cockpit
                             on_select_risk=on_select_risk
                             on_trace_risk=on_trace_risk
@@ -289,6 +389,7 @@ fn App() -> impl IntoView {
                             </h1>
 
                             <div style="display:flex;align-items:center;gap:8px;">
+                                <McpStatusPill status=mcp_status on_click=open_mcp_cb />
                                 <button
                                     class="icon-btn"
                                     title="Command palette (⌘K)"
@@ -325,6 +426,10 @@ fn App() -> impl IntoView {
                                     on_select_screen=go_cockpit
                                     on_trace_risk=on_trace_risk
                                     risks=risks
+                                    nodes=nodes
+                                    edges=edges
+                                    decisions=decisions
+                                    services=services
                                     selected_risk_id=selected_risk_id
                                     set_selected_risk_id=set_selected_risk_id
                                     actions=actions
@@ -340,6 +445,8 @@ fn App() -> impl IntoView {
                                     set_sound_enabled=set_sound_enabled
                                     sandbox_mode=sandbox_mode
                                     set_sandbox_mode=set_sandbox_mode
+                                    mcp_status=mcp_status
+                                    on_open_mcp=open_mcp_cb
                                     on_request_approve=Callback::new(move |act| set_pending_modal_action.set(Some(act)))
                                     on_run_all=on_run_all
                                     on_reset=on_reset
@@ -361,6 +468,19 @@ fn App() -> impl IntoView {
                 action=pending_modal_action.into()
                 on_close=Callback::new(move |_| set_pending_modal_action.set(None))
                 on_confirm=on_confirm_action
+            />
+
+            <McpConnectModal
+                open=mcp_modal_open
+                set_open=set_mcp_modal_open
+                url=mcp_url
+                set_url=set_mcp_url
+                token=mcp_token
+                set_token=set_mcp_token
+                status=mcp_status
+                sound_enabled=sound_enabled
+                on_connect=on_connect_mcp
+                on_disconnect=on_disconnect_mcp
             />
 
             <CommandPalette

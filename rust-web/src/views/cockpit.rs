@@ -4,10 +4,11 @@ use wasm_bindgen::JsCast;
 use crate::audio::{play_sound, SoundEffect};
 use crate::components::{ProactiveBanner, ReadinessGauge, SeverityBadge};
 use crate::data::{
-    graph_edges, graph_nodes, initial_decisions, service_health_rows, ArchDecision, AuditEntry,
-    RecommendedAction, RiskItem, ScreenId, Severity,
+    ArchDecision, AuditEntry, GraphEdge, GraphNode, RecommendedAction, RiskItem, ScreenId,
+    ServiceHealth, Severity,
 };
 use crate::icons::{IconKind, LineIcon};
+use crate::mcp::McpStatus;
 
 #[component]
 pub fn CockpitView(
@@ -15,6 +16,10 @@ pub fn CockpitView(
     on_select_screen: Callback<ScreenId>,
     on_trace_risk: Callback<String>,
     risks: ReadSignal<Vec<RiskItem>>,
+    nodes: ReadSignal<Vec<GraphNode>>,
+    edges: ReadSignal<Vec<GraphEdge>>,
+    decisions: ReadSignal<Vec<ArchDecision>>,
+    services: ReadSignal<Vec<ServiceHealth>>,
     selected_risk_id: ReadSignal<String>,
     set_selected_risk_id: WriteSignal<String>,
     actions: ReadSignal<Vec<RecommendedAction>>,
@@ -30,6 +35,8 @@ pub fn CockpitView(
     set_sound_enabled: WriteSignal<bool>,
     sandbox_mode: ReadSignal<bool>,
     set_sandbox_mode: WriteSignal<bool>,
+    mcp_status: ReadSignal<McpStatus>,
+    on_open_mcp: Callback<()>,
     on_request_approve: Callback<RecommendedAction>,
     on_run_all: Callback<()>,
     on_reset: Callback<()>,
@@ -52,6 +59,7 @@ pub fn CockpitView(
                 ScreenId::Overview => view! {
                     <OverviewScreen
                         risks=risks
+                        services=services
                         actions=actions
                         completed_action_ids=completed_action_ids
                         readiness_score=readiness_score
@@ -78,6 +86,8 @@ pub fn CockpitView(
                 ScreenId::Graph => view! {
                     <GraphScreen
                         risks=risks
+                        nodes=nodes
+                        edges=edges
                         actions=actions
                         completed_action_ids=completed_action_ids
                         set_selected_risk_id=set_selected_risk_id
@@ -113,6 +123,7 @@ pub fn CockpitView(
                 }.into_any(),
                 ScreenId::Decisions => view! {
                     <DecisionsScreen
+                        decisions=decisions
                         actions=actions
                         completed_action_ids=completed_action_ids
                         on_request_approve=on_request_approve
@@ -137,6 +148,8 @@ pub fn CockpitView(
                         set_sound_enabled=set_sound_enabled
                         sandbox_mode=sandbox_mode
                         set_sandbox_mode=set_sandbox_mode
+                        mcp_status=mcp_status
+                        on_open_mcp=on_open_mcp
                         on_reset=on_reset
                     />
                 }.into_any(),
@@ -148,6 +161,7 @@ pub fn CockpitView(
 #[component]
 fn OverviewScreen(
     risks: ReadSignal<Vec<RiskItem>>,
+    services: ReadSignal<Vec<ServiceHealth>>,
     actions: ReadSignal<Vec<RecommendedAction>>,
     completed_action_ids: ReadSignal<Vec<String>>,
     readiness_score: Signal<i32>,
@@ -157,7 +171,6 @@ fn OverviewScreen(
     on_request_approve: Callback<RecommendedAction>,
     sound_enabled: ReadSignal<bool>,
 ) -> impl IntoView {
-    let services = service_health_rows();
     let crit_count = Signal::derive(move || {
         let done = completed_action_ids.get();
         risks
@@ -231,10 +244,10 @@ fn OverviewScreen(
                     <div class="apple-list" style="margin-top:12px;border:0;box-shadow:none;">
                         <For
                             each=move || risks.get()
-                            key=|r| r.id
+                            key=|r| r.id.clone()
                             children=move |risk| {
-                                let rid = risk.id.to_string();
-                                let aid = risk.action_id.to_string();
+                                let rid = risk.id.clone();
+                                let aid = risk.action_id.clone();
                                 let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                                 view! {
                                     <button
@@ -297,44 +310,48 @@ fn OverviewScreen(
                 <div class="apple-card">
                     <div class="t-headline" style="margin-bottom:12px;">"Services"</div>
                     <div class="apple-list" style="border:0;box-shadow:none;">
-                        {services.into_iter().map(|svc| {
-                            let act_opt = svc.action_id.map(|s| s.to_string());
-                            let act_click = svc.action_id;
-                            let base_badge = if svc.readiness >= 90 { "badge badge-green" } else if svc.readiness >= 80 { "badge badge-orange" } else { "badge badge-red" };
-                            view! {
-                                <button
-                                    class="apple-list-row"
-                                    on:click=move |_| {
-                                        play_sound(SoundEffect::Click, sound_enabled.get());
-                                        if let Some(aid) = act_click {
-                                            if !completed_action_ids.get().contains(&aid.to_string()) {
-                                                if let Some(act) = actions.get().into_iter().find(|a| a.id == aid) {
-                                                    on_request_approve.run(act);
-                                                    return;
+                        <For
+                            each=move || services.get()
+                            key=|s| s.name.clone()
+                            children=move |svc| {
+                                let act_opt = svc.action_id.clone();
+                                let act_click = svc.action_id.clone();
+                                let base_badge = if svc.readiness >= 90 { "badge badge-green" } else if svc.readiness >= 80 { "badge badge-orange" } else { "badge badge-red" };
+                                view! {
+                                    <button
+                                        class="apple-list-row"
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Click, sound_enabled.get());
+                                            if let Some(aid) = &act_click {
+                                                if !completed_action_ids.get().contains(aid) {
+                                                    if let Some(act) = actions.get().into_iter().find(|a| &a.id == aid) {
+                                                        on_request_approve.run(act);
+                                                        return;
+                                                    }
                                                 }
                                             }
+                                            on_select_screen.run(ScreenId::Graph);
                                         }
-                                        on_select_screen.run(ScreenId::Graph);
-                                    }
-                                >
-                                    <div>
-                                        <div style="font-size:13.5px;font-weight:500;">{svc.name}</div>
-                                        <div class="t-meta mono">{format!("{} ms · {}", svc.latency_ms, svc.error_rate)}</div>
-                                    </div>
-                                    <div style="display:flex;align-items:center;gap:6px;">
-                                        {move || {
-                                            let fixed = act_opt.as_ref().map(|id| completed_action_ids.get().contains(id)).unwrap_or(false);
-                                            if fixed {
-                                                view! { <span class="badge badge-green">"99% · Pass"</span> }.into_any()
-                                            } else {
-                                                view! { <span class=base_badge>{format!("{}% · {}", svc.readiness, svc.status)}</span> }.into_any()
-                                            }
-                                        }}
-                                        <LineIcon kind=IconKind::ChevronRight />
-                                    </div>
-                                </button>
+                                    >
+                                        <div>
+                                            <div style="font-size:13.5px;font-weight:500;">{svc.name.clone()}</div>
+                                            <div class="t-meta mono">{format!("{} ms · {}", svc.latency_ms, svc.error_rate)}</div>
+                                        </div>
+                                        <div style="display:flex;align-items:center;gap:6px;">
+                                            {move || {
+                                                let fixed = act_opt.as_ref().map(|id| completed_action_ids.get().contains(id)).unwrap_or(false);
+                                                if fixed {
+                                                    view! { <span class="badge badge-green">"99% · Pass"</span> }.into_any()
+                                                } else {
+                                                    view! { <span class=base_badge>{format!("{}% · {}", svc.readiness, svc.status)}</span> }.into_any()
+                                                }
+                                            }}
+                                            <LineIcon kind=IconKind::ChevronRight />
+                                        </div>
+                                    </button>
+                                }
                             }
-                        }).collect_view()}
+                        />
                     </div>
                 </div>
 
@@ -480,11 +497,11 @@ fn RisksScreen(
                     >
                         <For
                             each=move || filtered_risks.get()
-                            key=|r| r.id
+                            key=|r| r.id.clone()
                             children=move |risk| {
-                                let rid = risk.id.to_string();
+                                let rid = risk.id.clone();
                                 let rid_cmp = rid.clone();
-                                let aid = risk.action_id.to_string();
+                                let aid = risk.action_id.clone();
                                 let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                                 view! {
                                     <button
@@ -598,6 +615,8 @@ fn RisksScreen(
 #[component]
 fn GraphScreen(
     risks: ReadSignal<Vec<RiskItem>>,
+    nodes: ReadSignal<Vec<GraphNode>>,
+    edges: ReadSignal<Vec<GraphEdge>>,
     actions: ReadSignal<Vec<RecommendedAction>>,
     completed_action_ids: ReadSignal<Vec<String>>,
     set_selected_risk_id: WriteSignal<String>,
@@ -605,21 +624,26 @@ fn GraphScreen(
     on_request_approve: Callback<RecommendedAction>,
     sound_enabled: ReadSignal<bool>,
 ) -> impl IntoView {
-    let nodes = graph_nodes();
-    let edges = graph_edges();
-    let (selected_node_id, set_selected_node_id) = signal("auth".to_string());
+    let init_nodes = nodes.get_untracked();
+    let init_node_id = init_nodes
+        .get(1)
+        .or_else(|| init_nodes.first())
+        .map(|n| n.id.clone())
+        .unwrap_or_default();
+    let (selected_node_id, set_selected_node_id) = signal(init_node_id);
 
-    let node_lookup = nodes.clone();
     let active_node = Signal::derive(move || {
         let target = selected_node_id.get();
-        node_lookup.iter().find(|n| n.id == target).cloned()
+        let all = nodes.get();
+        all.iter().find(|n| n.id == target).cloned().or_else(|| all.into_iter().next())
     });
 
     let blocked_count = Signal::derive(move || {
         let done = completed_action_ids.get();
-        ["act-1", "act-2"]
+        nodes
+            .get()
             .iter()
-            .filter(|id| !done.contains(&id.to_string()))
+            .filter(|n| n.health == "Blocked" && n.action_id.as_ref().map(|id| !done.contains(id)).unwrap_or(false))
             .count()
     });
 
@@ -637,115 +661,121 @@ fn GraphScreen(
                 </div>
 
                 <svg viewBox="0 0 800 300" style="width:100%;height:auto;background:var(--bg-grouped);border-radius:var(--r-md);border:0.5px solid var(--separator);">
-                    {edges.into_iter().filter_map(|edge| {
-                        let from = nodes.iter().find(|n| n.id == edge.from)?;
-                        let to = nodes.iter().find(|n| n.id == edge.to)?;
-                        let crit_aid = edge.critical_action.map(|s| s.to_string());
-                        let crit_aid_dash = crit_aid.clone();
-                        let crit_aid_cls = crit_aid.clone();
-                        let mx = (from.x + to.x) / 2;
-                        let my = (from.y + to.y) / 2 - 8;
-                        Some(view! {
-                            <g>
-                                <line
-                                    x1=from.x
-                                    y1=from.y
-                                    x2=to.x
-                                    y2=to.y
-                                    stroke={move || match &crit_aid {
-                                        Some(aid) => if completed_action_ids.get().contains(aid) { "var(--green)" } else { "var(--red)" },
-                                        None => "var(--separator-strong)",
-                                    }}
-                                    stroke-width={if edge.critical_action.is_some() { "1.8" } else { "1.2" }}
-                                    stroke-dasharray={move || match &crit_aid_dash {
-                                        Some(aid) => if completed_action_ids.get().contains(aid) { "none" } else { "6 4" },
-                                        None => "none",
-                                    }}
-                                    class={move || match &crit_aid_cls {
-                                        Some(aid) => if completed_action_ids.get().contains(aid) { "" } else { "edge-critical" },
-                                        None => "",
-                                    }}
-                                />
-                                <text
-                                    x=mx
-                                    y=my
-                                    text-anchor="middle"
-                                    style="font-size:10px;fill:var(--label-3);font-weight:500;"
-                                >
-                                    {edge.relation}
-                                </text>
-                            </g>
-                        })
-                    }).collect_view()}
+                    {move || {
+                        let node_list = nodes.get();
+                        edges.get().into_iter().filter_map(|edge| {
+                            let from = node_list.iter().find(|n| n.id == edge.from)?;
+                            let to = node_list.iter().find(|n| n.id == edge.to)?;
+                            let crit_aid = edge.critical_action.clone();
+                            let crit_aid_dash = crit_aid.clone();
+                            let crit_aid_cls = crit_aid.clone();
+                            let mx = (from.x + to.x) / 2;
+                            let my = (from.y + to.y) / 2 - 8;
+                            Some(view! {
+                                <g>
+                                    <line
+                                        x1=from.x
+                                        y1=from.y
+                                        x2=to.x
+                                        y2=to.y
+                                        stroke={move || match &crit_aid {
+                                            Some(aid) => if completed_action_ids.get().contains(aid) { "var(--green)" } else { "var(--red)" },
+                                            None => "var(--separator-strong)",
+                                        }}
+                                        stroke-width={if edge.critical_action.is_some() { "1.8" } else { "1.2" }}
+                                        stroke-dasharray={move || match &crit_aid_dash {
+                                            Some(aid) => if completed_action_ids.get().contains(aid) { "none" } else { "6 4" },
+                                            None => "none",
+                                        }}
+                                        class={move || match &crit_aid_cls {
+                                            Some(aid) => if completed_action_ids.get().contains(aid) { "" } else { "edge-critical" },
+                                            None => "",
+                                        }}
+                                    />
+                                    <text
+                                        x=mx
+                                        y=my
+                                        text-anchor="middle"
+                                        style="font-size:10px;fill:var(--label-3);font-weight:500;"
+                                    >
+                                        {edge.relation}
+                                    </text>
+                                </g>
+                            })
+                        }).collect_view()
+                    }}
 
-                    {nodes.clone().into_iter().map(|node| {
-                        let nid = node.id.to_string();
-                        let nid_cmp = nid.clone();
-                        let nid_cmp_w = nid.clone();
-                        let aid_opt = node.action_id.map(|s| s.to_string());
-                        let aid_opt_txt = aid_opt.clone();
-                        let rx = node.x - 62;
-                        let ry = node.y - 24;
-                        let ty_top = node.y - 2;
-                        let ty_bot = node.y + 14;
-                        let default_health = node.health;
-                        let kind = node.kind;
-                        view! {
-                            <g
-                                style="cursor:pointer;"
-                                on:click=move |_| {
-                                    play_sound(SoundEffect::Click, sound_enabled.get());
-                                    set_selected_node_id.set(nid.clone());
-                                }
-                            >
-                                <rect
-                                    x=rx
-                                    y=ry
-                                    width="124"
-                                    height="48"
-                                    rx="10"
-                                    fill="var(--bg-cell)"
-                                    stroke={move || {
-                                        if selected_node_id.get() == nid_cmp {
-                                            "var(--accent)"
-                                        } else if let Some(aid) = &aid_opt {
-                                            if completed_action_ids.get().contains(aid) {
-                                                "var(--green)"
-                                            } else if default_health == "Blocked" {
-                                                "var(--red)"
+                    {move || {
+                        nodes.get().into_iter().map(|node| {
+                            let nid = node.id.clone();
+                            let nid_cmp = nid.clone();
+                            let nid_cmp_w = nid.clone();
+                            let aid_opt = node.action_id.clone();
+                            let aid_opt_txt = aid_opt.clone();
+                            let rx = node.x - 62;
+                            let ry = node.y - 24;
+                            let ty_top = node.y - 2;
+                            let ty_bot = node.y + 14;
+                            let default_health = node.health.clone();
+                            let default_health_txt = node.health.clone();
+                            let kind = node.kind.clone();
+                            view! {
+                                <g
+                                    style="cursor:pointer;"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                        set_selected_node_id.set(nid.clone());
+                                    }
+                                >
+                                    <rect
+                                        x=rx
+                                        y=ry
+                                        width="124"
+                                        height="48"
+                                        rx="10"
+                                        fill="var(--bg-cell)"
+                                        stroke={move || {
+                                            if selected_node_id.get() == nid_cmp {
+                                                "var(--accent)"
+                                            } else if let Some(aid) = &aid_opt {
+                                                if completed_action_ids.get().contains(aid) {
+                                                    "var(--green)"
+                                                } else if default_health == "Blocked" {
+                                                    "var(--red)"
+                                                } else {
+                                                    "var(--orange)"
+                                                }
                                             } else {
-                                                "var(--orange)"
+                                                "var(--green)"
                                             }
-                                        } else {
-                                            "var(--green)"
-                                        }
-                                    }}
-                                    stroke-width={move || if selected_node_id.get() == nid_cmp_w { "2" } else { "1.2" }}
-                                />
-                                <text x=node.x y=ty_top text-anchor="middle" style="font-size:12px;font-weight:500;fill:var(--label);">
-                                    {node.label}
-                                </text>
-                                <text x=node.x y=ty_bot text-anchor="middle" style="font-size:10px;fill:var(--label-2);">
-                                    {move || {
-                                        let h = match &aid_opt_txt {
-                                            Some(aid) if completed_action_ids.get().contains(aid) => "Healthy",
-                                            _ => default_health,
-                                        };
-                                        format!("{} · {}", kind, h)
-                                    }}
-                                </text>
-                            </g>
-                        }
-                    }).collect_view()}
+                                        }}
+                                        stroke-width={move || if selected_node_id.get() == nid_cmp_w { "2" } else { "1.2" }}
+                                    />
+                                    <text x=node.x y=ty_top text-anchor="middle" style="font-size:12px;font-weight:500;fill:var(--label);">
+                                        {node.label}
+                                    </text>
+                                    <text x=node.x y=ty_bot text-anchor="middle" style="font-size:10px;fill:var(--label-2);">
+                                        {move || {
+                                            let h = match &aid_opt_txt {
+                                                Some(aid) if completed_action_ids.get().contains(aid) => "Healthy",
+                                                _ => default_health_txt.as_str(),
+                                            };
+                                            format!("{} · {}", kind, h)
+                                        }}
+                                    </text>
+                                </g>
+                            }
+                        }).collect_view()
+                    }}
                 </svg>
             </div>
 
             <div class="apple-card">
                 {move || match active_node.get() {
                     Some(n) => {
-                        let linked = n.risk_id.and_then(|rid| risks.get().into_iter().find(|r| r.id == rid));
-                        let linked_action = n.action_id.and_then(|aid| actions.get().into_iter().find(|a| a.id == aid));
-                        let is_fixed = n.action_id.map(|aid| completed_action_ids.get().contains(&aid.to_string())).unwrap_or(true);
+                        let linked = n.risk_id.as_ref().and_then(|rid| risks.get().into_iter().find(|r| &r.id == rid));
+                        let linked_action = n.action_id.as_ref().and_then(|aid| actions.get().into_iter().find(|a| &a.id == aid));
+                        let is_fixed = n.action_id.as_ref().map(|aid| completed_action_ids.get().contains(aid)).unwrap_or(true);
                         view! {
                             <div>
                                 <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -835,12 +865,12 @@ fn ReadinessScreen(
                     <div class="apple-list" style="margin-top:14px;background:var(--bg-grouped);">
                         <For
                             each=move || risks.get()
-                            key=|r| r.id
+                            key=|r| r.id.clone()
                             children=move |risk| {
-                                let rid = risk.id.to_string();
+                                let rid = risk.id.clone();
                                 let rid_check = rid.clone();
                                 let rid_stored = StoredValue::new(rid);
-                                let aid = risk.action_id.to_string();
+                                let aid = risk.action_id.clone();
                                 let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                                 let is_on = Signal::derive(move || is_done.get() || what_if_ids.get().contains(&rid_check));
                                 view! {
@@ -906,9 +936,9 @@ fn ReadinessScreen(
                 <div class="apple-list" style="border:0;box-shadow:none;">
                     <For
                         each=move || actions.get()
-                        key=|a| a.id
+                        key=|a| a.id.clone()
                         children=move |act| {
-                            let aid = act.id.to_string();
+                            let aid = act.id.clone();
                             let done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                             let act_stored = StoredValue::new(act.clone());
                             view! {
@@ -1003,9 +1033,9 @@ fn InvestigatorScreen(
                 <div class="apple-segmented">
                     <For
                         each=move || risks.get()
-                        key=|r| r.id
+                        key=|r| r.id.clone()
                         children=move |risk| {
-                            let rid = risk.id.to_string();
+                            let rid = risk.id.clone();
                             let rid_cmp = rid.clone();
                             view! {
                                 <button
@@ -1104,61 +1134,68 @@ fn InvestigatorScreen(
 
 #[component]
 fn DecisionsScreen(
+    decisions: ReadSignal<Vec<ArchDecision>>,
     actions: ReadSignal<Vec<RecommendedAction>>,
     completed_action_ids: ReadSignal<Vec<String>>,
     on_request_approve: Callback<RecommendedAction>,
     sound_enabled: ReadSignal<bool>,
 ) -> impl IntoView {
-    let decisions = initial_decisions();
     let (selected_adr, set_selected_adr) = signal::<Option<ArchDecision>>(None);
 
     view! {
         <div class="anim-enter" style="display:flex;flex-direction:column;gap:16px;">
             <div class="apple-list">
-                {decisions.into_iter().map(|adr| {
-                    let adr_click = adr.clone();
-                    let aid = adr.action_id.to_string();
-                    let aid_sub = aid.clone();
-                    let base_status = adr.status;
-                    let base_badge = if adr.status == "Conflict" { "badge badge-red" } else { "badge badge-orange" };
-                    view! {
-                        <div class="apple-list-row">
-                            <div>
-                                <div style="display:flex;align-items:center;gap:8px;">
-                                    <span class="t-meta mono" style="color:var(--accent-text);">{adr.id}</span>
-                                    <span style="font-size:14px;font-weight:500;">{adr.title}</span>
+                <For
+                    each=move || decisions.get()
+                    key=|d| d.id.clone()
+                    children=move |adr| {
+                        let adr_click = adr.clone();
+                        let aid = adr.action_id.clone();
+                        let aid_sub = aid.clone();
+                        let base_status = adr.status.clone();
+                        let owner = adr.owner.clone();
+                        let decision_text = adr.decision_text.clone();
+                        let runtime_text = adr.runtime_text.clone();
+                        let base_badge = if adr.status == "Conflict" { "badge badge-red" } else { "badge badge-orange" };
+                        view! {
+                            <div class="apple-list-row">
+                                <div>
+                                    <div style="display:flex;align-items:center;gap:8px;">
+                                        <span class="t-meta mono" style="color:var(--accent-text);">{adr.id}</span>
+                                        <span style="font-size:14px;font-weight:500;">{adr.title}</span>
+                                    </div>
+                                    <div class="t-meta mono" style="margin-top:4px;">
+                                        {move || {
+                                            if completed_action_ids.get().contains(&aid_sub) {
+                                                format!("{} · {} (enforced)", owner, decision_text)
+                                            } else {
+                                                format!("{} · {} -> {}", owner, decision_text, runtime_text)
+                                            }
+                                        }}
+                                    </div>
                                 </div>
-                                <div class="t-meta mono" style="margin-top:4px;">
+                                <div style="display:flex;align-items:center;gap:10px;">
                                     {move || {
-                                        if completed_action_ids.get().contains(&aid_sub) {
-                                            format!("{} · {} (enforced)", adr.owner, adr.decision_text)
+                                        if completed_action_ids.get().contains(&aid) {
+                                            view! { <span class="badge badge-green">"Compliant"</span> }.into_any()
                                         } else {
-                                            format!("{} · {} -> {}", adr.owner, adr.decision_text, adr.runtime_text)
+                                            view! { <span class=base_badge>{base_status.clone()}</span> }.into_any()
                                         }
                                     }}
+                                    <button
+                                        class="btn btn-secondary"
+                                        on:click=move |_| {
+                                            play_sound(SoundEffect::Click, sound_enabled.get());
+                                            set_selected_adr.set(Some(adr_click.clone()));
+                                        }
+                                    >
+                                        "Diff"
+                                    </button>
                                 </div>
                             </div>
-                            <div style="display:flex;align-items:center;gap:10px;">
-                                {move || {
-                                    if completed_action_ids.get().contains(&aid) {
-                                        view! { <span class="badge badge-green">"Compliant"</span> }.into_any()
-                                    } else {
-                                        view! { <span class=base_badge>{base_status}</span> }.into_any()
-                                    }
-                                }}
-                                <button
-                                    class="btn btn-secondary"
-                                    on:click=move |_| {
-                                        play_sound(SoundEffect::Click, sound_enabled.get());
-                                        set_selected_adr.set(Some(adr_click.clone()));
-                                    }
-                                >
-                                    "Diff"
-                                </button>
-                            </div>
-                        </div>
+                        }
                     }
-                }).collect_view()}
+                />
             </div>
 
             <Show when=move || selected_adr.get().is_some() fallback=|| ()>
@@ -1176,7 +1213,7 @@ fn DecisionsScreen(
                                 <div class="grid-2" style="margin-top:16px;">
                                     <div class="apple-card" style="background:var(--green-tint);">
                                         <div class="t-meta" style="color:var(--green-text);">"Policy"</div>
-                                        <div class="mono" style="font-size:13px;margin-top:6px;">{adr.decision_text}</div>
+                                        <div class="mono" style="font-size:13px;margin-top:6px;">{adr.decision_text.clone()}</div>
                                     </div>
                                     <div class="apple-card" style=if is_done { "background:var(--green-tint);" } else { "background:var(--red-tint);" }>
                                         <div class="t-meta" style=if is_done { "color:var(--green-text);" } else { "color:var(--red-text);" }>"Observed"</div>
@@ -1285,9 +1322,9 @@ fn ActionsScreen(
                 <div class="apple-list" style="border:0;box-shadow:none;">
                     <For
                         each=move || actions.get()
-                        key=|a| a.id
+                        key=|a| a.id.clone()
                         children=move |act| {
-                            let aid = act.id.to_string();
+                            let aid = act.id.clone();
                             let done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                             let act_stored = StoredValue::new(act.clone());
                             view! {
@@ -1404,10 +1441,43 @@ fn SettingsScreen(
     set_sound_enabled: WriteSignal<bool>,
     sandbox_mode: ReadSignal<bool>,
     set_sandbox_mode: WriteSignal<bool>,
+    mcp_status: ReadSignal<McpStatus>,
+    on_open_mcp: Callback<()>,
     on_reset: Callback<()>,
 ) -> impl IntoView {
     view! {
         <div class="anim-enter" style="max-width:640px;display:flex;flex-direction:column;gap:20px;">
+            <div>
+                <div class="apple-section-header">"MCP data source"</div>
+                <div class="apple-list">
+                    <div class="apple-list-row">
+                        <div>
+                            <div style="font-size:14px;font-weight:500;">"Connected server"</div>
+                            <div class="t-meta mono" style="margin-top:2px;">
+                                {move || match mcp_status.get() {
+                                    McpStatus::Connected { mode, site_url, latency_ms, .. } => {
+                                        format!("{} · {} ({} ms)", if mode == "LIVE_ATLASSIAN_CLOUD" { "Live" } else { "Sandbox" }, site_url, latency_ms)
+                                    }
+                                    McpStatus::Connecting => "Connecting...".to_string(),
+                                    McpStatus::Error(e) => e,
+                                    McpStatus::Disconnected => "Using built-in demo dataset".to_string(),
+                                }}
+                            </div>
+                        </div>
+                        <button
+                            class="btn btn-primary"
+                            style="height:30px;padding:0 12px;font-size:12.5px;"
+                            on:click=move |_| {
+                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                on_open_mcp.run(());
+                            }
+                        >
+                            {move || if matches!(mcp_status.get(), McpStatus::Connected { .. }) { "Manage" } else { "Connect MCP" }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div>
                 <div class="apple-section-header">"Controls"</div>
                 <div class="apple-list">

@@ -1,14 +1,17 @@
 use leptos::prelude::*;
 
 use crate::audio::{play_sound, SoundEffect};
-use crate::components::ReadinessGauge;
+use crate::components::{McpStatusPill, ReadinessGauge};
 use crate::data::{RecommendedAction, RiskItem, ScreenId};
 use crate::icons::{IconKind, LineIcon};
+use crate::mcp::McpStatus;
 
 #[component]
 pub fn LandingPage(
     risks: ReadSignal<Vec<RiskItem>>,
     actions: ReadSignal<Vec<RecommendedAction>>,
+    mcp_status: ReadSignal<McpStatus>,
+    on_open_mcp: Callback<()>,
     on_enter_cockpit: Callback<ScreenId>,
     on_select_risk: Callback<String>,
     on_trace_risk: Callback<String>,
@@ -224,6 +227,7 @@ pub fn LandingPage(
                     </div>
 
                     <div style="display:flex;align-items:center;gap:4px;">
+                        <McpStatusPill status=mcp_status on_click=on_open_mcp />
                         <button
                             class="icon-btn"
                             title="Command palette (⌘K)"
@@ -686,14 +690,15 @@ pub fn LandingPage(
                     <div class="apple-list" style="background:var(--bg-grouped);">
                         <For
                             each=move || risks.get()
-                            key=|r| r.id
+                            key=|r| r.id.clone()
                             children=move |risk| {
-                                let rid_view = StoredValue::new(risk.id.to_string());
-                                let rid_trace = risk.id.to_string();
-                                let aid = risk.action_id.to_string();
+                                let rid_view = StoredValue::new(risk.id.clone());
+                                let rid_trace = risk.id.clone();
+                                let aid = risk.action_id.clone();
+                                let act_id = risk.action_id.clone();
                                 let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
                                 let linked_action = Signal::derive(move || {
-                                    actions.get().into_iter().find(|a| a.id == risk.action_id)
+                                    actions.get().into_iter().find(|a| a.id == act_id)
                                 });
                                 view! {
                                     <div class="apple-list-row" style="flex-wrap:wrap;">
