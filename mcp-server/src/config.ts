@@ -28,6 +28,9 @@ export interface AtlassianConfig {
   isLiveConfigured: boolean;
   transport: TransportMode;
   port: number;
+  host: string;
+  authToken: string;
+  allowedOrigin: string;
 }
 
 export function loadAtlassianConfig(): AtlassianConfig {
@@ -97,22 +100,40 @@ export function loadAtlassianConfig(): AtlassianConfig {
       : 'stdio'
   );
 
-  const port = parseInt(
+  const rawPort = Number.parseInt(
     getArg('--port') || process.env.PORT || process.env.MCP_PORT || '3001',
     10
   );
+  const port = Number.isInteger(rawPort) && rawPort >= 1 && rawPort <= 65535 ? rawPort : 3001;
+
+  const host = (getArg('--host') || process.env.MCP_HOST || '127.0.0.1').trim();
+  const authToken = (process.env.MCP_AUTH_TOKEN || '').trim();
+  const allowedOrigin = (process.env.MCP_ALLOWED_ORIGIN || '').trim();
+
+  // Only allow HTTPS Atlassian URLs (or local loopback HTTP for local testing)
+  const isValidSiteUrl = (raw: string): boolean => {
+    if (!raw) return false;
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol === 'https:') return true;
+      return parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+    } catch {
+      return false;
+    }
+  };
+  const safeSiteUrl = isValidSiteUrl(siteUrl) ? siteUrl : '';
 
   let authMode: AuthMode = 'SANDBOX_BENCHMARK';
-  if (bearerToken && siteUrl) {
+  if (bearerToken && safeSiteUrl) {
     authMode = 'BEARER';
-  } else if (email && apiToken && siteUrl) {
+  } else if (email && apiToken && safeSiteUrl) {
     authMode = 'BASIC';
   }
 
   const isLiveConfigured = authMode !== 'SANDBOX_BENCHMARK';
 
   return {
-    siteUrl,
+    siteUrl: safeSiteUrl,
     email,
     apiToken,
     bearerToken,
@@ -121,7 +142,10 @@ export function loadAtlassianConfig(): AtlassianConfig {
     defaultReleaseName,
     isLiveConfigured,
     transport,
-    port
+    port,
+    host,
+    authToken,
+    allowedOrigin
   };
 }
 

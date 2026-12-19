@@ -28,6 +28,26 @@ export interface ConnectionStatus {
   message: string;
 }
 
+function escapeJqlValue(value: string): string {
+  return value.replace(/[\x00-\x1f\x7f]/g, '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function assertValidProjectKey(key: string): string {
+  const cleaned = key.trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]{0,19}$/.test(cleaned)) {
+    throw new Error('Invalid project key format.');
+  }
+  return cleaned;
+}
+
+function assertValidIssueKey(key: string): string {
+  const cleaned = key.trim().toUpperCase();
+  if (!/^[A-Z][A-Z0-9_]{0,19}-\d{1,10}$/.test(cleaned)) {
+    throw new Error('Invalid issue key format.');
+  }
+  return cleaned;
+}
+
 export class AtlassianClient {
   private getAuthHeader(): string {
     if (atlassianConfig.authMode === 'BEARER' && atlassianConfig.bearerToken) {
@@ -61,7 +81,8 @@ export class AtlassianClient {
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(`Atlassian API Error (${response.status} ${response.statusText}): ${errorText}`);
+      console.error(`Atlassian API Error (${response.status} ${response.statusText}):`, errorText.slice(0, 500));
+      throw new Error(`Atlassian API request failed (${response.status}).`);
     }
 
     return response.json() as Promise<T>;
@@ -117,13 +138,14 @@ export class AtlassianClient {
         message: `Successfully authenticated as ${user.displayName} (${user.emailAddress}) against ${atlassianConfig.siteUrl}.`
       };
     } catch (err: any) {
+      console.error(`Authentication failed against ${atlassianConfig.siteUrl}:`, err?.message || err);
       return {
         mode: 'LIVE_ATLASSIAN_CLOUD',
         authType: atlassianConfig.authMode === 'BEARER' ? 'BEARER_TOKEN' : 'BASIC_AUTH',
         connected: false,
         siteUrl: atlassianConfig.siteUrl,
         latencyMs: Date.now() - startTime,
-        message: `Authentication failed against ${atlassianConfig.siteUrl}: ${err.message}`
+        message: 'Authentication failed against configured Atlassian Cloud site. Check credentials and server logs.'
       };
     }
   }
@@ -134,7 +156,9 @@ export class AtlassianClient {
     }
 
     try {
-      const jql = `project = "${projectKey}" AND fixVersion = "${releaseName}"`;
+      const safeProject = assertValidProjectKey(projectKey);
+      const safeRelease = escapeJqlValue(releaseName.trim());
+      const jql = `project = "${safeProject}" AND fixVersion = "${safeRelease}"`;
       const res = await this.request<any>(
         `/rest/api/3/search?jql=${encodeURIComponent(jql)}&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
       );
@@ -160,7 +184,7 @@ export class AtlassianClient {
       }
 
       // If no release-tagged issues, query latest open issues
-      const fallbackJql = `project = "${projectKey}" ORDER BY updated DESC`;
+      const fallbackJql = `project = "${safeProject}" ORDER BY updated DESC`;
       const fallbackRes = await this.request<any>(
         `/rest/api/3/search?jql=${encodeURIComponent(fallbackJql)}&maxResults=20&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
       );
@@ -243,7 +267,8 @@ export class AtlassianClient {
     }
 
     try {
-      const iss = await this.request<any>(`/rest/api/3/issue/${issueKey}?expand=changelog,renderedFields`);
+      const safeKey = assertValidIssueKey(issueKey);
+      const iss = await this.request<any>(`/rest/api/3/issue/${encodeURIComponent(safeKey)}?expand=changelog,renderedFields`);
       return {
         key: iss.key,
         summary: iss.fields.summary,
@@ -274,7 +299,8 @@ export class AtlassianClient {
     }
 
     try {
-      const components = await this.request<any[]>(`/rest/api/3/project/${projectKey}/components`);
+      const safeProject = assertValidProjectKey(projectKey);
+      const components = await this.request<any[]>(`/rest/api/3/project/${encodeURIComponent(safeProject)}/components`);
       return components.map(c => ({
         id: c.id,
         name: c.name,
@@ -384,7 +410,8 @@ export class AtlassianClient {
       }
     };
 
-    await this.request(`/rest/api/3/issue/${issueKey}/comment`, {
+    const safeKey = assertValidIssueKey(issueKey);
+    await this.request(`/rest/api/3/issue/${encodeURIComponent(safeKey)}/comment`, {
       method: 'POST',
       body: JSON.stringify(payload)
     });

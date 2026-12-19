@@ -8,9 +8,23 @@ use crate::icons::{IconKind, LineIcon};
 #[component]
 pub fn ReadinessGauge(score: Signal<i32>) -> impl IntoView {
     let (display_score, set_display_score) = signal(score.get_untracked().clamp(0, 100));
+    let timers = StoredValue::new(Vec::<i32>::new());
+
+    let clear_timers = move || {
+        if let Some(win) = web_sys::window() {
+            timers.update_value(|ids| {
+                for id in ids.drain(..) {
+                    win.clear_timeout_with_handle(id);
+                }
+            });
+        }
+    };
+
+    on_cleanup(clear_timers);
 
     Effect::new(move |_| {
         let target = score.get().clamp(0, 100);
+        clear_timers();
         let start = display_score.get_untracked();
         if start == target {
             return;
@@ -20,6 +34,7 @@ pub fn ReadinessGauge(score: Signal<i32>) -> impl IntoView {
             return;
         };
         let step_count = 10;
+        let mut scheduled = Vec::with_capacity(step_count as usize);
         for step in 1..=step_count {
             let progress = step as f64 / step_count as f64;
             let eased = 1.0 - (1.0 - progress).powi(3);
@@ -27,12 +42,15 @@ pub fn ReadinessGauge(score: Signal<i32>) -> impl IntoView {
             let cb = wasm_bindgen::closure::Closure::once(move || {
                 let _ = set_display_score.try_set(val);
             });
-            let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(
+            if let Ok(id) = win.set_timeout_with_callback_and_timeout_and_arguments_0(
                 cb.as_ref().unchecked_ref(),
                 step * 22,
-            );
+            ) {
+                scheduled.push(id);
+            }
             cb.forget();
         }
+        timers.set_value(scheduled);
     });
 
     let clamped = move || score.get().clamp(0, 100);
@@ -252,19 +270,34 @@ pub fn NavSidebar(
         }
     };
 
+    let measure_timer = StoredValue::new(None::<i32>);
+
+    on_cleanup(move || {
+        if let Some(win) = web_sys::window() {
+            if let Some(id) = measure_timer.get_value() {
+                win.clear_timeout_with_handle(id);
+            }
+        }
+    });
+
     Effect::new(move |_| {
         let _active = active.get();
         let _col = collapsed.get();
         measure_active();
         if let Some(win) = web_sys::window() {
-            // Re-measure after sidebar collapse transition completes
+            if let Some(prev) = measure_timer.get_value() {
+                win.clear_timeout_with_handle(prev);
+            }
+            // Re-measure after sidebar collapse transition settles
             let cb = wasm_bindgen::closure::Closure::once(move || {
                 measure_active();
             });
-            let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(
+            if let Ok(id) = win.set_timeout_with_callback_and_timeout_and_arguments_0(
                 cb.as_ref().unchecked_ref(),
                 40,
-            );
+            ) {
+                measure_timer.set_value(Some(id));
+            }
             cb.forget();
         }
     });

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import http from 'http';
+import crypto from 'crypto';
 import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
@@ -929,49 +930,81 @@ async function launchStdioServer(server: McpServer) {
   console.error('SENTINEL MCP Server running on stdio transport.');
 }
 
+function isAuthorizedRequest(req: http.IncomingMessage): boolean {
+  if (!atlassianConfig.authToken) {
+    return true;
+  }
+  const authHeader = req.headers.authorization || '';
+  const expected = `Bearer ${atlassianConfig.authToken}`;
+  const a = Buffer.from(authHeader);
+  const b = Buffer.from(expected);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function launchSseServer(server: McpServer, port: number) {
-  let sseTransport: SSEServerTransport | null = null;
+  const transports = new Map<string, SSEServerTransport>();
 
   const httpServer = http.createServer(async (req, res) => {
-    // Enable CORS for web-based AI clients
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+
+    const reqOrigin = req.headers.origin;
+    if (atlassianConfig.allowedOrigin && reqOrigin === atlassianConfig.allowedOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', atlassianConfig.allowedOrigin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    }
 
     if (req.method === 'OPTIONS') {
-      res.writeHead(200);
+      res.writeHead(204);
       res.end();
       return;
     }
 
-    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const url = new URL(req.url || '/', `http://localhost:${port}`);
 
     if (url.pathname === '/sse') {
-      console.log('New SSE connection established.');
-      sseTransport = new SSEServerTransport('/message', res);
-      await server.connect(sseTransport);
+      if (!isAuthorizedRequest(req)) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Unauthorized' }));
+        return;
+      }
+      const transport = new SSEServerTransport('/message', res);
+      transports.set(transport.sessionId, transport);
+      res.on('close', () => {
+        transports.delete(transport.sessionId);
+      });
+      await server.connect(transport);
       return;
     }
 
     if (url.pathname === '/message' && req.method === 'POST') {
-      if (!sseTransport) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'SSE connection must be established before sending messages.' }));
+      if (!isAuthorizedRequest(req)) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Unauthorized' }));
         return;
       }
-      await sseTransport.handlePostMessage(req, res);
+      const sessionId = url.searchParams.get('sessionId') || '';
+      const transport = transports.get(sessionId);
+      if (!transport) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Invalid or expired SSE session.' }));
+        return;
+      }
+      await transport.handlePostMessage(req, res);
       return;
     }
 
     if (url.pathname === '/health' || url.pathname === '/info') {
-      const conn = await atlassianClient.testConnection();
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         status: 'UP',
         server: 'sentinel-risk-intelligence',
         version: '1.2.0',
         transport: 'sse',
-        atlassianConnection: conn,
+        authEnabled: Boolean(atlassianConfig.authToken),
         toolsCount: 16,
         resourcesCount: 4,
         promptsCount: 3
@@ -1022,10 +1055,13 @@ function launchSseServer(server: McpServer, port: number) {
     `.trim());
   });
 
-  httpServer.listen(port, () => {
-    console.log(`SENTINEL MCP Server running in SSE mode on http://localhost:${port}`);
-    console.log(`  • SSE endpoint: http://localhost:${port}/sse`);
-    console.log(`  • Message endpoint: http://localhost:${port}/message`);
-    console.log(`  • Health check: http://localhost:${port}/health`);
+  httpServer.listen(port, atlassianConfig.host, () => {
+    console.log(`SENTINEL MCP Server running in SSE mode on http://${atlassianConfig.host}:${port}`);
+    if (!atlassianConfig.authToken) {
+      console.warn('Warning: MCP_AUTH_TOKEN is unset. Set it before exposing beyond localhost.');
+    }
+    console.log(`  • SSE endpoint: http://${atlassianConfig.host}:${port}/sse`);
+    console.log(`  • Message endpoint: http://${atlassianConfig.host}:${port}/message`);
+    console.log(`  • Health check: http://${atlassianConfig.host}:${port}/health`);
   });
 }

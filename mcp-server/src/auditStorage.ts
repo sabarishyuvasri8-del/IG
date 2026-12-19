@@ -53,7 +53,9 @@ export class AuditStorage {
 
   private saveToDisk() {
     try {
-      fs.writeFileSync(this.logFilePath, JSON.stringify(this.records, null, 2), 'utf8');
+      const tempPath = `${this.logFilePath}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tempPath, JSON.stringify(this.records, null, 2), { encoding: 'utf8', mode: 0o600 });
+      fs.renameSync(tempPath, this.logFilePath);
     } catch (err) {
       console.error('Failed to write audit log to disk:', err);
     }

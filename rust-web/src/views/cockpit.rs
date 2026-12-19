@@ -637,15 +637,15 @@ fn GraphScreen(
                 </div>
 
                 <svg viewBox="0 0 800 300" style="width:100%;height:auto;background:var(--bg-grouped);border-radius:var(--r-md);border:0.5px solid var(--separator);">
-                    {edges.into_iter().map(|edge| {
-                        let from = nodes.iter().find(|n| n.id == edge.from).unwrap();
-                        let to = nodes.iter().find(|n| n.id == edge.to).unwrap();
+                    {edges.into_iter().filter_map(|edge| {
+                        let from = nodes.iter().find(|n| n.id == edge.from)?;
+                        let to = nodes.iter().find(|n| n.id == edge.to)?;
                         let crit_aid = edge.critical_action.map(|s| s.to_string());
                         let crit_aid_dash = crit_aid.clone();
                         let crit_aid_cls = crit_aid.clone();
                         let mx = (from.x + to.x) / 2;
                         let my = (from.y + to.y) / 2 - 8;
-                        view! {
+                        Some(view! {
                             <g>
                                 <line
                                     x1=from.x
@@ -675,7 +675,7 @@ fn GraphScreen(
                                     {edge.relation}
                                 </text>
                             </g>
-                        }
+                        })
                     }).collect_view()}
 
                     {nodes.clone().into_iter().map(|node| {
@@ -1228,7 +1228,16 @@ fn ActionsScreen(
     on_run_all: Callback<()>,
     on_reset: Callback<()>,
 ) -> impl IntoView {
-    let (copied, set_copied) = signal(false);
+    let (copy_state, set_copy_state) = signal("idle");
+    let copy_timer = StoredValue::new(None::<i32>);
+
+    on_cleanup(move || {
+        if let Some(win) = web_sys::window() {
+            if let Some(id) = copy_timer.get_value() {
+                win.clear_timeout_with_handle(id);
+            }
+        }
+    });
 
     let remaining = Signal::derive(move || {
         let done = completed_action_ids.get();
@@ -1325,30 +1334,46 @@ fn ActionsScreen(
                                 .collect::<Vec<_>>()
                                 .join("\n");
                             if let Some(win) = web_sys::window() {
-                                let clipboard = win.navigator().clipboard();
-                                let _ = clipboard.write_text(&summary);
-                                let cb = wasm_bindgen::closure::Closure::once(move || {
-                                    let _ = set_copied.try_set(false);
+                                if let Some(prev) = copy_timer.get_value() {
+                                    win.clear_timeout_with_handle(prev);
+                                }
+                                let promise = win.navigator().clipboard().write_text(&summary);
+                                let on_ok = wasm_bindgen::closure::Closure::once(move |_: wasm_bindgen::JsValue| {
+                                    let _ = set_copy_state.try_set("copied");
                                 });
-                                let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(
+                                let on_err = wasm_bindgen::closure::Closure::once(move |_: wasm_bindgen::JsValue| {
+                                    let _ = set_copy_state.try_set("error");
+                                });
+                                let _ = promise.then2(&on_ok, &on_err);
+                                on_ok.forget();
+                                on_err.forget();
+
+                                let cb = wasm_bindgen::closure::Closure::once(move || {
+                                    let _ = set_copy_state.try_set("idle");
+                                });
+                                if let Ok(id) = win.set_timeout_with_callback_and_timeout_and_arguments_0(
                                     cb.as_ref().unchecked_ref(),
                                     1800,
-                                );
+                                ) {
+                                    copy_timer.set_value(Some(id));
+                                }
                                 cb.forget();
                             }
-                            set_copied.set(true);
                         }
                     >
-                        <Show
-                            when=move || copied.get()
-                            fallback=|| view! {
+                        {move || match copy_state.get() {
+                            "copied" => view! {
+                                <LineIcon kind=IconKind::Check />
+                                <span>"Copied"</span>
+                            }.into_any(),
+                            "error" => view! {
+                                <span>"Denied"</span>
+                            }.into_any(),
+                            _ => view! {
                                 <LineIcon kind=IconKind::Copy />
                                 <span>"Copy"</span>
-                            }
-                        >
-                            <LineIcon kind=IconKind::Check />
-                            <span>"Copied"</span>
-                        </Show>
+                            }.into_any(),
+                        }}
                     </button>
                 </div>
                 <div class="apple-list" style="border:0;box-shadow:none;">
