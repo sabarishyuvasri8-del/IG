@@ -1,4 +1,5 @@
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
 
 use crate::audio::{play_sound, SoundEffect};
 use crate::components::{

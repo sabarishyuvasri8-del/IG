@@ -671,8 +671,10 @@ fn App() -> impl IntoView {
                     view! {
                         <LandingPage
                             release_name=release_name
+                            base_score=base_score
                             risks=risks
                             nodes=nodes
+                            edges=edges
                             decisions=decisions
                             actions=actions
                             mcp_status=mcp_status
