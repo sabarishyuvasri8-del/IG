@@ -1019,7 +1019,7 @@ details.faq-item .faq-body {
   min-height: 100dvh;
   background: var(--bg);
   color: var(--label);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .sentinel-canvas-wrap {
@@ -1085,9 +1085,9 @@ html[data-theme="dark"] .sentinel-canvas-scrim {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  min-height: calc(100svh - 88px);
+  min-height: 100svh;
   justify-content: center;
-  padding: 56px 0 44px;
+  padding: 92px 0 44px;
 }
 
 .hero-eyebrow {

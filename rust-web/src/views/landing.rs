@@ -170,11 +170,11 @@ pub fn LandingPage(
             <div class="scroll-progress" aria-hidden="true"></div>
 
             <div class="landing-foreground">
-                // Floating Liquid Glass Navigation Bar (no Demo pill on Landing)
-                <header style="position:sticky;top:12px;z-index:40;padding:0 16px;">
+                // Floating Liquid Glass Navigation Bar (fixed at top, never scrolls away)
+                <header style="position:fixed;top:12px;left:0;right:0;z-index:50;padding:0 16px;pointer-events:none;">
                     <div
                         class="apple-glass"
-                        style="max-width:1120px;margin:0 auto;border-radius:var(--r-pill);padding:6px 8px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;"
+                        style="max-width:1120px;margin:0 auto;border-radius:var(--r-pill);padding:6px 8px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:auto;"
                     >
                         <button
                             class="brand-btn"
