@@ -201,13 +201,6 @@ pub fn LandingPage(
                                 <LineIcon kind=IconKind::Mark />
                             </span>
                             <span style="font-size:15px;font-weight:600;letter-spacing:-0.01em;">"SENTINEL"</span>
-                            <span class="t-meta mono" style="display:inline-flex;align-items:center;gap:5px;">
-                                <span
-                                    class="status-dot"
-                                    style:background={move || if projected_score.get() >= 85 { "var(--green)" } else { "var(--orange)" }}
-                                ></span>
-                                "2.8.0"
-                            </span>
                         </button>
 
                         <div class="apple-segmented" role="group" aria-label="Surface mode">
@@ -297,14 +290,6 @@ pub fn LandingPage(
                 <main style="max-width:1120px;margin:0 auto;padding:0 24px 80px;">
                     // Section 1: Centered Monumental Brand Hero with keynote letter motion & live particle distillation
                     <section class="hero-centered">
-                        <div class="hero-eyebrow anim-enter">
-                            <span
-                                class="status-dot"
-                                style:background={move || if projected_score.get() >= 85 { "var(--green)" } else { "var(--orange)" }}
-                            ></span>
-                            <span>"Release 2.8.0 · Verification Engine"</span>
-                        </div>
-
                         <h1 class="hero-wordmark" aria-label="SENTINEL">
                             {["S", "E", "N", "T", "I", "N", "E", "L"]
                                 .into_iter()
