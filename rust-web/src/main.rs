@@ -4,6 +4,7 @@ mod data;
 mod icons;
 mod mcp;
 mod nav;
+mod scene;
 mod views;
 
 use leptos::prelude::*;

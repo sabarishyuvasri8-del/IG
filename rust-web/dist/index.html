@@ -12,12 +12,14 @@
     />
     <title>SENTINEL</title>
     
-    <link rel="stylesheet" href="/apple-140df6e5a524e548.css" integrity="sha384-kgk6d+nM1bOEXjjnXLZPiT4QMdETEBcJPbTaoTk4vbiOC5r4P/jM+9Tv8kPHZchb"/>
+    
+    <link rel="stylesheet" href="/apple-24da233475b2f874.css" integrity="sha384-OMPmQf1GZCgtDIgRGpPInj3UJNEH15kHv3ZNCNZCenvMYOOylsvWl/IvGtVYUXLO"/>
+    <script type="module" src="/sentinel-scene.js"></script>
     
 <script type="module">
-import init, * as bindings from '/sentinel-rust-web-ad3faea694566d76.js';
+import init, * as bindings from '/sentinel-rust-web-16fbbe3de88360b2.js';
 
-const wasm = await init({ module_or_path: '/sentinel-rust-web-79a3c2b76b47979d_bg.wasm' });
+const wasm = await init({ module_or_path: '/sentinel-rust-web-4df3a295997b52a_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -26,7 +28,7 @@ window.wasmBindings = bindings;
 dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
 </script>
-  <link rel="modulepreload" href="/sentinel-rust-web-ad3faea694566d76.js" crossorigin="anonymous" integrity="sha384-nlLIKA5n8s7Ly25NvEzlbZnWg/GowZ18M6kSwX5/rnGPFplXgBBTH9AgDgVIdu4n"><link rel="preload" href="/sentinel-rust-web-79a3c2b76b47979d_bg.wasm" crossorigin="anonymous" integrity="sha384-x8AtYvC4bb8Zb+W0ZilX3tDISk6EKNuvG8CxQTgv/4J9Rd4Nj3WH2KpXSuP4nrxR" as="fetch" type="application/wasm"></head>
+  <link rel="modulepreload" href="/sentinel-rust-web-16fbbe3de88360b2.js" crossorigin="anonymous" integrity="sha384-NPT1uB46r5JEkdW6QezJ3IFYOGrATK8s0QHe9m43LvNDxfXv43aFUxoup8ISKhCa"><link rel="preload" href="/sentinel-rust-web-4df3a295997b52a_bg.wasm" crossorigin="anonymous" integrity="sha384-CcPRG3gjhlYl3LkHufKgbcJs2YMn3LJ4XqHzE9h2CAj5Yuq9WGwPcSXL1+EVz9qG" as="fetch" type="application/wasm"></head>
   <body>
     <div id="app"></div>
   </body>
