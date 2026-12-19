@@ -44,6 +44,7 @@ fn App() -> impl IntoView {
     let (mcp_url, set_mcp_url) = signal(load_saved_url());
     let (mcp_token, set_mcp_token) = signal(String::new());
     let (mcp_status, set_mcp_status) = signal(McpStatus::Disconnected);
+    let mcp_req_seq = StoredValue::new(0u64);
 
     // Dynamic domain dataset (hydrates from MCP server when connected; defaults to demo benchmark)
     let (base_score, set_base_score) = signal(61i32);
@@ -147,10 +148,15 @@ fn App() -> impl IntoView {
     let on_connect_mcp = Callback::new(move |_: ()| {
         let url_val = mcp_url.get_untracked();
         let token_val = mcp_token.get_untracked();
+        let next_seq = mcp_req_seq.get_value().wrapping_add(1);
+        mcp_req_seq.set_value(next_seq);
         set_mcp_status.set(McpStatus::Connecting);
         wasm_bindgen_futures::spawn_local(async move {
             match fetch_snapshot(&url_val, &token_val).await {
                 Ok(snap) => {
+                    if mcp_req_seq.get_value() != next_seq {
+                        return;
+                    }
                     save_url(&url_val);
                     let first_risk_id = snap.risks.first().map(|r| r.id.clone()).unwrap_or_default();
                     set_base_score.set(snap.base_score);
@@ -174,6 +180,9 @@ fn App() -> impl IntoView {
                     play_sound(SoundEffect::Success, sound_enabled.get_untracked());
                 }
                 Err(msg) => {
+                    if mcp_req_seq.get_value() != next_seq {
+                        return;
+                    }
                     set_mcp_status.set(McpStatus::Error(msg));
                 }
             }
@@ -181,6 +190,8 @@ fn App() -> impl IntoView {
     });
 
     let on_disconnect_mcp = Callback::new(move |_: ()| {
+        let next_seq = mcp_req_seq.get_value().wrapping_add(1);
+        mcp_req_seq.set_value(next_seq);
         set_mcp_status.set(McpStatus::Disconnected);
         set_base_score.set(61);
         set_risks.set(initial_risks());
@@ -272,12 +283,31 @@ fn App() -> impl IntoView {
         set_pending_modal_action.set(None);
 
         if is_connected {
+            let act_id_rollback = act_id.clone();
+            let act_title_err = act_title.clone();
+            let act_target_err = act_target.clone();
             wasm_bindgen_futures::spawn_local(async move {
                 match execute_remote_action(&url_val, &token_val, &act_id, &act_target, &act_title).await {
                     Ok(entry) => {
                         set_audit_logs.update(|logs| logs.insert(0, entry));
                     }
                     Err(err) => {
+                        set_completed_action_ids.update(|list| {
+                            list.retain(|id| id != &act_id_rollback);
+                        });
+                        set_audit_logs.update(|logs| {
+                            let next_id = logs.iter().map(|l| l.id).max().unwrap_or(0) + 1;
+                            logs.insert(
+                                0,
+                                AuditEntry {
+                                    id: next_id,
+                                    timestamp: "Now".into(),
+                                    action: format!("{} ({})", act_title_err, err),
+                                    target: act_target_err,
+                                    outcome: "Failed".into(),
+                                },
+                            );
+                        });
                         set_mcp_status.set(McpStatus::Error(err));
                     }
                 }

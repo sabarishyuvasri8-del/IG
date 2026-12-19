@@ -50,6 +50,15 @@ function formatToolResponse(data: any, title?: string) {
 }
 
 async function startServer() {
+  if (atlassianConfig.transport === 'sse') {
+    launchSseServer(atlassianConfig.port);
+  } else {
+    const server = createMcpServer();
+    await launchStdioServer(server);
+  }
+}
+
+function createMcpServer(): McpServer {
   const server = new McpServer({
     name: 'sentinel-risk-intelligence',
     version: '1.2.0'
@@ -914,14 +923,7 @@ ${auditRecords.slice(0, 5).map(r => `- **${r.executedAt}** [${r.status}] ${r.act
     })
   );
 
-  // -------------------------------------------------------------
-  // SERVER LAUNCH: DUAL TRANSPORT SUPPORT (Stdio & HTTP/SSE)
-  // -------------------------------------------------------------
-  if (atlassianConfig.transport === 'sse') {
-    launchSseServer(server, atlassianConfig.port);
-  } else {
-    launchStdioServer(server);
-  }
+  return server;
 }
 
 async function launchStdioServer(server: McpServer) {
@@ -941,78 +943,102 @@ function isAuthorizedRequest(req: http.IncomingMessage): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-function launchSseServer(server: McpServer, port: number) {
-  const transports = new Map<string, SSEServerTransport>();
+function parseAllowedOrigins(raw: string): Set<string> {
+  return new Set(
+    raw
+      .split(',')
+      .map(s => s.trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+  );
+}
+
+function launchSseServer(port: number) {
+  const transports = new Map<string, { transport: SSEServerTransport; server: McpServer }>();
+  const allowedOrigins = parseAllowedOrigins(atlassianConfig.allowedOrigin);
+  let nextAuditSeq = 1000 + (Date.now() % 1_000_000);
 
   const httpServer = http.createServer(async (req, res) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Referrer-Policy', 'no-referrer');
+    try {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('Referrer-Policy', 'no-referrer');
 
-    const reqOrigin = req.headers.origin;
-    if (atlassianConfig.allowedOrigin && reqOrigin === atlassianConfig.allowedOrigin) {
-      res.setHeader('Access-Control-Allow-Origin', atlassianConfig.allowedOrigin);
-      res.setHeader('Vary', 'Origin');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    }
+      const reqOrigin = req.headers.origin ? req.headers.origin.replace(/\/+$/, '') : '';
+      const isAllowedOrigin = Boolean(reqOrigin && allowedOrigins.has(reqOrigin));
+      const wantsPrivateNetwork = req.headers['access-control-request-private-network'] === 'true';
 
-    if (req.method === 'OPTIONS') {
-      res.writeHead(204);
-      res.end();
-      return;
-    }
+      if (isAllowedOrigin) {
+        res.setHeader('Access-Control-Allow-Origin', reqOrigin);
+        res.setHeader('Vary', wantsPrivateNetwork ? 'Origin, Access-Control-Request-Private-Network' : 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+        if (wantsPrivateNetwork) {
+          res.setHeader('Access-Control-Allow-Private-Network', 'true');
+        }
+      }
 
-    const url = new URL(req.url || '/', `http://localhost:${port}`);
-
-    if (url.pathname === '/api/snapshot' && req.method === 'GET') {
-      if (!isAuthorizedRequest(req)) {
-        res.writeHead(401, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Unauthorized' }));
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204);
+        res.end();
         return;
       }
-      try {
-        const snapshot = await buildLiveSnapshot(
-          url.searchParams.get('project') || atlassianConfig.defaultProjectKey,
-          url.searchParams.get('release') || atlassianConfig.defaultReleaseName
-        );
+
+      const url = new URL(req.url || '/', `http://localhost:${port}`);
+
+      if (url.pathname === '/api/snapshot' && req.method === 'GET') {
+        if (!isAuthorizedRequest(req)) {
+          res.writeHead(401, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Unauthorized' }));
+          return;
+        }
+        try {
+          const snapshot = await buildLiveSnapshot(
+            url.searchParams.get('project') || atlassianConfig.defaultProjectKey,
+            url.searchParams.get('release') || atlassianConfig.defaultReleaseName
+          );
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify(snapshot));
+        } catch (err: any) {
+          console.error('Snapshot error:', err?.message || err);
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Failed to build live snapshot.' }));
+        }
+        return;
+      }
+
+      if (url.pathname === '/api/audit' && req.method === 'GET') {
+        if (!isAuthorizedRequest(req)) {
+          res.writeHead(401, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Unauthorized' }));
+          return;
+        }
+        const logs = auditStorage.getRecords(50).map((r, idx) => ({
+          id: idx + 1,
+          timestamp: r.executedAt.slice(11, 16) + ' UTC',
+          action: r.details,
+          target: r.targetKey,
+          outcome: r.status
+        }));
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-        res.end(JSON.stringify(snapshot));
-      } catch (err: any) {
-        console.error('Snapshot error:', err?.message || err);
-        res.writeHead(500, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Failed to build live snapshot.' }));
-      }
-      return;
-    }
-
-    if (url.pathname === '/api/audit' && req.method === 'GET') {
-      if (!isAuthorizedRequest(req)) {
-        res.writeHead(401, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Unauthorized' }));
+        res.end(JSON.stringify({ auditLogs: logs }));
         return;
       }
-      const logs = auditStorage.getRecords(50).map((r, idx) => ({
-        id: idx + 1,
-        timestamp: r.executedAt.slice(11, 16) + ' UTC',
-        action: r.details,
-        target: r.targetKey,
-        outcome: r.status
-      }));
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ auditLogs: logs }));
-      return;
-    }
 
-    if (url.pathname === '/api/actions/execute' && req.method === 'POST') {
-      if (!isAuthorizedRequest(req)) {
-        res.writeHead(401, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Unauthorized' }));
-        return;
-      }
-      try {
-        const body = await readJsonBody(req, 64 * 1024);
-        const actionId = typeof body?.actionId === 'string' ? body.actionId.slice(0, 80) : '';
+      if (url.pathname === '/api/actions/execute' && req.method === 'POST') {
+        if (!isAuthorizedRequest(req)) {
+          res.writeHead(401, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Unauthorized' }));
+          return;
+        }
+        let body: any;
+        try {
+          body = await readJsonBody(req, 64 * 1024);
+        } catch (err: any) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: err?.message || 'Invalid JSON payload.' }));
+          return;
+        }
+        const actionId = typeof body?.actionId === 'string' ? body.actionId.trim().slice(0, 80) : '';
         const targetKey = typeof body?.targetKey === 'string' ? body.targetKey.trim().slice(0, 40) : '';
         const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 200) : 'Mitigation action';
         if (!actionId || !targetKey) {
@@ -1020,74 +1046,87 @@ function launchSseServer(server: McpServer, port: number) {
           res.end(JSON.stringify({ error: 'actionId and targetKey are required.' }));
           return;
         }
-        let outcome: 'SUCCESS' | 'FAILED' = 'SUCCESS';
         let details = title;
-        if (atlassianConfig.isLiveConfigured && /^[A-Z][A-Z0-9_]{0,19}-\d{1,10}$/i.test(targetKey)) {
-          await atlassianClient.addComment(targetKey, `[SENTINEL] Executed approved mitigation: ${title}`);
-          details = `Commented on ${targetKey}: ${title}`;
-        } else {
-          details = `${title} (sandbox audit)`;
-        }
-        const record = auditStorage.recordAction({
-          actionId,
-          actionType: 'EXECUTE_MITIGATION',
-          targetKey,
-          executedBy: 'SENTINEL Web Client',
-          status: outcome,
-          details,
-          sourceClient: 'RUST_WASM_WEB'
-        });
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-        res.end(JSON.stringify({
-          success: true,
-          mode: atlassianConfig.isLiveConfigured ? 'LIVE_ATLASSIAN_CLOUD' : 'SANDBOX_DEMO_BENCHMARK',
-          auditEntry: {
-            id: Date.now() % 1_000_000,
-            timestamp: record.executedAt.slice(11, 16) + ' UTC',
-            action: record.details,
-            target: record.targetKey,
-            outcome: atlassianConfig.isLiveConfigured ? 'Live' : 'MCP'
+        try {
+          if (atlassianConfig.isLiveConfigured && /^[A-Z][A-Z0-9_]{0,19}-\d{1,10}$/i.test(targetKey)) {
+            await atlassianClient.addComment(targetKey, `[SENTINEL] Executed approved mitigation: ${title}`);
+            details = `Commented on ${targetKey}: ${title}`;
+          } else {
+            details = `${title} (sandbox audit)`;
           }
-        }));
-      } catch (err: any) {
-        console.error('Action execute error:', err?.message || err);
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Failed to execute action.' }));
+          const record = auditStorage.recordAction({
+            actionId,
+            actionType: 'EXECUTE_MITIGATION',
+            targetKey,
+            executedBy: 'SENTINEL Web Client',
+            status: 'SUCCESS',
+            details,
+            sourceClient: 'RUST_WASM_WEB'
+          });
+          nextAuditSeq = (nextAuditSeq + 1) % 2_000_000_000;
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({
+            success: true,
+            mode: atlassianConfig.isLiveConfigured ? 'LIVE_ATLASSIAN_CLOUD' : 'SANDBOX_DEMO_BENCHMARK',
+            auditEntry: {
+              id: nextAuditSeq,
+              timestamp: record.executedAt.slice(11, 16) + ' UTC',
+              action: record.details,
+              target: record.targetKey,
+              outcome: atlassianConfig.isLiveConfigured ? 'Live' : 'MCP'
+            }
+          }));
+        } catch (err: any) {
+          console.error('Action execute upstream error:', err?.message || err);
+          auditStorage.recordAction({
+            actionId,
+            actionType: 'EXECUTE_MITIGATION',
+            targetKey,
+            executedBy: 'SENTINEL Web Client',
+            status: 'FAILED',
+            details: `Failed: ${title}`,
+            sourceClient: 'RUST_WASM_WEB'
+          });
+          res.writeHead(502, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Upstream Atlassian action failed.' }));
+        }
+        return;
       }
-      return;
-    }
 
-    if (url.pathname === '/sse') {
-      if (!isAuthorizedRequest(req)) {
-        res.writeHead(401, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Unauthorized' }));
+      if (url.pathname === '/sse' && req.method === 'GET') {
+        if (!isAuthorizedRequest(req)) {
+          res.writeHead(401, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Unauthorized' }));
+          return;
+        }
+        const transport = new SSEServerTransport('/message', res);
+        const sessionServer = createMcpServer();
+        const sessionId = transport.sessionId;
+        transports.set(sessionId, { transport, server: sessionServer });
+        res.on('close', () => {
+          transports.delete(sessionId);
+          sessionServer.close().catch(() => {});
+        });
+        await sessionServer.connect(transport);
         return;
       }
-      const transport = new SSEServerTransport('/message', res);
-      transports.set(transport.sessionId, transport);
-      res.on('close', () => {
-        transports.delete(transport.sessionId);
-      });
-      await server.connect(transport);
-      return;
-    }
 
-    if (url.pathname === '/message' && req.method === 'POST') {
-      if (!isAuthorizedRequest(req)) {
-        res.writeHead(401, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Unauthorized' }));
+      if (url.pathname === '/message' && req.method === 'POST') {
+        if (!isAuthorizedRequest(req)) {
+          res.writeHead(401, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Unauthorized' }));
+          return;
+        }
+        const sessionId = url.searchParams.get('sessionId') || '';
+        const session = transports.get(sessionId);
+        if (!session) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ error: 'Invalid or expired SSE session.' }));
+          return;
+        }
+        await session.transport.handlePostMessage(req, res);
         return;
       }
-      const sessionId = url.searchParams.get('sessionId') || '';
-      const transport = transports.get(sessionId);
-      if (!transport) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid or expired SSE session.' }));
-        return;
-      }
-      await transport.handlePostMessage(req, res);
-      return;
-    }
 
     if (url.pathname === '/health' || url.pathname === '/info') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1145,12 +1184,26 @@ function launchSseServer(server: McpServer, port: number) {
 </body>
 </html>
     `.trim());
+    } catch (err: any) {
+      console.error('Unhandled HTTP handler error:', err?.message || err);
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Internal server error.' }));
+      } else {
+        res.end();
+      }
+    }
   });
 
   httpServer.listen(port, atlassianConfig.host, () => {
     console.log(`SENTINEL MCP Server running in SSE mode on http://${atlassianConfig.host}:${port}`);
     if (!atlassianConfig.authToken) {
       console.warn('Warning: MCP_AUTH_TOKEN is unset. Set it before exposing beyond localhost.');
+    }
+    if (allowedOrigins.size === 0) {
+      console.warn('Warning: MCP_ALLOWED_ORIGIN is unset. Browser requests from web origins will be blocked by CORS.');
+    } else {
+      console.log(`  • Allowed Origins: ${Array.from(allowedOrigins).join(', ')}`);
     }
     console.log(`  • Snapshot API: http://${atlassianConfig.host}:${port}/api/snapshot`);
     console.log(`  • Action API:   http://${atlassianConfig.host}:${port}/api/actions/execute`);
@@ -1236,21 +1289,26 @@ async function buildLiveSnapshot(projectKey: string, releaseName: string) {
     const evA = r.evidence && r.evidence[0] ? r.evidence[0].title : `${conn.mode === 'LIVE_ATLASSIAN_CLOUD' ? 'Jira' : 'Benchmark'} · ${ticket}`;
     const evB = r.evidence && r.evidence[1] ? r.evidence[1].title : `ADR / Policy Check`;
     const adrMatch = (r.title || '').match(/ADR-\d+/);
+    const linkedDecision = !adrMatch
+      ? (rawDecisions || []).find((d: any) =>
+          Array.isArray(d.violatingIssues) && d.violatingIssues.includes(ticket)
+        )
+      : null;
     return {
       id: `r${idx + 1}`,
       ticket,
-      title: String(r.title || ticket).slice(0, 72),
+      title: String(r.title || ticket).slice(0, 72).trim(),
       service,
       severity: sev,
-      score: Math.round((r.confidence ?? 0.85) * 100),
+      score: Math.max(0, Math.min(100, Math.round((r.confidence ?? 0.85) * 100))),
       owner,
       sourceA: evA,
       sourceB: evB,
-      rootCause: String(r.description || r.title || '').slice(0, 140),
-      mitigation: String(r.recommendedMitigation || 'Review and mitigate blocker').slice(0, 120),
+      rootCause: String(r.description || r.title || '').slice(0, 140).trim(),
+      mitigation: String(r.recommendedMitigation || 'Review and mitigate blocker').slice(0, 120).trim(),
       impactDelta: points,
       actionId,
-      adrId: adrMatch ? adrMatch[0] : null
+      adrId: adrMatch ? adrMatch[0] : (linkedDecision?.key || null)
     };
   });
 

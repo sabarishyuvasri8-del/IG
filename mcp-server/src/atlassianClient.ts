@@ -76,7 +76,8 @@ export class AtlassianClient {
 
     const response = await fetch(url, {
       ...options,
-      headers
+      headers,
+      signal: options.signal ?? AbortSignal.timeout(15_000)
     });
 
     if (!response.ok) {
@@ -213,6 +214,7 @@ export class AtlassianClient {
   }
 
   public async searchIssuesJQL(jql: string, maxResults = 25): Promise<any[]> {
+    const safeMax = Math.max(1, Math.min(100, Math.floor(maxResults || 25)));
     if (!atlassianConfig.isLiveConfigured) {
       // In sandbox mode, filter MOCK_ISSUES based on basic keywords in JQL, falling back to full mock set
       const q = jql.toLowerCase();
@@ -224,12 +226,12 @@ export class AtlassianClient {
           return q.includes(compName.toLowerCase());
         }))
       );
-      return (filtered.length > 0 ? filtered : MOCK_ISSUES).slice(0, maxResults);
+      return (filtered.length > 0 ? filtered : MOCK_ISSUES).slice(0, safeMax);
     }
 
     try {
       const res = await this.request<any>(
-        `/rest/api/3/search?jql=${encodeURIComponent(jql)}&maxResults=${maxResults}&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions,created,updated`
+        `/rest/api/3/search?jql=${encodeURIComponent(jql)}&maxResults=${safeMax}&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions,created,updated`
       );
 
       return (res.issues || []).map((iss: any) => ({
@@ -362,9 +364,10 @@ export class AtlassianClient {
       };
     }
 
+    const safeProject = assertValidProjectKey(params.projectKey);
     const payload = {
       fields: {
-        project: { key: params.projectKey },
+        project: { key: safeProject },
         summary: params.summary,
         description: {
           type: 'doc',
@@ -424,10 +427,12 @@ export class AtlassianClient {
       return { success: true };
     }
 
+    const safeInward = assertValidIssueKey(inwardKey);
+    const safeOutward = assertValidIssueKey(outwardKey);
     const payload = {
       type: { name: linkType },
-      inwardIssue: { key: inwardKey },
-      outwardIssue: { key: outwardKey }
+      inwardIssue: { key: safeInward },
+      outwardIssue: { key: safeOutward }
     };
 
     await this.request('/rest/api/3/issueLink', {

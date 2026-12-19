@@ -643,93 +643,112 @@ pub fn McpConnectModal(
                         "Connect a SENTINEL MCP server to fetch live Jira, Confluence ADR, and audit data."
                     </p>
 
-                    <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px;">
-                        <label style="display:flex;flex-direction:column;gap:6px;">
-                            <span class="t-meta">"Server URL"</span>
-                            <input
-                                class="input-field"
-                                type="url"
-                                placeholder="http://127.0.0.1:3001"
-                                prop:value=move || url.get()
-                                on:input=move |ev| set_url.set(event_target_value(&ev))
-                            />
-                        </label>
-                        <label style="display:flex;flex-direction:column;gap:6px;">
-                            <span class="t-meta">"Bearer token (optional, session memory only)"</span>
-                            <input
-                                class="input-field"
-                                type="password"
-                                placeholder="Matches MCP_AUTH_TOKEN"
-                                autocomplete="off"
-                                prop:value=move || token.get()
-                                on:input=move |ev| set_token.set(event_target_value(&ev))
-                            />
-                        </label>
-                    </div>
-
-                    {move || match status.get() {
-                        McpStatus::Connected { mode, site_url, latency_ms, release } => {
-                            let is_live = mode == "LIVE_ATLASSIAN_CLOUD";
-                            view! {
-                                <div class="apple-card" style=if is_live { "margin-top:14px;padding:12px 14px;background:var(--green-tint);" } else { "margin-top:14px;padding:12px 14px;background:var(--orange-tint);" }>
-                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                                        <span style="font-size:13px;font-weight:500;">
-                                            {if is_live { "Connected · Live Atlassian Cloud" } else { "Connected · MCP Sandbox Mode" }}
-                                        </span>
-                                        <span class="t-meta mono">{format!("{} ms", latency_ms)}</span>
-                                    </div>
-                                    <div class="t-meta mono" style="margin-top:4px;overflow:hidden;text-overflow:ellipsis;">
-                                        {format!("{} · Release {}", site_url, release)}
-                                    </div>
-                                </div>
-                            }.into_any()
+                    <form
+                        on:submit=move |ev| {
+                            ev.prevent_default();
+                            if !matches!(status.get_untracked(), McpStatus::Connecting) {
+                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                on_connect.run(());
+                            }
                         }
-                        McpStatus::Error(err) => view! {
-                            <div class="apple-card" style="margin-top:14px;padding:12px 14px;background:var(--red-tint);color:var(--red-text);font-size:13px;">
-                                {err}
-                            </div>
-                        }.into_any(),
-                        McpStatus::Connecting => view! {
-                            <div class="t-meta" style="margin-top:14px;">"Connecting to MCP server..."</div>
-                        }.into_any(),
-                        McpStatus::Disconnected => view! {
-                            <div class="apple-card" style="margin-top:14px;padding:12px 14px;background:var(--bg-grouped);">
-                                <div class="t-meta" style="margin-bottom:6px;">"Start local MCP bridge"</div>
-                                <pre style="margin:0;font-family:var(--font-mono);font-size:11px;color:var(--label-2);overflow-x:auto;line-height:1.45;">
-                                    "cd mcp-server && MCP_TRANSPORT=sse \\\n  MCP_ALLOWED_ORIGIN=https://ig-arch07.vercel.app \\\n  node dist/index.js"
-                                </pre>
-                            </div>
-                        }.into_any(),
-                    }}
-
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px;flex-wrap:wrap;">
-                        <Show
-                            when={move || matches!(status.get(), McpStatus::Connected { .. })}
-                            fallback=|| view! { <span></span> }
-                        >
-                            <button
-                                class="btn btn-ghost"
-                                on:click=move |_| {
-                                    play_sound(SoundEffect::Click, sound_enabled.get());
-                                    on_disconnect.run(());
-                                }
-                            >
-                                "Disconnect"
-                            </button>
-                        </Show>
-                        <div style="display:flex;gap:8px;">
-                            <button class="btn btn-secondary" on:click=move |_| set_open.set(false)>"Close"</button>
-                            <button
-                                class="btn btn-primary"
-                                on:click=move |_| {
-                                    play_sound(SoundEffect::Click, sound_enabled.get());
-                                    on_connect.run(());
-                                }
-                            >
-                                {move || if matches!(status.get(), McpStatus::Connected { .. }) { "Sync now" } else { "Connect" }}
-                            </button>
+                    >
+                        <div style="display:flex;flex-direction:column;gap:12px;margin-top:16px;">
+                            <label style="display:flex;flex-direction:column;gap:6px;">
+                                <span class="t-meta">"Server URL"</span>
+                                <input
+                                    class="input-field"
+                                    type="url"
+                                    placeholder="http://127.0.0.1:3001"
+                                    prop:value=move || url.get()
+                                    on:input=move |ev| set_url.set(event_target_value(&ev))
+                                />
+                            </label>
+                            <label style="display:flex;flex-direction:column;gap:6px;">
+                                <span class="t-meta">"Bearer token (optional, session memory only)"</span>
+                                <input
+                                    class="input-field"
+                                    type="password"
+                                    placeholder="Matches MCP_AUTH_TOKEN"
+                                    autocomplete="off"
+                                    prop:value=move || token.get()
+                                    on:input=move |ev| set_token.set(event_target_value(&ev))
+                                />
+                            </label>
                         </div>
-                    </div>
+
+                        {move || match status.get() {
+                            McpStatus::Connected { mode, site_url, latency_ms, release } => {
+                                let is_live = mode == "LIVE_ATLASSIAN_CLOUD";
+                                view! {
+                                    <div class="apple-card" style=if is_live { "margin-top:14px;padding:12px 14px;background:var(--green-tint);" } else { "margin-top:14px;padding:12px 14px;background:var(--orange-tint);" }>
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                                            <span style="font-size:13px;font-weight:500;">
+                                                {if is_live { "Connected · Live Atlassian Cloud" } else { "Connected · MCP Sandbox Mode" }}
+                                            </span>
+                                            <span class="t-meta mono">{format!("{} ms", latency_ms)}</span>
+                                        </div>
+                                        <div class="t-meta mono" style="margin-top:4px;overflow:hidden;text-overflow:ellipsis;">
+                                            {format!("{} · Release {}", site_url, release)}
+                                        </div>
+                                    </div>
+                                }.into_any()
+                            }
+                            McpStatus::Error(err) => view! {
+                                <div class="apple-card" style="margin-top:14px;padding:12px 14px;background:var(--red-tint);color:var(--red-text);font-size:13px;">
+                                    {err}
+                                </div>
+                            }.into_any(),
+                            McpStatus::Connecting => view! {
+                                <div class="t-meta" style="margin-top:14px;">"Connecting to MCP server..."</div>
+                            }.into_any(),
+                            McpStatus::Disconnected => view! {
+                                <div class="apple-card" style="margin-top:14px;padding:12px 14px;background:var(--bg-grouped);">
+                                    <div class="t-meta" style="margin-bottom:6px;">"Start local MCP bridge"</div>
+                                    <pre style="margin:0;font-family:var(--font-mono);font-size:11px;color:var(--label-2);overflow-x:auto;line-height:1.45;">
+                                        "cd mcp-server && MCP_TRANSPORT=sse \\\n  MCP_ALLOWED_ORIGIN=https://ig-arch07.vercel.app \\\n  node dist/index.js"
+                                    </pre>
+                                </div>
+                            }.into_any(),
+                        }}
+
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:18px;flex-wrap:wrap;">
+                            <Show
+                                when={move || matches!(status.get(), McpStatus::Connected { .. })}
+                                fallback=|| view! { <span></span> }
+                            >
+                                <button
+                                    type="button"
+                                    class="btn btn-ghost"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Click, sound_enabled.get());
+                                        on_disconnect.run(());
+                                    }
+                                >
+                                    "Disconnect"
+                                </button>
+                            </Show>
+                            <div style="display:flex;gap:8px;">
+                                <button
+                                    type="button"
+                                    class="btn btn-secondary"
+                                    on:click=move |_| set_open.set(false)
+                                >
+                                    "Close"
+                                </button>
+                                <button
+                                    type="submit"
+                                    class="btn btn-primary"
+                                    disabled={move || matches!(status.get(), McpStatus::Connecting)}
+                                >
+                                    {move || match status.get() {
+                                        McpStatus::Connecting => "Connecting...",
+                                        McpStatus::Connected { .. } => "Sync now",
+                                        _ => "Connect",
+                                    }}
+                                </button>
+                            </div>
+                        </div>
+                    </form>
                 </div>
             </div>
         </Show>
