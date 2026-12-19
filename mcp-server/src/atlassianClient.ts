@@ -86,7 +86,18 @@ export class AtlassianClient {
       throw new Error(`Atlassian API request failed (${response.status}).`);
     }
 
-    return response.json() as Promise<T>;
+    if (response.status === 204) {
+      return undefined as T;
+    }
+    const text = await response.text();
+    if (!text.trim()) {
+      return undefined as T;
+    }
+    try {
+      return JSON.parse(text) as T;
+    } catch {
+      throw new Error(`Atlassian API returned invalid JSON (${response.status}).`);
+    }
   }
 
   public async testConnection(): Promise<ConnectionStatus> {
@@ -121,7 +132,9 @@ export class AtlassianClient {
 
       try {
         const rawProjects = await this.request<any[]>('/rest/api/3/project');
-        projects = rawProjects.map(p => ({ key: p.key, name: p.name }));
+        if (Array.isArray(rawProjects)) {
+          projects = rawProjects.filter(Boolean).map(p => ({ key: String(p.key || ''), name: String(p.name || '') }));
+        }
       } catch {
         // Non-fatal if project list fails
       }
@@ -156,61 +169,55 @@ export class AtlassianClient {
       return MOCK_ISSUES;
     }
 
-    try {
-      const safeProject = assertValidProjectKey(projectKey);
-      const safeRelease = escapeJqlValue(releaseName.trim());
-      const jql = `project = "${safeProject}" AND fixVersion = "${safeRelease}"`;
-      const res = await this.request<any>(
-        `/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}&maxResults=50&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
-      );
-
-      if (res.issues && res.issues.length > 0) {
-        return res.issues.map((iss: any) => ({
-          key: iss.key,
-          summary: iss.fields.summary,
-          status: iss.fields.status.name,
-          priority: iss.fields.priority?.name || 'Medium',
-          issueType: iss.fields.issuetype.name,
-          components: (iss.fields.components || []).map((c: any) => c.name),
-          assignee: iss.fields.assignee ? {
-            displayName: iss.fields.assignee.displayName,
-            accountId: iss.fields.assignee.accountId
-          } : undefined,
-          issueLinks: (iss.fields.issuelinks || []).map((link: any) => ({
-            type: link.type.name,
-            inwardIssueKey: link.inwardIssue?.key,
-            outwardIssueKey: link.outwardIssue?.key
-          }))
-        }));
-      }
-
-      // If no release-tagged issues, query latest open issues
-      const fallbackJql = `project = "${safeProject}" ORDER BY updated DESC`;
-      const fallbackRes = await this.request<any>(
-        `/rest/api/3/search/jql?jql=${encodeURIComponent(fallbackJql)}&maxResults=20&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
-      );
-
-      return (fallbackRes.issues || []).map((iss: any) => ({
-        key: iss.key,
-        summary: iss.fields.summary,
-        status: iss.fields.status.name,
-        priority: iss.fields.priority?.name || 'Medium',
-        issueType: iss.fields.issuetype.name,
-        components: (iss.fields.components || []).map((c: any) => c.name),
-        assignee: iss.fields.assignee ? {
-          displayName: iss.fields.assignee.displayName,
-          accountId: iss.fields.assignee.accountId
-        } : undefined,
-        issueLinks: (iss.fields.issuelinks || []).map((link: any) => ({
-          type: link.type.name,
-          inwardIssueKey: link.inwardIssue?.key,
-          outwardIssueKey: link.outwardIssue?.key
+    const mapIssue = (iss: any) => {
+      const fields = iss?.fields ?? {};
+      const rawLinks = Array.isArray(fields.issuelinks) ? fields.issuelinks.filter(Boolean) : [];
+      return {
+        key: String(iss?.key || ''),
+        summary: String(fields.summary || ''),
+        status: fields.status?.name || 'Open',
+        priority: fields.priority?.name || 'Medium',
+        issueType: fields.issuetype?.name || 'Task',
+        components: Array.isArray(fields.components)
+          ? fields.components.filter((c: any) => c?.name).map((c: any) => c.name)
+          : [],
+        assignee: fields.assignee
+          ? {
+              displayName: fields.assignee.displayName,
+              accountId: fields.assignee.accountId
+            }
+          : undefined,
+        issuelinks: rawLinks,
+        issueLinks: rawLinks.map((link: any) => ({
+          type: link?.type?.name || 'Relates',
+          inwardIssueKey: link?.inwardIssue?.key,
+          outwardIssueKey: link?.outwardIssue?.key
         }))
-      }));
-    } catch (err) {
-      console.warn('Jira search failed, using sandbox fallback:', err);
-      return MOCK_ISSUES;
+      };
+    };
+
+    const safeProject = assertValidProjectKey(projectKey);
+    const safeRelease = escapeJqlValue(releaseName.trim());
+    const jql = `project = "${safeProject}" AND fixVersion = "${safeRelease}"`;
+    const res = await this.request<any>(
+      `/rest/api/3/search/jql?jql=${encodeURIComponent(jql)}&maxResults=50&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
+    );
+    if (!res || typeof res !== 'object') {
+      throw new Error('Invalid Jira search response.');
     }
+    if (Array.isArray(res.issues) && res.issues.length > 0) {
+      return res.issues.filter(Boolean).map(mapIssue);
+    }
+
+    // If no release-tagged issues, query latest open issues
+    const fallbackJql = `project = "${safeProject}" ORDER BY updated DESC`;
+    const fallbackRes = await this.request<any>(
+      `/rest/api/3/search/jql?jql=${encodeURIComponent(fallbackJql)}&maxResults=20&fields=summary,status,priority,issuetype,issuelinks,components,assignee,fixVersions`
+    );
+    if (!fallbackRes || typeof fallbackRes !== 'object') {
+      throw new Error('Invalid Jira fallback search response.');
+    }
+    return Array.isArray(fallbackRes.issues) ? fallbackRes.issues.filter(Boolean).map(mapIssue) : [];
   }
 
   public async searchIssuesJQL(jql: string, maxResults = 25): Promise<any[]> {
@@ -300,22 +307,19 @@ export class AtlassianClient {
       return MOCK_COMPONENTS;
     }
 
-    try {
-      const safeProject = assertValidProjectKey(projectKey);
-      const components = await this.request<any[]>(`/rest/api/3/project/${encodeURIComponent(safeProject)}/components`);
-      return components.map(c => ({
-        id: c.id,
-        name: c.name,
-        description: c.description,
-        lead: c.lead ? {
-          displayName: c.lead.displayName,
-          accountId: c.lead.accountId
-        } : undefined,
-        project: projectKey
-      }));
-    } catch {
-      return MOCK_COMPONENTS;
-    }
+    const safeProject = assertValidProjectKey(projectKey);
+    const components = await this.request<any[]>(`/rest/api/3/project/${encodeURIComponent(safeProject)}/components`);
+    if (!Array.isArray(components)) return [];
+    return components.filter(Boolean).map(c => ({
+      id: c.id,
+      name: c.name,
+      description: c.description,
+      lead: c.lead ? {
+        displayName: c.lead.displayName,
+        accountId: c.lead.accountId
+      } : undefined,
+      project: safeProject
+    }));
   }
 
   public async getArchitectureDecisions(): Promise<any[]> {
@@ -323,29 +327,23 @@ export class AtlassianClient {
       return MOCK_ADRS;
     }
 
-    try {
-      const cql = 'label in ("adr", "architecture", "rfc")';
-      const res = await this.request<any>(`/wiki/rest/api/content/search?cql=${encodeURIComponent(cql)}&limit=15`);
-
-      if (res.results && res.results.length > 0) {
-        return res.results.map((page: any, idx: number) => ({
-          id: page.id,
-          key: `ADR-${String(idx + 1).padStart(3, '0')}`,
-          title: page.title,
-          status: 'ACCEPTED',
-          url: `${atlassianConfig.siteUrl}/wiki${page._links.webui}`,
-          source: 'CONFLUENCE_REST',
-          governedComponents: ['auth-service', 'payment-gateway'],
-          summary: `Confluence Architecture Decision: ${page.title}`,
-          requirements: ['Compliant with active RFC standards and security review policies.'],
-          lastUpdated: page.version?.when || new Date().toISOString()
-        }));
-      }
-
-      return MOCK_ADRS;
-    } catch {
-      return MOCK_ADRS;
+    const cql = 'label in ("adr", "architecture", "rfc")';
+    const res = await this.request<any>(`/wiki/rest/api/content/search?cql=${encodeURIComponent(cql)}&limit=15`);
+    if (!res || !Array.isArray(res.results)) {
+      return [];
     }
+    return res.results.filter(Boolean).map((page: any, idx: number) => ({
+      id: page.id,
+      key: `ADR-${String(idx + 1).padStart(3, '0')}`,
+      title: String(page.title || 'Architecture Decision'),
+      status: 'ACCEPTED',
+      url: page?._links?.webui ? `${atlassianConfig.siteUrl}/wiki${page._links.webui}` : atlassianConfig.siteUrl,
+      source: 'CONFLUENCE_REST',
+      governedComponents: ['auth-service', 'payment-gateway'],
+      summary: `Confluence Architecture Decision: ${String(page.title || '')}`,
+      requirements: ['Compliant with active RFC standards and security review policies.'],
+      lastUpdated: page.version?.when || new Date().toISOString()
+    }));
   }
 
   public async createJiraIssue(params: {

@@ -1,5 +1,8 @@
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
+
+const MAX_RECORDS = 5000;
 
 export interface AuditRecord {
   id: string;
@@ -27,9 +30,12 @@ export class AuditStorage {
     try {
       if (fs.existsSync(this.logFilePath)) {
         const raw = fs.readFileSync(this.logFilePath, 'utf8');
-        this.records = JSON.parse(raw);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) {
+          throw new Error('Audit log root is not an array');
+        }
+        this.records = parsed.slice(0, MAX_RECORDS);
       } else {
-        // Initialize with default baseline record
         this.records = [
           {
             id: 'audit-init-001',
@@ -46,34 +52,61 @@ export class AuditStorage {
         ];
         this.saveToDisk();
       }
-    } catch {
+    } catch (err) {
+      console.error('Failed to load audit log from disk; backing up corrupt file:', err);
+      try {
+        if (fs.existsSync(this.logFilePath)) {
+          fs.renameSync(this.logFilePath, `${this.logFilePath}.corrupt.${Date.now()}`);
+        }
+      } catch {}
       this.records = [];
     }
   }
 
-  private saveToDisk() {
+  private saveToDisk(): boolean {
+    const tempPath = `${this.logFilePath}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+    let fd: number | undefined;
+    let renamed = false;
     try {
-      const tempPath = `${this.logFilePath}.${process.pid}.${Date.now()}.tmp`;
-      fs.writeFileSync(tempPath, JSON.stringify(this.records, null, 2), { encoding: 'utf8', mode: 0o600 });
+      const data = JSON.stringify(this.records, null, 2);
+      fd = fs.openSync(tempPath, 'w', 0o600);
+      fs.writeFileSync(fd, data, 'utf8');
+      fs.fsyncSync(fd);
+      fs.closeSync(fd);
+      fd = undefined;
       fs.renameSync(tempPath, this.logFilePath);
+      renamed = true;
+      return true;
     } catch (err) {
       console.error('Failed to write audit log to disk:', err);
+      return false;
+    } finally {
+      if (fd !== undefined) {
+        try { fs.closeSync(fd); } catch {}
+      }
+      if (!renamed) {
+        try { fs.unlinkSync(tempPath); } catch {}
+      }
     }
   }
 
   public recordAction(entry: Omit<AuditRecord, 'id' | 'executedAt'>): AuditRecord {
     const record: AuditRecord = {
       ...entry,
-      id: `mcp-audit-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: `mcp-audit-${crypto.randomUUID()}`,
       executedAt: new Date().toISOString()
     };
     this.records.unshift(record);
+    if (this.records.length > MAX_RECORDS) {
+      this.records.length = MAX_RECORDS;
+    }
     this.saveToDisk();
     return record;
   }
 
   public getRecords(limit = 50): AuditRecord[] {
-    return this.records.slice(0, limit);
+    const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(MAX_RECORDS, Math.floor(limit))) : 50;
+    return this.records.slice(0, safeLimit);
   }
 }
 

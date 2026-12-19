@@ -94,7 +94,7 @@ function createMcpServer(): McpServer {
       const decisions = await atlassianClient.getArchitectureDecisions();
 
       const risks = riskEngine.evaluateRisks({
-        issues,
+        issues: normalizeIssues(issues),
         components,
         decisions,
         targetReleaseName: releaseName
@@ -151,7 +151,7 @@ function createMcpServer(): McpServer {
       const decisions = await atlassianClient.getArchitectureDecisions();
 
       const risks = riskEngine.evaluateRisks({
-        issues,
+        issues: normalizeIssues(issues),
         components,
         decisions,
         targetReleaseName: releaseName
@@ -223,7 +223,7 @@ function createMcpServer(): McpServer {
       const decisions = await atlassianClient.getArchitectureDecisions();
 
       let risks = riskEngine.evaluateRisks({
-        issues,
+        issues: normalizeIssues(issues),
         components,
         decisions,
         targetReleaseName: relName
@@ -503,7 +503,7 @@ function createMcpServer(): McpServer {
       const decisions = await atlassianClient.getArchitectureDecisions();
 
       const risks = riskEngine.evaluateRisks({
-        issues: rawIssues,
+        issues: normalizeIssues(rawIssues),
         components,
         decisions,
         targetReleaseName: atlassianConfig.defaultReleaseName
@@ -596,7 +596,7 @@ function createMcpServer(): McpServer {
       const decisions = await atlassianClient.getArchitectureDecisions();
 
       const risks = riskEngine.evaluateRisks({
-        issues,
+        issues: normalizeIssues(issues),
         components,
         decisions,
         targetReleaseName: releaseName
@@ -670,7 +670,7 @@ ${report.verdict === 'NOT_READY' ? '⚠️ Rollout should remain GATED until cri
       const decisions = await atlassianClient.getArchitectureDecisions();
 
       const risks = riskEngine.evaluateRisks({
-        issues,
+        issues: normalizeIssues(issues),
         components,
         decisions,
         targetReleaseName: releaseName
@@ -952,8 +952,52 @@ function parseAllowedOrigins(raw: string): Set<string> {
   );
 }
 
+class HttpBodyError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+function stripControlChars(value: string): string {
+  return value.replace(/[\x00-\x1f\x7f]/g, '');
+}
+
+function normalizeIssueForRiskEngine(iss: any) {
+  const rawLinks = Array.isArray(iss?.issuelinks)
+    ? iss.issuelinks
+    : Array.isArray(iss?.issueLinks)
+      ? iss.issueLinks.map((l: any) => ({
+          type: { name: l?.type || 'Relates' },
+          inwardIssue: l?.inwardIssueKey ? { key: l.inwardIssueKey } : undefined,
+          outwardIssue: l?.outwardIssueKey ? { key: l.outwardIssueKey } : undefined
+        }))
+      : [];
+  return {
+    ...iss,
+    status: typeof iss?.status === 'string'
+      ? { name: iss.status, statusCategory: { key: /done|closed|resolved/i.test(iss.status) ? 'done' : 'indeterminate' } }
+      : iss?.status,
+    priority: typeof iss?.priority === 'string' ? { name: iss.priority } : iss?.priority,
+    components: Array.isArray(iss?.components)
+      ? iss.components.filter(Boolean).map((c: any) => (typeof c === 'string' ? { name: c } : c))
+      : [],
+    issuelinks: rawLinks
+  };
+}
+
+function normalizeIssues(raw: any[]): any[] {
+  return Array.isArray(raw) ? raw.filter(Boolean).map(normalizeIssueForRiskEngine) : [];
+}
+
 function launchSseServer(port: number) {
-  const transports = new Map<string, { transport: SSEServerTransport; server: McpServer }>();
+  const MAX_SSE_CONNECTIONS = 50;
+  const SSE_HEARTBEAT_MS = 25_000;
+  const isLoopbackHost = ['127.0.0.1', 'localhost', '::1'].includes(atlassianConfig.host.toLowerCase());
+  if (!isLoopbackHost && !atlassianConfig.authToken) {
+    throw new Error(`Refusing to bind MCP SSE server to ${atlassianConfig.host} without MCP_AUTH_TOKEN.`);
+  }
+
+  const transports = new Map<string, { transport: SSEServerTransport; server: McpServer; cleanup: () => void }>();
   const allowedOrigins = parseAllowedOrigins(atlassianConfig.allowedOrigin);
   let nextAuditSeq = 1000 + (Date.now() % 1_000_000);
 
@@ -966,6 +1010,12 @@ function launchSseServer(port: number) {
       const reqOrigin = req.headers.origin ? req.headers.origin.replace(/\/+$/, '') : '';
       const isAllowedOrigin = Boolean(reqOrigin && allowedOrigins.has(reqOrigin));
       const wantsPrivateNetwork = req.headers['access-control-request-private-network'] === 'true';
+
+      if (reqOrigin && !isAllowedOrigin) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Origin not allowed.' }));
+        return;
+      }
 
       if (isAllowedOrigin) {
         res.setHeader('Access-Control-Allow-Origin', reqOrigin);
@@ -983,7 +1033,14 @@ function launchSseServer(port: number) {
         return;
       }
 
-      const url = new URL(req.url || '/', `http://localhost:${port}`);
+      let url: URL;
+      try {
+        url = new URL(req.url || '/', `http://localhost:${port}`);
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'Malformed request URL.' }));
+        return;
+      }
 
       if (url.pathname === '/api/snapshot' && req.method === 'GET') {
         if (!isAuthorizedRequest(req)) {
@@ -1030,17 +1087,23 @@ function launchSseServer(port: number) {
           res.end(JSON.stringify({ error: 'Unauthorized' }));
           return;
         }
-        let body: any;
+        let body: Record<string, unknown>;
         try {
           body = await readJsonBody(req, 64 * 1024);
         } catch (err: any) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
+          const status = err instanceof HttpBodyError ? err.status : 400;
+          const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+          if (status === 413) {
+            headers['Connection'] = 'close';
+            res.once('finish', () => req.destroy());
+          }
+          res.writeHead(status, headers);
           res.end(JSON.stringify({ error: err?.message || 'Invalid JSON payload.' }));
           return;
         }
-        const actionId = typeof body?.actionId === 'string' ? body.actionId.trim().slice(0, 80) : '';
-        const targetKey = typeof body?.targetKey === 'string' ? body.targetKey.trim().slice(0, 40) : '';
-        const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 200) : 'Mitigation action';
+        const actionId = typeof body.actionId === 'string' ? stripControlChars(body.actionId).trim().slice(0, 80) : '';
+        const targetKey = typeof body.targetKey === 'string' ? stripControlChars(body.targetKey).trim().slice(0, 40) : '';
+        const title = typeof body.title === 'string' ? stripControlChars(body.title).trim().slice(0, 200) : 'Mitigation action';
         if (!actionId || !targetKey) {
           res.writeHead(400, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'actionId and targetKey are required.' }));
@@ -1099,15 +1162,44 @@ function launchSseServer(port: number) {
           res.end(JSON.stringify({ error: 'Unauthorized' }));
           return;
         }
+        if (transports.size >= MAX_SSE_CONNECTIONS) {
+          res.writeHead(503, { 'Content-Type': 'application/json', 'Retry-After': '10' });
+          res.end(JSON.stringify({ error: 'Too many active SSE connections.' }));
+          return;
+        }
+        req.socket.setTimeout(0);
+        res.setTimeout(0);
         const transport = new SSEServerTransport('/message', res);
         const sessionServer = createMcpServer();
         const sessionId = transport.sessionId;
-        transports.set(sessionId, { transport, server: sessionServer });
-        res.on('close', () => {
+        let cleaned = false;
+        let heartbeat: NodeJS.Timeout | undefined;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          if (heartbeat) clearInterval(heartbeat);
           transports.delete(sessionId);
           sessionServer.close().catch(() => {});
-        });
-        await sessionServer.connect(transport);
+        };
+        transports.set(sessionId, { transport, server: sessionServer, cleanup });
+        res.once('close', cleanup);
+        res.once('error', cleanup);
+        req.once('aborted', cleanup);
+        transport.onclose = cleanup;
+        try {
+          await sessionServer.connect(transport);
+          if (!cleaned) {
+            heartbeat = setInterval(() => {
+              if (!res.writableEnded && !res.destroyed) {
+                res.write(': keepalive\n\n');
+              }
+            }, SSE_HEARTBEAT_MS);
+            heartbeat.unref?.();
+          }
+        } catch (err) {
+          cleanup();
+          throw err;
+        }
         return;
       }
 
@@ -1195,6 +1287,17 @@ function launchSseServer(port: number) {
     }
   });
 
+  httpServer.keepAliveTimeout = 5_000;
+  httpServer.headersTimeout = 15_000;
+  httpServer.requestTimeout = 30_000;
+  httpServer.maxHeadersCount = 64;
+  httpServer.maxConnections = 256;
+  httpServer.once('close', () => {
+    for (const s of transports.values()) {
+      s.cleanup();
+    }
+  });
+
   httpServer.listen(port, atlassianConfig.host, () => {
     console.log(`SENTINEL MCP Server running in SSE mode on http://${atlassianConfig.host}:${port}`);
     if (!atlassianConfig.authToken) {
@@ -1213,53 +1316,66 @@ function launchSseServer(port: number) {
   });
 }
 
-function readJsonBody(req: http.IncomingMessage, maxBytes: number): Promise<any> {
+function readJsonBody(req: http.IncomingMessage, maxBytes: number): Promise<Record<string, unknown>> {
+  const ct = String(req.headers['content-type'] || '').toLowerCase();
+  if (!ct.startsWith('application/json')) {
+    return Promise.reject(new HttpBodyError(415, 'Content-Type must be application/json'));
+  }
+  const contentLength = Number(req.headers['content-length']);
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    return Promise.reject(new HttpBodyError(413, 'Payload too large'));
+  }
   return new Promise((resolve, reject) => {
     let total = 0;
+    let done = false;
     const chunks: Buffer[] = [];
     req.on('data', (chunk: Buffer) => {
+      if (done) return;
       total += chunk.length;
       if (total > maxBytes) {
-        req.destroy();
-        reject(new Error('Payload too large'));
+        done = true;
+        req.pause();
+        reject(new HttpBodyError(413, 'Payload too large'));
         return;
       }
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (done) return;
+      done = true;
       try {
         const raw = Buffer.concat(chunks).toString('utf8');
-        resolve(raw ? JSON.parse(raw) : {});
+        const parsed = raw ? JSON.parse(raw) : {};
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          reject(new HttpBodyError(400, 'JSON body must be an object'));
+          return;
+        }
+        resolve(parsed as Record<string, unknown>);
       } catch {
-        reject(new Error('Invalid JSON payload'));
+        reject(new HttpBodyError(400, 'Invalid JSON payload'));
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (!done) {
+        done = true;
+        reject(err);
+      }
+    });
   });
 }
 
 async function buildLiveSnapshot(projectKey: string, releaseName: string) {
   const start = Date.now();
-  const safeProject = projectKey.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20) || 'ATLAS';
-  const safeRelease = releaseName.trim().slice(0, 32) || '2.8.0';
+  const cleanedProject = projectKey.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '').slice(0, 20);
+  const safeProject = /^[A-Z][A-Z0-9_]{0,19}$/.test(cleanedProject) ? cleanedProject : atlassianConfig.defaultProjectKey;
+  const safeRelease = stripControlChars(releaseName).trim().slice(0, 32) || '2.8.0';
 
   const rawIssues = await atlassianClient.getIssuesForRelease(safeProject, safeRelease);
   const rawComponents = await atlassianClient.getComponents(safeProject);
   const rawDecisions = await atlassianClient.getArchitectureDecisions();
   const conn = await atlassianClient.testConnection();
 
-  // Normalize Jira issues so riskEngine evaluates both live REST and benchmark mock items cleanly
-  const normalizedIssues = (rawIssues || []).map((iss: any) => ({
-    ...iss,
-    status: typeof iss.status === 'string'
-      ? { name: iss.status, statusCategory: { key: /done|closed|resolved/i.test(iss.status) ? 'done' : 'indeterminate' } }
-      : iss.status,
-    priority: typeof iss.priority === 'string' ? { name: iss.priority } : iss.priority,
-    components: Array.isArray(iss.components)
-      ? iss.components.map((c: any) => (typeof c === 'string' ? { name: c } : c))
-      : [],
-    issuelinks: Array.isArray(iss.issuelinks) ? iss.issuelinks : []
-  }));
+  const normalizedIssues = normalizeIssues(rawIssues || []);
 
   const evaluatedRisks = riskEngine.evaluateRisks({
     issues: normalizedIssues,
@@ -1278,7 +1394,9 @@ async function buildLiveSnapshot(projectKey: string, releaseName: string) {
     hasIssues: normalizedIssues.length > 0
   });
 
-  const riskSource = evaluatedRisks.length > 0 ? evaluatedRisks : MOCK_RISKS;
+  const riskSource = atlassianConfig.isLiveConfigured
+    ? evaluatedRisks
+    : (evaluatedRisks.length > 0 ? evaluatedRisks : MOCK_RISKS);
   const risks = riskSource.slice(0, 8).map((r: any, idx: number) => {
     const ticket = (r.relatedIssueKeys && r.relatedIssueKeys[0]) || `${safeProject}-${100 + idx}`;
     const service = (r.affectedComponents && r.affectedComponents[0]) || 'Platform';

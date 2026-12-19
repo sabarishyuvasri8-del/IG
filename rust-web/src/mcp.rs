@@ -9,6 +9,8 @@ use crate::data::{
 
 const STORAGE_KEY_URL: &str = "sentinel_mcp_url";
 const REQUEST_TIMEOUT_MS: i32 = 12_000;
+const MAX_SNAPSHOT_BYTES: usize = 2 * 1024 * 1024;
+const MAX_EXECUTE_BYTES: usize = 64 * 1024;
 
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum McpStatus {
@@ -72,27 +74,95 @@ pub fn validate_server_url(raw: &str) -> Result<String, String> {
     if trimmed.is_empty() {
         return Err("Enter an MCP server URL".to_string());
     }
-    if trimmed.chars().any(|c| c.is_whitespace()) {
-        return Err("Server URL cannot contain spaces".to_string());
+    if trimmed
+        .chars()
+        .any(|c| c.is_whitespace() || c.is_control() || matches!(c, '?' | '#' | '\\'))
+    {
+        return Err("Server URL cannot contain spaces, control chars, query, fragment, or backslashes".to_string());
     }
-    let (scheme, rest) = if let Some(r) = trimmed.strip_prefix("https://") {
-        ("https", r)
-    } else if let Some(r) = trimmed.strip_prefix("http://") {
-        ("http", r)
+    let lower = trimmed.to_ascii_lowercase();
+    let (scheme, rest) = if lower.starts_with("https://") {
+        ("https", &trimmed[8..])
+    } else if lower.starts_with("http://") {
+        ("http", &trimmed[7..])
     } else {
-        return Err("Use https:// (or http://127.0.0.1 / localhost)".to_string());
+        return Err("Use https:// (or http://127.0.0.1 / [::1] / localhost)".to_string());
     };
     let authority = rest.split('/').next().unwrap_or("");
     if authority.is_empty() || authority.contains('@') {
         return Err("Enter a valid server URL without embedded credentials".to_string());
     }
-    if scheme == "http" {
-        let host = authority.split(':').next().unwrap_or("");
-        if host != "localhost" && host != "127.0.0.1" {
-            return Err("Use https:// (or http://127.0.0.1 / localhost)".to_string());
+
+    let (host, port_opt) = if let Some(after_open) = authority.strip_prefix('[') {
+        let Some((ipv6, tail)) = after_open.split_once(']') else {
+            return Err("Invalid IPv6 host in server URL".to_string());
+        };
+        if ipv6.is_empty() {
+            return Err("Enter a valid host in server URL".to_string());
+        }
+        let port_str = if tail.is_empty() {
+            None
+        } else if let Some(p) = tail.strip_prefix(':') {
+            Some(p)
+        } else {
+            return Err("Invalid port syntax after IPv6 host".to_string());
+        };
+        (format!("[{}]", ipv6.to_ascii_lowercase()), port_str)
+    } else if let Some((h, p)) = authority.split_once(':') {
+        if p.contains(':') {
+            return Err("Wrap IPv6 addresses in brackets, e.g. http://[::1]:3001".to_string());
+        }
+        (h.to_ascii_lowercase(), Some(p))
+    } else {
+        (authority.to_ascii_lowercase(), None)
+    };
+
+    if host.is_empty() {
+        return Err("Enter a valid server host".to_string());
+    }
+    if let Some(port_s) = port_opt {
+        if port_s.is_empty() || !port_s.chars().all(|c| c.is_ascii_digit()) {
+            return Err("Server URL port must be numeric (1–65535)".to_string());
+        }
+        match port_s.parse::<u16>() {
+            Ok(p) if p >= 1 => {}
+            _ => return Err("Server URL port must be between 1 and 65535".to_string()),
         }
     }
-    Ok(trimmed.to_string())
+
+    if scheme == "http" && host != "localhost" && host != "127.0.0.1" && host != "[::1]" {
+        return Err("Use https:// (or http://127.0.0.1 / [::1] / localhost)".to_string());
+    }
+    let path = &rest[authority.len()..];
+    Ok(format!("{scheme}://{host}{}{path}", port_opt.map(|p| format!(":{p}")).unwrap_or_default()))
+}
+
+fn check_content_length(resp: &Response, max_bytes: usize) -> Result<(), String> {
+    if let Ok(Some(cl)) = resp.headers().get("content-length") {
+        if let Ok(bytes) = cl.trim().parse::<usize>() {
+            if bytes > max_bytes {
+                return Err(format!("Response exceeds {} KB safety limit", max_bytes / 1024));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn format_json_err(text: &str, fallback: &str) -> String {
+    if let Ok(v) = serde_json::from_str::<serde_json::Value>(text) {
+        if let Some(msg) = v.get("error").or_else(|| v.get("message")).and_then(|x| x.as_str()) {
+            let clean: String = msg
+                .chars()
+                .filter(|c| !c.is_control())
+                .take(160)
+                .collect();
+            let clean = clean.trim();
+            if !clean.is_empty() {
+                return format!("{fallback}: {clean}");
+            }
+        }
+    }
+    fallback.to_string()
 }
 
 struct TimeoutGuard {
@@ -194,8 +264,15 @@ pub async fn fetch_snapshot(base_url: &str, token: &str) -> Result<LiveSnapshot,
         return Err("Endpoint /api/snapshot not found (check server version)".to_string());
     }
     if !resp.ok() {
-        return Err(format!("MCP server returned HTTP {}", resp.status()));
+        let fallback = format!("MCP server returned HTTP {}", resp.status());
+        let body = match resp.text() {
+            Ok(p) => JsFuture::from(p).await.ok().and_then(|v| v.as_string()).unwrap_or_default(),
+            Err(_) => String::new(),
+        };
+        return Err(format_json_err(&body, &fallback));
     }
+
+    check_content_length(&resp, MAX_SNAPSHOT_BYTES)?;
 
     let text_js = JsFuture::from(resp.text().map_err(|_| "Read failed".to_string())?)
         .await
@@ -203,6 +280,12 @@ pub async fn fetch_snapshot(base_url: &str, token: &str) -> Result<LiveSnapshot,
     let text = text_js
         .as_string()
         .ok_or_else(|| "Expected JSON string".to_string())?;
+    if text.len() > MAX_SNAPSHOT_BYTES {
+        return Err(format!(
+            "Snapshot response exceeds {} KB safety limit",
+            MAX_SNAPSHOT_BYTES / 1024
+        ));
+    }
 
     serde_json::from_str::<LiveSnapshot>(&text)
         .map_err(|_| "Snapshot JSON schema mismatch".to_string())
@@ -257,8 +340,15 @@ pub async fn execute_remote_action(
         return Err("Action rejected: Unauthorized (check Bearer token)".to_string());
     }
     if !resp.ok() {
-        return Err(format!("Action rejected (HTTP {})", resp.status()));
+        let fallback = format!("Action rejected (HTTP {})", resp.status());
+        let body = match resp.text() {
+            Ok(p) => JsFuture::from(p).await.ok().and_then(|v| v.as_string()).unwrap_or_default(),
+            Err(_) => String::new(),
+        };
+        return Err(format_json_err(&body, &fallback));
     }
+
+    check_content_length(&resp, MAX_EXECUTE_BYTES)?;
 
     let text_js = JsFuture::from(resp.text().map_err(|_| "Read failed".to_string())?)
         .await
@@ -266,6 +356,12 @@ pub async fn execute_remote_action(
     let text = text_js
         .as_string()
         .ok_or_else(|| "Expected JSON string".to_string())?;
+    if text.len() > MAX_EXECUTE_BYTES {
+        return Err(format!(
+            "Action response exceeds {} KB safety limit",
+            MAX_EXECUTE_BYTES / 1024
+        ));
+    }
 
     let parsed: ExecuteResponse = serde_json::from_str(&text)
         .map_err(|_| "Invalid execute response".to_string())?;

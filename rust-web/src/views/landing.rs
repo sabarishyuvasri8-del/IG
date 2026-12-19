@@ -1,15 +1,20 @@
 use leptos::prelude::*;
 
 use crate::audio::{play_sound, SoundEffect};
-use crate::components::ReadinessGauge;
-use crate::data::{RecommendedAction, RiskItem, ScreenId};
+use crate::components::{EmptyState, ReadinessGauge};
+use crate::data::{ArchDecision, GraphNode, RecommendedAction, RiskItem, ScreenId};
 use crate::icons::{IconKind, LineIcon};
+use crate::mcp::McpStatus;
 use crate::scene::{dispose_scene, mount_scene, update_scene};
 
 #[component]
 pub fn LandingPage(
+    release_name: ReadSignal<String>,
     risks: ReadSignal<Vec<RiskItem>>,
+    nodes: ReadSignal<Vec<GraphNode>>,
+    decisions: ReadSignal<Vec<ArchDecision>>,
     actions: ReadSignal<Vec<RecommendedAction>>,
+    mcp_status: ReadSignal<McpStatus>,
     on_open_mcp: Callback<()>,
     on_enter_cockpit: Callback<ScreenId>,
     on_select_risk: Callback<String>,
@@ -21,24 +26,30 @@ pub fn LandingPage(
     completed_action_ids: ReadSignal<Vec<String>>,
     projected_score: Signal<i32>,
     sound_enabled: ReadSignal<bool>,
-    set_sound_enabled: WriteSignal<bool>,
-    is_light: ReadSignal<bool>,
-    set_is_light: WriteSignal<bool>,
+    on_toggle_sound: Callback<()>,
+    is_light: Signal<bool>,
+    on_toggle_theme: Callback<()>,
     on_reset: Callback<()>,
 ) -> impl IntoView {
-    let (active_node, set_active_node) = signal("auth".to_string());
+    let init_nodes = nodes.get_untracked();
+    let init_node = init_nodes
+        .get(1)
+        .or_else(|| init_nodes.first())
+        .map(|n| n.id.clone())
+        .unwrap_or_default();
+    let (active_node, set_active_node) = signal(init_node);
     let (active_step, set_active_step) = signal(0usize);
 
-    // Mount the Three.js scene once the canvas renders, and dispose cleanly on exit to Cockpit
+    // Mount the Three.js particle distillation field once; dispose cleanly when entering Cockpit
     let mounted_once = StoredValue::new(false);
     Effect::new(move |_| {
         let score = projected_score.get();
         let mut resolved = completed_action_ids.get();
-        // Mirror active what-if simulations onto the 3D gyroscope rings & orbital filaments
         let sim = what_if_ids.get();
-        for (risk_id, act_id) in [("r1", "act-1"), ("r2", "act-2"), ("r3", "act-3"), ("r4", "act-4")] {
-            if sim.contains(&risk_id.to_string()) && !resolved.contains(&act_id.to_string()) {
-                resolved.push(act_id.to_string());
+        // Dynamically mirror simulated risks onto the GLSL particle field
+        for r in risks.get() {
+            if sim.contains(&r.id) && !resolved.contains(&r.action_id) {
+                resolved.push(r.action_id);
             }
         }
         let node = active_node.get();
@@ -51,13 +62,18 @@ pub fn LandingPage(
         }
     });
 
+    // Guard active_node when MCP snapshot replaces the graph nodes
+    Effect::new(move |_| {
+        let all = nodes.get();
+        let cur = active_node.get_untracked();
+        if !all.is_empty() && !all.iter().any(|n| n.id == cur) {
+            set_active_node.set(all[0].id.clone());
+        }
+    });
+
     on_cleanup(move || {
         dispose_scene();
     });
-
-    let is_resolved = move |act_id: &str| {
-        completed_action_ids.get().contains(&act_id.to_string())
-    };
 
     let active_blocker_count = Signal::derive(move || {
         let done = completed_action_ids.get();
@@ -77,6 +93,8 @@ pub fn LandingPage(
             .count()
     });
 
+    let is_mcp_connected = Signal::derive(move || matches!(mcp_status.get(), McpStatus::Connected { .. }));
+
     let toggle_sim = move |risk_id: String| {
         play_sound(SoundEffect::Toggle, sound_enabled.get());
         set_what_if_ids.update(|list| {
@@ -92,7 +110,7 @@ pub fn LandingPage(
         (
             "01",
             "Ingest",
-            "PR #482 · Jira · ADR-014",
+            "PRs · Jira · ADRs",
             "Pulls config diffs, Jira blocker chains, ADR policy ceilings, and canary traces into a typed in-memory graph.",
             "18 ms parse",
             ScreenId::Overview,
@@ -102,15 +120,15 @@ pub fn LandingPage(
             "Correlate",
             "Active release blockers",
             "Joins pull requests against active policies to surface exact conflicts with owners and severity scoring.",
-            "4 signals",
+            "Live scoring",
             ScreenId::Risks,
         ),
         (
             "03",
             "Map",
-            "6-node blast radius",
+            "Blast radius graph",
             "Traces upstream ingress and downstream external payment edges to show which Tier-0 services are gated.",
-            "2 Tier-0 paths",
+            "Tier-0 paths",
             ScreenId::Graph,
         ),
         (
@@ -126,25 +144,16 @@ pub fn LandingPage(
             "Execute",
             "Audited mutations",
             "Generates reviewable JSON payloads, logs every operator decision, and updates readiness across every screen.",
-            "Clipboard export",
+            "JSON export",
             ScreenId::Actions,
         ),
     ];
 
     let integrations = [
-        ("Source control", "GitHub · Bitbucket", "Diffs TOML, YAML, and GraphQL schema files on every PR.", "PR #482 · #491", "Synced", ScreenId::Risks),
-        ("Issue tracker", "Jira", "Maps blocker dependencies, component owners, and release tags.", "PAY-209 · QA-88", "Live", ScreenId::Risks),
-        ("Decision records", "Confluence ADRs", "Compares ratified TTL, retry, and budget policies against code.", "ADR-014 · 019 · 022", "Enforced", ScreenId::Decisions),
-        ("Runtime probes", "Datadog · CI", "Tracks p99 subgraph latency, error rates, and canary headers.", "deploy.yml · 42 ms", "Healthy", ScreenId::Graph),
-    ];
-
-    let orbital_nodes = [
-        ("edge", "API Edge", Some("act-3"), "r3"),
-        ("auth", "Auth", Some("act-1"), "r1"),
-        ("billing", "Billing", Some("act-2"), "r2"),
-        ("ledger", "Ledger", None, "r1"),
-        ("stripe", "Stripe", Some("act-2"), "r2"),
-        ("release", "2.8.0", Some("act-4"), "r4"),
+        ("Source control", "GitHub · Bitbucket", "Diffs TOML, YAML, and GraphQL schema files on every PR.", "Config diffs", "Synced", ScreenId::Risks),
+        ("Issue tracker", "Jira", "Maps blocker dependencies, component owners, and release tags.", "Live JQL", "Live", ScreenId::Risks),
+        ("Decision records", "Confluence ADRs", "Compares ratified TTL, retry, and budget policies against code.", "Policy guard", "Enforced", ScreenId::Decisions),
+        ("Runtime probes", "Datadog · CI", "Tracks p99 subgraph latency, error rates, and canary headers.", "Canary matrix", "Healthy", ScreenId::Graph),
     ];
 
     let footer_links = [
@@ -158,9 +167,11 @@ pub fn LandingPage(
         ("Settings", ScreenId::Settings),
     ];
 
+    let spotlight_adr = Signal::derive(move || decisions.get().into_iter().next());
+
     view! {
         <div class="landing-3d-shell">
-            // Full-bleed shared Three.js WebGL Stage (choreographed by scroll + live Leptos signals)
+            // Full-bleed GLSL Particle Distillation Stage (zero solid 3D model)
             <div class="sentinel-canvas-wrap" aria-hidden="true">
                 <canvas id="sentinel-3d-canvas"></canvas>
             </div>
@@ -168,7 +179,7 @@ pub fn LandingPage(
             <div class="scroll-progress" aria-hidden="true"></div>
 
             <div class="landing-foreground">
-                // Optical Liquid Glass refraction filter (inline SVG, 0px layout footprint)
+                // Optical Liquid Glass refraction filter (desktop fine-pointer)
                 <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
                     <defs>
                         <filter id="sentinel-liquid-refract" x="-8%" y="-20%" width="116%" height="140%" color-interpolation-filters="sRGB">
@@ -179,13 +190,11 @@ pub fn LandingPage(
                     </defs>
                 </svg>
 
-                // Pure Liquid Glass Floating Navigation Bar (fixed at top, never scrolls away)
+                // Pure Haze-Free Liquid Glass Floating Navbar (fixed, zero version badge, zero Demo pill)
                 <header style="position:fixed;top:12px;left:0;right:0;z-index:50;padding:0 16px;pointer-events:none;">
-                    <div
-                        class="liquid-glass-nav"
-                        style="max-width:1120px;margin:0 auto;border-radius:var(--r-pill);padding:6px 8px 6px 14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:auto;"
-                    >
+                    <div class="liquid-glass-nav">
                         <button
+                            type="button"
                             class="brand-btn"
                             title="Scroll to top"
                             on:click=move |_| {
@@ -198,11 +207,12 @@ pub fn LandingPage(
                             <span class="brand-mark">
                                 <LineIcon kind=IconKind::Mark />
                             </span>
-                            <span style="font-size:15px;font-weight:600;letter-spacing:-0.01em;">"SENTINEL"</span>
+                            <span class="brand-label" style="font-size:15px;font-weight:600;letter-spacing:-0.01em;">"SENTINEL"</span>
                         </button>
 
-                        <div class="apple-segmented" role="group" aria-label="Surface mode">
+                        <div class="apple-segmented nav-seg" role="group" aria-label="Surface mode">
                             <button
+                                type="button"
                                 aria-pressed="true"
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Tab, sound_enabled.get());
@@ -214,6 +224,7 @@ pub fn LandingPage(
                                 "Overview"
                             </button>
                             <button
+                                type="button"
                                 aria-pressed="false"
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Tab, sound_enabled.get());
@@ -226,14 +237,11 @@ pub fn LandingPage(
 
                         <div style="display:flex;align-items:center;gap:4px;">
                             <button
+                                type="button"
                                 class="icon-btn"
                                 title="Toggle white/dark theme"
                                 aria-label="Toggle theme"
-                                on:click=move |_| {
-                                    let next = !is_light.get();
-                                    set_is_light.set(next);
-                                    play_sound(SoundEffect::Toggle, sound_enabled.get());
-                                }
+                                on:click=move |_| on_toggle_theme.run(())
                             >
                                 <Show
                                     when=move || is_light.get()
@@ -243,6 +251,7 @@ pub fn LandingPage(
                                 </Show>
                             </button>
                             <button
+                                type="button"
                                 class="icon-btn"
                                 title="Command palette (⌘K)"
                                 aria-label="Open command palette"
@@ -254,14 +263,11 @@ pub fn LandingPage(
                                 <LineIcon kind=IconKind::Search />
                             </button>
                             <button
-                                class="icon-btn"
+                                type="button"
+                                class="icon-btn nav-hide-sm"
                                 title="Toggle audio"
                                 aria-label="Toggle audio"
-                                on:click=move |_| {
-                                    let next = !sound_enabled.get();
-                                    set_sound_enabled.set(next);
-                                    play_sound(SoundEffect::Toggle, next);
-                                }
+                                on:click=move |_| on_toggle_sound.run(())
                             >
                                 <Show
                                     when=move || sound_enabled.get()
@@ -271,7 +277,8 @@ pub fn LandingPage(
                                 </Show>
                             </button>
                             <button
-                                class="btn btn-primary"
+                                type="button"
+                                class="btn btn-primary nav-cta"
                                 style="border-radius:var(--r-pill);padding:0 16px;"
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Success, sound_enabled.get());
@@ -285,8 +292,8 @@ pub fn LandingPage(
                     </div>
                 </header>
 
-                <main style="max-width:1120px;margin:0 auto;padding:0 24px 80px;">
-                    // Section 1: Centered Monumental Brand Hero with keynote letter motion & live particle distillation
+                <main id="main-content" tabindex="-1" style="max-width:1120px;margin:0 auto;padding:0 24px 64px;">
+                    // Section 1: Centered Monumental Brand Hero
                     <section class="hero-centered">
                         <h1 class="hero-wordmark" aria-label="SENTINEL">
                             {["S", "E", "N", "T", "I", "N", "E", "L"]
@@ -309,28 +316,32 @@ pub fn LandingPage(
                         <div class="hero-rule" aria-hidden="true"></div>
 
                         <p class="hero-tagline anim-enter anim-delay-2">
-                            "Release certainty — distilled from pull requests, ADR policy ceilings, Jira blockers, and canary traces into one deterministic gate."
+                            "Release certainty — distilled from PRs, ADR ceilings, Jira blockers, and canary traces into one deterministic gate."
                         </p>
 
                         <div class="hero-actions anim-enter anim-delay-3">
                             <button
+                                type="button"
                                 class="btn btn-primary btn-pill"
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Success, sound_enabled.get());
                                     on_open_mcp.run(());
                                 }
                             >
-                                <span>"Open MCP server"</span>
+                                <span>
+                                    {move || if is_mcp_connected.get() { "Manage MCP" } else { "Open MCP server" }}
+                                </span>
                                 <LineIcon kind=IconKind::ArrowRight />
                             </button>
                             <button
+                                type="button"
                                 class="btn btn-secondary btn-pill"
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Tab, sound_enabled.get());
                                     on_enter_cockpit.run(ScreenId::Overview);
                                 }
                             >
-                                "See how it works"
+                                {move || if is_mcp_connected.get() { "Open cockpit" } else { "See how it works" }}
                             </button>
                         </div>
 
@@ -340,8 +351,8 @@ pub fn LandingPage(
                                 <div class="t-meta" style="margin-top:4px;">"Blockers"</div>
                             </div>
                             <div>
-                                <div class="t-stat tabular">"6"</div>
-                                <div class="t-meta" style="margin-top:4px;">"Tier-0 nodes"</div>
+                                <div class="t-stat tabular">{move || nodes.get().len()}</div>
+                                <div class="t-meta" style="margin-top:4px;">"Graph nodes"</div>
                             </div>
                             <div>
                                 <div class="t-stat tabular">{move || adr_drift_count.get()}</div>
@@ -353,16 +364,19 @@ pub fn LandingPage(
                             </div>
                         </div>
 
-                        // Centered Interactive Release Gate Card syncing straight into the Particle Field
+                        // Interactive Release Gate Glass Card synced live into the GLSL Particle Field
                         <div id="gate" class="hero-gate-card anim-enter anim-delay-4">
                             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                                <span class="t-headline">"Release 2.8.0 · Live gate"</span>
+                                <span class="t-headline">
+                                    {move || format!("Release {} · Live gate", release_name.get())}
+                                </span>
                                 <div style="display:flex;align-items:center;gap:8px;">
                                     <Show
                                         when=move || !what_if_ids.get().is_empty() || !completed_action_ids.get().is_empty()
                                         fallback=|| ()
                                     >
                                         <button
+                                            type="button"
                                             class="icon-btn"
                                             title="Reset simulation"
                                             aria-label="Reset simulation"
@@ -386,66 +400,77 @@ pub fn LandingPage(
                                 </div>
 
                                 <div class="apple-list" style="background:var(--bg-grouped);">
-                                    <For
-                                        each={move || risks.get().into_iter().take(3).collect::<Vec<_>>()}
-                                        key=|r| format!("{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.impact_delta)
-                                        children=move |risk| {
-                                            let rid = risk.id.clone();
-                                            let aid = risk.action_id.clone();
-                                            let rid_toggle = rid.clone();
-                                            let rid_aria = rid.clone();
-                                            let aid_aria = aid.clone();
-                                            let label_text = risk.title.clone();
-                                            let meta_text = format!("{} · +{}%", risk.ticket, risk.impact_delta);
-                                            view! {
-                                                <div class="apple-list-row" style="padding:10px 12px;gap:12px;">
-                                                    <div style="min-width:0;flex:1;">
-                                                        <div style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{label_text.clone()}</div>
-                                                        <div class="t-meta mono">{meta_text}</div>
-                                                    </div>
-                                                    <Show
-                                                        when=move || !completed_action_ids.get().contains(&aid)
-                                                        fallback=|| view! { <span class="badge badge-green">"Done"</span> }
-                                                    >
-                                                        <button
-                                                            class="apple-switch"
-                                                            role="switch"
-                                                            aria-checked={
-                                                                let aid_c = aid_aria.clone();
-                                                                let rid_c = rid_aria.clone();
-                                                                move || {
-                                                                    let active = completed_action_ids.get().contains(&aid_c)
-                                                                        || what_if_ids.get().contains(&rid_c);
-                                                                    active.to_string()
-                                                                }
-                                                            }
-                                                            aria-label=label_text.clone()
-                                                            on:click={
-                                                                let rid_c = rid_toggle.clone();
-                                                                move |_| toggle_sim(rid_c.clone())
-                                                            }
-                                                        ></button>
-                                                    </Show>
-                                                </div>
-                                            }
+                                    <Show
+                                        when={move || !risks.get().is_empty()}
+                                        fallback=|| view! {
+                                            <EmptyState
+                                                title="No open blockers"
+                                                description="All tracked checks are passing the release threshold."
+                                            />
                                         }
-                                    />
+                                    >
+                                        <For
+                                            each={move || risks.get().into_iter().take(3).collect::<Vec<_>>()}
+                                            key=|r| format!("{}|{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.impact_delta, r.score)
+                                            children=move |risk| {
+                                                let rid = risk.id.clone();
+                                                let aid = risk.action_id.clone();
+                                                let rid_toggle = rid.clone();
+                                                let rid_aria = rid.clone();
+                                                let aid_aria = aid.clone();
+                                                let label_text = risk.title.clone();
+                                                let meta_text = format!("{} · +{}%", risk.ticket, risk.impact_delta);
+                                                view! {
+                                                    <div class="apple-list-row" style="padding:10px 12px;gap:12px;">
+                                                        <div style="min-width:0;flex:1;">
+                                                            <div style="font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{label_text.clone()}</div>
+                                                            <div class="t-meta mono">{meta_text}</div>
+                                                        </div>
+                                                        <Show
+                                                            when=move || !completed_action_ids.get().contains(&aid)
+                                                            fallback=|| view! { <span class="badge badge-green">"Done"</span> }
+                                                        >
+                                                            <button
+                                                                type="button"
+                                                                class="apple-switch"
+                                                                role="switch"
+                                                                aria-checked={
+                                                                    let aid_c = aid_aria.clone();
+                                                                    let rid_c = rid_aria.clone();
+                                                                    move || {
+                                                                        let active = completed_action_ids.get().contains(&aid_c)
+                                                                            || what_if_ids.get().contains(&rid_c);
+                                                                        active.to_string()
+                                                                    }
+                                                                }
+                                                                aria-label=label_text.clone()
+                                                                on:click={
+                                                                    let rid_c = rid_toggle.clone();
+                                                                    move |_| toggle_sim(rid_c.clone())
+                                                                }
+                                                            ></button>
+                                                        </Show>
+                                                    </div>
+                                                }
+                                            }
+                                        />
+                                    </Show>
                                 </div>
                             </div>
                         </div>
                     </section>
 
-                    // Section 2: Orbital Blast Radius Inspector synced straight to the 3D topology
-                    <section class="grid-asymmetric scroll-reveal" style="margin-top:44px;">
+                    // Section 2: Dynamic Orbital Blast Radius Inspector (NO dots on node chips)
+                    <section class="grid-asymmetric scroll-reveal landing-section">
                         <div class="spatial-card">
                             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap;">
                                 <div>
-                                    <h2 class="t-headline">"Orbital blast radius"</h2>
-                                    <p class="t-meta" style="margin-top:4px;">"Select a node to inspect its service state and linked blocker"</p>
+                                    <h2 class="t-title-2">"Orbital blast radius"</h2>
+                                    <p class="t-meta" style="margin-top:4px;">"Select a node to focus the particle field and linked blocker"</p>
                                 </div>
                                 <button
-                                    class="btn btn-ghost"
-                                    style="height:28px;padding:0 10px;font-size:12px;"
+                                    type="button"
+                                    class="btn btn-ghost btn-xs"
                                     on:click=move |_| {
                                         play_sound(SoundEffect::Tab, sound_enabled.get());
                                         on_enter_cockpit.run(ScreenId::Graph);
@@ -456,82 +481,122 @@ pub fn LandingPage(
                                 </button>
                             </div>
 
-                            <div class="node-chip-grid">
-                                {orbital_nodes.into_iter().map(|(id, label, _act_opt, _risk_id)| {
-                                    let id_str = id.to_string();
-                                    let id_cmp = id_str.clone();
-                                    let is_pressed = Signal::derive(move || active_node.get() == id_cmp);
-                                    view! {
-                                        <button
-                                            class="node-chip"
-                                            aria-pressed={move || is_pressed.get().to_string()}
-                                            on:click=move |_| {
-                                                play_sound(SoundEffect::Click, sound_enabled.get());
-                                                set_active_node.set(id_str.clone());
-                                            }
-                                        >
-                                            <span>{label}</span>
-                                        </button>
+                            <div class="node-chip-grid" role="group" aria-label="Topology nodes">
+                                <For
+                                    each=move || nodes.get()
+                                    key=|n| format!("{}|{}|{}", n.id, n.label, n.health)
+                                    children=move |node| {
+                                        let id_str = node.id.clone();
+                                        let id_cmp = id_str.clone();
+                                        let is_pressed = Signal::derive(move || active_node.get() == id_cmp);
+                                        view! {
+                                            <button
+                                                type="button"
+                                                class="node-chip"
+                                                aria-pressed={move || is_pressed.get().to_string()}
+                                                on:click=move |_| {
+                                                    play_sound(SoundEffect::Click, sound_enabled.get());
+                                                    set_active_node.set(id_str.clone());
+                                                }
+                                            >
+                                                <span>{node.label}</span>
+                                            </button>
+                                        }
                                     }
-                                }).collect_view()}
+                                />
                             </div>
 
                             <div style="margin-top:16px;padding-top:14px;border-top:0.5px solid var(--separator);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                                <span class="t-meta mono">
-                                    {move || match active_node.get().as_str() {
-                                        "auth" => if is_resolved("act-1") { "Auth · 24h TTL · Verified" } else { "Auth · AUTH-104 (168h vs 24h ceiling)" },
-                                        "billing" => if is_resolved("act-2") { "Billing · 72h Postgres · Verified" } else { "Billing · PAY-209 (15m vs 72h SLA)" },
-                                        "edge" => if is_resolved("act-3") { "API Edge · Depth 4 enforced" } else { "API Edge · CORE-312 unbounded batch" },
-                                        "ledger" => "Ledger · Audit store healthy",
-                                        "stripe" => if is_resolved("act-2") { "Stripe · Webhook idempotent" } else { "Stripe · Retry deduplication gap" },
-                                        _ => if projected_score.get() >= 85 { "Release 2.8.0 · Gate open" } else { "Release 2.8.0 · Gate hold" },
+                                <span class="t-meta mono" style="min-width:0;overflow:hidden;text-overflow:ellipsis;">
+                                    {move || {
+                                        let cur = active_node.get();
+                                        let done = completed_action_ids.get();
+                                        let all_nodes = nodes.get();
+                                        let Some(node) = all_nodes.iter().find(|n| n.id == cur).or_else(|| all_nodes.first()) else {
+                                            return "No topology nodes loaded".to_string();
+                                        };
+                                        if let Some(ref aid) = node.action_id {
+                                            if done.contains(aid) {
+                                                return format!("{} · Verified · Healthy", node.label);
+                                            }
+                                        }
+                                        if let Some(ref rid) = node.risk_id {
+                                            if let Some(risk) = risks.get().into_iter().find(|r| &r.id == rid) {
+                                                return format!("{} · {} ({})", node.label, risk.ticket, risk.title);
+                                            }
+                                        }
+                                        format!("{} · {} · {}", node.label, node.kind, node.health)
                                     }}
                                 </span>
                                 <button
-                                    class="btn btn-secondary"
-                                    style="height:30px;padding:0 12px;font-size:12px;"
+                                    type="button"
+                                    class="btn btn-secondary btn-sm"
                                     on:click=move |_| {
                                         play_sound(SoundEffect::Tab, sound_enabled.get());
-                                        let target_risk = match active_node.get().as_str() {
-                                            "auth" | "ledger" => "r1",
-                                            "billing" | "stripe" => "r2",
-                                            "edge" => "r3",
-                                            _ => "r4",
-                                        };
-                                        on_select_risk.run(target_risk.to_string());
+                                        let cur = active_node.get_untracked();
+                                        let target = nodes
+                                            .get_untracked()
+                                            .into_iter()
+                                            .find(|n| n.id == cur)
+                                            .and_then(|n| n.risk_id);
+                                        if let Some(rid) = target {
+                                            on_select_risk.run(rid);
+                                        } else {
+                                            on_enter_cockpit.run(ScreenId::Graph);
+                                        }
                                     }
                                 >
-                                    "Inspect blocker"
+                                    "Inspect node"
                                 </button>
                             </div>
                         </div>
 
                         <button
+                            type="button"
                             class="spatial-card interactive-card"
-                            style="text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;"
+                            style="display:flex;flex-direction:column;justify-content:space-between;"
                             on:click=move |_| {
                                 play_sound(SoundEffect::Tab, sound_enabled.get());
                                 on_enter_cockpit.run(ScreenId::Decisions);
                             }
                         >
-                            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
-                                <span class="t-headline">"ADR-014"</span>
-                                <Show
-                                    when=move || !is_resolved("act-1")
-                                    fallback=|| view! { <span class="badge badge-green">"Pass"</span> }
-                                >
-                                    <span class="badge badge-red">"Drift"</span>
-                                </Show>
-                            </div>
-                            <div style="margin-top:20px;">
-                                <div class="t-stat tabular">{move || if is_resolved("act-1") { "24h" } else { "168h" }}</div>
-                                <div class="t-meta" style="margin-top:4px;">"vs 24h ceiling"</div>
-                            </div>
+                            {move || match spotlight_adr.get() {
+                                Some(adr) => {
+                                    let resolved = completed_action_ids.get().contains(&adr.action_id);
+                                    view! {
+                                        <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px;">
+                                            <span class="t-headline">{adr.id}</span>
+                                            {if resolved {
+                                                view! { <span class="badge badge-green">"Pass"</span> }.into_any()
+                                            } else {
+                                                view! { <span class="badge badge-red">{adr.status}</span> }.into_any()
+                                            }}
+                                        </div>
+                                        <div style="margin-top:20px;">
+                                            <div style="font-size:15px;font-weight:600;line-height:1.25;">{adr.title}</div>
+                                            <div class="t-meta mono" style="margin-top:6px;">
+                                                {if resolved { adr.decision_text } else { adr.runtime_text }}
+                                            </div>
+                                        </div>
+                                    }.into_any()
+                                }
+                                None => view! {
+                                    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;">
+                                        <span class="t-headline">"ADR policies"</span>
+                                        <span class="badge badge-green">"Clear"</span>
+                                    </div>
+                                    <div style="margin-top:20px;">
+                                        <div class="t-stat tabular">"0"</div>
+                                        <div class="t-meta" style="margin-top:4px;">"active conflicts"</div>
+                                    </div>
+                                }.into_any(),
+                            }}
                         </button>
 
                         <button
+                            type="button"
                             class="spatial-card interactive-card"
-                            style="text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;"
+                            style="display:flex;flex-direction:column;justify-content:space-between;"
                             on:click=move |_| {
                                 play_sound(SoundEffect::Tab, sound_enabled.get());
                                 on_enter_cockpit.run(ScreenId::Actions);
@@ -549,19 +614,21 @@ pub fn LandingPage(
                     </section>
 
                     // Section 3: Exploded 5-Stage Pipeline Rail synced to 3D Z-layer focus
-                    <section id="how-it-works" class="spatial-card scroll-reveal" style="margin-top:28px;scroll-margin-top:80px;">
+                    <section id="how-it-works" class="spatial-card scroll-reveal landing-section" style="scroll-margin-top:80px;">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
                             <h2 class="t-title-2">"How verification runs"</h2>
                             <span class="t-meta mono">"5-stage signal distillation"</span>
                         </div>
 
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+                        <div class="pipeline-grid" role="group" aria-label="Verification stages">
                             {pipeline.into_iter().enumerate().map(|(idx, (step, name, detail, _, _, _route))| {
                                 let is_sel = move || active_step.get() == idx;
                                 view! {
                                     <button
+                                        type="button"
                                         class="step-card"
                                         data-active={move || is_sel().to_string()}
+                                        aria-pressed={move || is_sel().to_string()}
                                         on:mouseenter=move |_| set_active_step.set(idx)
                                         on:click=move |_| {
                                             play_sound(SoundEffect::Click, sound_enabled.get());
@@ -582,9 +649,9 @@ pub fn LandingPage(
                         {move || {
                             let (step, name, _, summary, metric, target_route) = pipeline[active_step.get()];
                             view! {
-                                <div style="margin-top:14px;padding:14px 16px;border-radius:var(--r-md);background:var(--bg-grouped);border:0.5px solid var(--separator);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+                                <div class="inner-card" style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
                                     <div style="min-width:0;flex:1;">
-                                        <div style="display:flex;align-items:center;gap:8px;">
+                                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                                             <span class="t-meta mono" style="color:var(--accent-text);">{step}</span>
                                             <span class="t-headline">{name}</span>
                                             <span class="badge badge-neutral">{metric}</span>
@@ -592,7 +659,8 @@ pub fn LandingPage(
                                         <p class="t-sub" style="margin-top:6px;line-height:1.5;">{summary}</p>
                                     </div>
                                     <button
-                                        class="btn btn-secondary"
+                                        type="button"
+                                        class="btn btn-secondary btn-sm"
                                         on:click=move |_| {
                                             play_sound(SoundEffect::Tab, sound_enabled.get());
                                             on_enter_cockpit.run(target_route);
@@ -606,8 +674,8 @@ pub fn LandingPage(
                         }}
                     </section>
 
-                    // Section 4: Connected Release Stack Matrix
-                    <section class="scroll-reveal" style="margin-top:44px;">
+                    // Section 4: Connected Release Stack (unboxed editorial section bar)
+                    <section class="scroll-reveal landing-section">
                         <div class="section-bar">
                             <h2 class="t-title-2">"Connected release stack"</h2>
                             <span class="t-meta">"Read-only analysis · sandboxed patches"</span>
@@ -622,8 +690,9 @@ pub fn LandingPage(
                                 };
                                 view! {
                                     <button
+                                        type="button"
                                         class="spatial-card interactive-card"
-                                        style="text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:14px;"
+                                        style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;"
                                         on:click=move |_| {
                                             play_sound(SoundEffect::Tab, sound_enabled.get());
                                             on_enter_cockpit.run(route);
@@ -648,14 +717,15 @@ pub fn LandingPage(
                     </section>
 
                     // Section 5: Live Blocker Register Preview
-                    <section class="spatial-card scroll-reveal" style="margin-top:44px;">
+                    <section class="spatial-card scroll-reveal landing-section">
                         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap;">
                             <div>
-                                <h2 class="t-title-2">"Release 2.8.0 blocker register"</h2>
+                                <h2 class="t-title-2">{move || format!("Release {} blocker register", release_name.get())}</h2>
                                 <p class="t-meta" style="margin-top:4px;">"Synced live with particle distillation, Cockpit actions, and MCP server"</p>
                             </div>
                             <button
-                                class="btn btn-secondary"
+                                type="button"
+                                class="btn btn-secondary btn-sm"
                                 on:click=move |_| {
                                     play_sound(SoundEffect::Tab, sound_enabled.get());
                                     on_enter_cockpit.run(ScreenId::Risks);
@@ -667,85 +737,95 @@ pub fn LandingPage(
                         </div>
 
                         <div class="apple-list" style="background:var(--bg-grouped);">
-                            <For
-                                each=move || risks.get()
-                                key=|r| format!("{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.impact_delta)
-                                children=move |risk| {
-                                    let rid_view = StoredValue::new(risk.id.clone());
-                                    let rid_trace = risk.id.clone();
-                                    let aid = risk.action_id.clone();
-                                    let act_id = risk.action_id.clone();
-                                    let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
-                                    let linked_action = Signal::derive(move || {
-                                        actions.get().into_iter().find(|a| a.id == act_id)
-                                    });
-                                    view! {
-                                        <div class="apple-list-row" style="flex-wrap:wrap;">
-                                            <div style="min-width:220px;flex:1;">
-                                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                                    <span class="t-meta mono" style="color:var(--accent-text);">{risk.ticket}</span>
-                                                    <span style="font-size:13.5px;font-weight:500;">{risk.title}</span>
+                            <Show
+                                when={move || !risks.get().is_empty()}
+                                fallback=|| view! {
+                                    <EmptyState
+                                        title="Zero blockers reported"
+                                        description="Connect a live MCP server or switch back to the demo benchmark to inspect release risks."
+                                    />
+                                }
+                            >
+                                <For
+                                    each=move || risks.get()
+                                    key=|r| format!("{}|{}|{}|{}|{}|{}|{}", r.id, r.ticket, r.title, r.service, r.owner, r.score, r.impact_delta)
+                                    children=move |risk| {
+                                        let rid_view = StoredValue::new(risk.id.clone());
+                                        let rid_trace = risk.id.clone();
+                                        let aid = risk.action_id.clone();
+                                        let act_id = risk.action_id.clone();
+                                        let is_done = Signal::derive(move || completed_action_ids.get().contains(&aid));
+                                        let linked_action = Signal::derive(move || {
+                                            actions.get().into_iter().find(|a| a.id == act_id)
+                                        });
+                                        view! {
+                                            <div class="apple-list-row" style="flex-wrap:wrap;">
+                                                <div style="min-width:220px;flex:1;">
+                                                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                                        <span class="t-meta mono" style="color:var(--accent-text);">{risk.ticket}</span>
+                                                        <span style="font-size:13.5px;font-weight:500;">{risk.title}</span>
+                                                    </div>
+                                                    <div class="t-meta" style="margin-top:2px;">
+                                                        {format!("{} · {} · Score {}", risk.service, risk.owner, risk.score)}
+                                                    </div>
                                                 </div>
-                                                <div class="t-meta" style="margin-top:2px;">
-                                                    {format!("{} · {} · Score {}", risk.service, risk.owner, risk.score)}
-                                                </div>
-                                            </div>
 
-                                            <div style="display:flex;align-items:center;gap:8px;">
-                                                <Show
-                                                    when=move || !is_done.get()
-                                                    fallback=|| view! { <span class="badge badge-green">"Resolved"</span> }
-                                                >
-                                                    <span class=risk.severity.badge_class()>{risk.severity.label()}</span>
-                                                </Show>
-                                                <button
-                                                    class="btn btn-ghost"
-                                                    style="height:30px;padding:0 10px;font-size:12px;"
-                                                    on:click=move |_| {
-                                                        play_sound(SoundEffect::Tab, sound_enabled.get());
-                                                        on_trace_risk.run(rid_trace.clone());
-                                                    }
-                                                >
-                                                    "Trace"
-                                                </button>
-                                                <Show
-                                                    when=move || !is_done.get()
-                                                    fallback=move || view! {
-                                                        <button
-                                                            class="btn btn-secondary"
-                                                            style="height:30px;padding:0 10px;font-size:12px;"
-                                                            on:click=move |_| {
-                                                                play_sound(SoundEffect::Tab, sound_enabled.get());
-                                                                on_select_risk.run(rid_view.get_value());
-                                                            }
-                                                        >
-                                                            "Inspect"
-                                                        </button>
-                                                    }
-                                                >
+                                                <div style="display:flex;align-items:center;gap:8px;">
+                                                    <Show
+                                                        when=move || !is_done.get()
+                                                        fallback=|| view! { <span class="badge badge-green">"Resolved"</span> }
+                                                    >
+                                                        <span class=risk.severity.badge_class()>{risk.severity.label()}</span>
+                                                    </Show>
                                                     <button
-                                                        class="btn btn-primary"
-                                                        style="height:30px;padding:0 12px;font-size:12px;"
+                                                        type="button"
+                                                        class="btn btn-ghost btn-sm"
                                                         on:click=move |_| {
-                                                            play_sound(SoundEffect::Click, sound_enabled.get());
-                                                            if let Some(act) = linked_action.get() {
-                                                                on_request_approve.run(act);
-                                                            }
+                                                            play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                            on_trace_risk.run(rid_trace.clone());
                                                         }
                                                     >
-                                                        {format!("Fix (+{}%)", risk.impact_delta)}
+                                                        "Trace"
                                                     </button>
-                                                </Show>
+                                                    <Show
+                                                        when=move || !is_done.get()
+                                                        fallback=move || view! {
+                                                            <button
+                                                                type="button"
+                                                                class="btn btn-secondary btn-sm"
+                                                                on:click=move |_| {
+                                                                    play_sound(SoundEffect::Tab, sound_enabled.get());
+                                                                    on_select_risk.run(rid_view.get_value());
+                                                                }
+                                                            >
+                                                                "Inspect"
+                                                            </button>
+                                                        }
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            class="btn btn-primary btn-sm"
+                                                            on:click=move |_| {
+                                                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                                                if let Some(act) = linked_action.get() {
+                                                                    on_request_approve.run(act);
+                                                                }
+                                                            }
+                                                        >
+                                                            {format!("Fix (+{}%)", risk.impact_delta)}
+                                                        </button>
+                                                    </Show>
+                                                </div>
                                             </div>
-                                        </div>
+                                        }
                                     }
-                                }
-                            />
+                                />
+                            </Show>
                         </div>
                     </section>
 
                     // Section 6: Architecture Specs & Gate Rules
-                    <section class="grid-2 scroll-reveal" style="margin-top:44px;">
+                    <section class="grid-2 scroll-reveal landing-section">
                         <div class="spatial-card">
                             <h2 class="t-title-2" style="margin-bottom:14px;">"Technical specifications"</h2>
                             <div class="apple-list" style="background:var(--bg-grouped);">
@@ -807,17 +887,17 @@ pub fn LandingPage(
                         </div>
                     </section>
 
-                    // Section 7: FAQ Accordion
-                    <section class="scroll-reveal" style="margin-top:44px;">
+                    // Section 7: FAQ Accordion (crisp list surface, zero inline blur)
+                    <section class="scroll-reveal landing-section">
                         <h2 class="t-title-2" style="margin-bottom:14px;">"Common questions"</h2>
-                        <div class="apple-list" style="background:var(--glass-bg);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);">
+                        <div class="apple-list">
                             <details class="faq-item">
                                 <summary>
                                     <span>"How is the readiness score calculated?"</span>
                                     <span class="faq-chevron"><LineIcon kind=IconKind::ChevronRight /></span>
                                 </summary>
                                 <div class="faq-body">
-                                    "Release 2.8.0 starts from a 61% baseline derived from open Tier-0 blockers. Each remediated or simulated item adds its exact risk delta: AUTH-104 (+14%), PAY-209 (+11%), CORE-312 (+7%), and QA-88 (+4%)."
+                                    "Each release starts from a baseline derived from open Tier-0 blockers (61% in the demo benchmark). Each remediated or simulated item adds its exact risk delta until the score clears the 85% gate."
                                 </div>
                             </details>
                             <details class="faq-item">
@@ -831,11 +911,11 @@ pub fn LandingPage(
                             </details>
                             <details class="faq-item">
                                 <summary>
-                                    <span>"How does the 3D stage stay fast?"</span>
+                                    <span>"How does the particle stage stay fast?"</span>
                                     <span class="faq-chevron"><LineIcon kind=IconKind::ChevronRight /></span>
                                 </summary>
                                 <div class="faq-body">
-                                    "Three.js runs a single GPU GLSL particle draw call, self-hosted under strict CSP with automatic pause on hidden tabs. Leaving for the Cockpit disposes the WebGL renderer completely."
+                                    "Three.js runs a single GPU GLSL particle draw call, lazy-loaded strictly on Landing under strict CSP with automatic pause on hidden tabs. Entering the Cockpit disposes the WebGL renderer completely."
                                 </div>
                             </details>
                             <details class="faq-item">
@@ -849,45 +929,47 @@ pub fn LandingPage(
                             </details>
                         </div>
                     </section>
-
-                    // Footer with working links to every section
-                    <footer class="site-footer">
-                        <div>
-                            <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="brand-mark"><LineIcon kind=IconKind::Mark /></span>
-                                <span style="font-size:14px;font-weight:600;">"SENTINEL"</span>
-                            </div>
-                            <div class="t-meta" style="margin-top:8px;">"Release 2.8.0 · Rust + Wasm + Three.js"</div>
-                        </div>
-
-                        <div class="footer-links">
-                            {footer_links.into_iter().map(|(label, screen)| {
-                                view! {
-                                    <button
-                                        class="btn btn-ghost"
-                                        style="height:32px;padding:0 10px;font-size:12.5px;"
-                                        on:click=move |_| {
-                                            play_sound(SoundEffect::Tab, sound_enabled.get());
-                                            on_enter_cockpit.run(screen);
-                                        }
-                                    >
-                                        {label}
-                                    </button>
-                                }
-                            }).collect_view()}
-                            <button
-                                class="btn btn-secondary"
-                                style="height:32px;padding:0 10px;font-size:12.5px;"
-                                on:click=move |_| {
-                                    play_sound(SoundEffect::Click, sound_enabled.get());
-                                    on_open_cmd.run(());
-                                }
-                            >
-                                "⌘K"
-                            </button>
-                        </div>
-                    </footer>
                 </main>
+
+                // Footer landmark sits outside <main>
+                <footer class="site-footer">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span class="brand-mark"><LineIcon kind=IconKind::Mark /></span>
+                            <span style="font-size:14px;font-weight:600;">"SENTINEL"</span>
+                        </div>
+                        <div class="t-meta" style="margin-top:8px;">
+                            {move || format!("Release {} · Rust + Wasm + Three.js", release_name.get())}
+                        </div>
+                    </div>
+
+                    <div class="footer-links">
+                        {footer_links.into_iter().map(|(label, screen)| {
+                            view! {
+                                <button
+                                    type="button"
+                                    class="btn btn-ghost btn-sm"
+                                    on:click=move |_| {
+                                        play_sound(SoundEffect::Tab, sound_enabled.get());
+                                        on_enter_cockpit.run(screen);
+                                    }
+                                >
+                                    {label}
+                                </button>
+                            }
+                        }).collect_view()}
+                        <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            on:click=move |_| {
+                                play_sound(SoundEffect::Click, sound_enabled.get());
+                                on_open_cmd.run(());
+                            }
+                        >
+                            "⌘K"
+                        </button>
+                    </div>
+                </footer>
             </div>
         </div>
     }

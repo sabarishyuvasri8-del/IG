@@ -110,13 +110,17 @@ export function loadAtlassianConfig(): AtlassianConfig {
   const authToken = (process.env.MCP_AUTH_TOKEN || '').trim();
   const allowedOrigin = (process.env.MCP_ALLOWED_ORIGIN || '').trim();
 
-  // Only allow HTTPS Atlassian URLs (or local loopback HTTP for local testing)
+  // Only allow HTTPS Atlassian URLs (or local loopback HTTP for local testing), no credentials/query/fragment
   const isValidSiteUrl = (raw: string): boolean => {
     if (!raw) return false;
     try {
       const parsed = new URL(raw);
+      if (parsed.username || parsed.password || parsed.search || parsed.hash) return false;
       if (parsed.protocol === 'https:') return true;
-      return parsed.protocol === 'http:' && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+      return (
+        parsed.protocol === 'http:' &&
+        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]')
+      );
     } catch {
       return false;
     }

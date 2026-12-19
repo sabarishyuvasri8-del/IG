@@ -14,18 +14,75 @@ use wasm_bindgen::JsCast;
 use crate::audio::{play_sound, SoundEffect};
 use crate::components::{
     ApprovalModal, CommandPalette, McpConnectModal, McpStatusPill, MobileTabBar, NavSidebar,
+    ToastHost, ToastItem, ToastTone,
 };
 use crate::data::{
     initial_actions, initial_audit_logs, initial_decisions, initial_graph_edges,
     initial_graph_nodes, initial_risks, initial_services, AuditEntry, RecommendedAction, ScreenId,
 };
 use crate::icons::{IconKind, LineIcon};
-use crate::mcp::{
-    execute_remote_action, fetch_snapshot, load_saved_url, save_url, McpStatus,
-};
+use crate::mcp::{execute_remote_action, fetch_snapshot, load_saved_url, save_url, McpStatus};
 use crate::nav::{current_route, push_route_url, transition_view, Route};
 use crate::views::cockpit::CockpitView;
 use crate::views::landing::LandingPage;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ThemePref {
+    System,
+    Light,
+    Dark,
+}
+
+fn load_storage_bool(key: &str, default: bool) -> bool {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(key).ok().flatten())
+        .map(|v| match v.as_str() {
+            "true" | "1" => true,
+            "false" | "0" => false,
+            _ => default,
+        })
+        .unwrap_or(default)
+}
+
+fn save_storage_str(key: &str, val: &str) {
+    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
+        let _ = storage.set_item(key, val);
+    }
+}
+
+fn initial_theme_pref() -> ThemePref {
+    web_sys::window()
+        .and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item("sentinel_theme").ok().flatten())
+        .map(|v| match v.as_str() {
+            "light" => ThemePref::Light,
+            "dark" => ThemePref::Dark,
+            _ => ThemePref::System,
+        })
+        .unwrap_or(ThemePref::System)
+}
+
+fn system_prefers_light() -> bool {
+    web_sys::window()
+        .and_then(|w| w.match_media("(prefers-color-scheme: light)").ok().flatten())
+        .map(|mq| mq.matches())
+        .unwrap_or(false)
+}
+
+fn sync_theme_color_meta(is_light: bool) {
+    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
+        return;
+    };
+    let color = if is_light { "#ffffff" } else { "#0b0b0d" };
+    if let Ok(nodes) = doc.query_selector_all("meta[name=\"theme-color\"]") {
+        for i in 0..nodes.length() {
+            if let Some(el) = nodes.item(i).and_then(|n| n.dyn_into::<web_sys::Element>().ok()) {
+                let _ = el.set_attribute("content", color);
+            }
+        }
+    }
+}
 
 #[component]
 fn App() -> impl IntoView {
@@ -35,25 +92,107 @@ fn App() -> impl IntoView {
         Route::Cockpit(s) => s,
         Route::Landing => ScreenId::Overview,
     });
-    let (sidebar_collapsed, set_sidebar_collapsed) = signal(false);
-    let (sound_enabled, set_sound_enabled) = signal(true);
-    let (sandbox_mode, set_sandbox_mode) = signal(true);
+    let (sidebar_collapsed, set_sidebar_collapsed) =
+        signal(load_storage_bool("sentinel_sidebar_collapsed", false));
+    let (sound_enabled, set_sound_enabled) = signal(load_storage_bool("sentinel_sound", true));
+    let (sandbox_mode, set_sandbox_mode) = signal(load_storage_bool("sentinel_sandbox", true));
     let (cmd_open, set_cmd_open) = signal(false);
-    let (is_light, set_is_light) = signal(initial_is_light());
 
-    // Apply explicit white/dark theme across the entire website and persist in localStorage
+    // Theme preference: System | Light | Dark with live OS color-scheme sync
+    let (theme_pref, set_theme_pref) = signal(initial_theme_pref());
+    let (sys_light, set_sys_light) = signal(system_prefers_light());
+    let is_light = Signal::derive(move || match theme_pref.get() {
+        ThemePref::System => sys_light.get(),
+        ThemePref::Light => true,
+        ThemePref::Dark => false,
+    });
+
+    // Listen to OS prefers-color-scheme changes for ThemePref::System
     Effect::new(move |_| {
+        let Some(win) = web_sys::window() else {
+            return;
+        };
+        let Ok(Some(mq)) = win.match_media("(prefers-color-scheme: light)") else {
+            return;
+        };
+        let cb = Closure::<dyn FnMut(web_sys::Event)>::new(move |_ev: web_sys::Event| {
+            let _ = set_sys_light.try_set(system_prefers_light());
+        });
+        let _ = mq.add_event_listener_with_callback("change", cb.as_ref().unchecked_ref());
+        cb.forget();
+    });
+
+    Effect::new(move |_| {
+        let pref = theme_pref.get();
         let light = is_light.get();
-        let theme_str = if light { "light" } else { "dark" };
-        if let Some(win) = web_sys::window() {
-            if let Some(doc) = win.document() {
-                if let Some(el) = doc.document_element() {
-                    let _ = el.set_attribute("data-theme", theme_str);
+        let pref_str = match pref {
+            ThemePref::System => "system",
+            ThemePref::Light => "light",
+            ThemePref::Dark => "dark",
+        };
+        if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+            if let Some(el) = doc.document_element() {
+                match pref {
+                    ThemePref::System => {
+                        let _ = el.remove_attribute("data-theme");
+                    }
+                    ThemePref::Light => {
+                        let _ = el.set_attribute("data-theme", "light");
+                    }
+                    ThemePref::Dark => {
+                        let _ = el.set_attribute("data-theme", "dark");
+                    }
                 }
             }
-            if let Ok(Some(storage)) = win.local_storage() {
-                let _ = storage.set_item("sentinel_theme", theme_str);
+        }
+        save_storage_str("sentinel_theme", pref_str);
+        sync_theme_color_meta(light);
+    });
+
+    Effect::new(move |_| {
+        save_storage_str("sentinel_sound", if sound_enabled.get() { "true" } else { "false" });
+    });
+    Effect::new(move |_| {
+        save_storage_str("sentinel_sandbox", if sandbox_mode.get() { "true" } else { "false" });
+    });
+    Effect::new(move |_| {
+        save_storage_str(
+            "sentinel_sidebar_collapsed",
+            if sidebar_collapsed.get() { "true" } else { "false" },
+        );
+    });
+
+    // Live region route announcer + Toast stack
+    let (live_announce, set_live_announce) = signal(String::new());
+    Effect::new(move |_| {
+        let msg = if show_landing.get() {
+            "Navigated to Landing".to_string()
+        } else {
+            format!("Navigated to {}", active_screen.get().title())
+        };
+        set_live_announce.set(msg);
+    });
+
+    let (toasts, set_toasts) = signal(Vec::<ToastItem>::new());
+    let toast_seq = StoredValue::new(0u64);
+    let push_toast = Callback::new(move |(tone, message): (ToastTone, String)| {
+        let id = toast_seq.get_value().wrapping_add(1);
+        toast_seq.set_value(id);
+        set_toasts.update(|list| {
+            list.push(ToastItem { id, tone, message });
+            if list.len() > 3 {
+                list.remove(0);
             }
+        });
+        if let Some(win) = web_sys::window() {
+            let cb = Closure::once(move || {
+                let _ = set_toasts.try_update(|list| list.retain(|t| t.id != id));
+            });
+            let _ = win.set_timeout_with_callback_and_timeout_and_arguments_0(
+                cb.as_ref().unchecked_ref(),
+                3200,
+            );
+            cb.forget();
         }
     });
 
@@ -66,6 +205,7 @@ fn App() -> impl IntoView {
     let mcp_req_seq = StoredValue::new(0u64);
 
     // Dynamic domain dataset (hydrates from MCP server when connected; defaults to demo benchmark)
+    let (release_name, set_release_name) = signal("2.8.0".to_string());
     let (base_score, set_base_score) = signal(61i32);
     let (risks, set_risks) = signal(initial_risks());
     let (nodes, set_nodes) = signal(initial_graph_nodes());
@@ -78,7 +218,8 @@ fn App() -> impl IntoView {
     let (what_if_ids, set_what_if_ids) = signal(Vec::<String>::new());
     let (cab_signed, set_cab_signed) = signal(false);
     let (audit_logs, set_audit_logs) = signal(initial_audit_logs());
-    let (pending_modal_action, set_pending_modal_action) = signal::<Option<RecommendedAction>>(None);
+    let (pending_modal_action, set_pending_modal_action) =
+        signal::<Option<RecommendedAction>>(None);
 
     let scroll_ref = NodeRef::<leptos::html::Main>::new();
 
@@ -101,7 +242,7 @@ fn App() -> impl IntoView {
         cb.forget();
     });
 
-    // Global keyboard shortcuts
+    // Global keyboard shortcuts (strictly ignores form controls, modifiers, and open modals)
     Effect::new(move |_| {
         let Some(win) = web_sys::window() else {
             return;
@@ -125,10 +266,28 @@ fn App() -> impl IntoView {
                     set_pending_modal_action.set(None);
                     return;
                 }
+                return;
             }
+            // Ignore single-key shortcuts when modifiers are held
+            if ev.meta_key() || ev.ctrl_key() || ev.alt_key() {
+                return;
+            }
+            // Ignore when any modal dialog is open
+            if let Some(doc) = web_sys::window().and_then(|w| w.document()) {
+                if doc.query_selector("[aria-modal=\"true\"]").ok().flatten().is_some() {
+                    return;
+                }
+            }
+            // Ignore when typing inside inputs, textareas, selects, or contenteditable
             if let Some(el) = ev.target().and_then(|t| t.dyn_into::<web_sys::Element>().ok()) {
                 let tag = el.tag_name();
-                if tag == "INPUT" || tag == "TEXTAREA" {
+                if tag == "INPUT" || tag == "TEXTAREA" || tag == "SELECT" {
+                    return;
+                }
+                if el
+                    .dyn_ref::<web_sys::HtmlElement>()
+                    .is_some_and(|h| h.is_content_editable())
+                {
                     return;
                 }
             }
@@ -178,6 +337,12 @@ fn App() -> impl IntoView {
                     }
                     save_url(&url_val);
                     let first_risk_id = snap.risks.first().map(|r| r.id.clone()).unwrap_or_default();
+                    let rel = if snap.release_name.trim().is_empty() {
+                        "Live".to_string()
+                    } else {
+                        snap.release_name
+                    };
+                    set_release_name.set(rel.clone());
                     set_base_score.set(snap.base_score);
                     set_risks.set(snap.risks);
                     set_nodes.set(snap.nodes);
@@ -195,15 +360,17 @@ fn App() -> impl IntoView {
                         mode: snap.mode,
                         site_url: snap.site_url,
                         latency_ms: snap.latency_ms,
-                        release: snap.release_name,
+                        release: rel.clone(),
                     });
                     play_sound(SoundEffect::Success, sound_enabled.get_untracked());
+                    push_toast.run((ToastTone::Success, format!("MCP synced · Release {}", rel)));
                 }
                 Err(msg) => {
                     if mcp_req_seq.get_value() != next_seq {
                         return;
                     }
-                    set_mcp_status.set(McpStatus::Error(msg));
+                    set_mcp_status.set(McpStatus::Error(msg.clone()));
+                    push_toast.run((ToastTone::Error, msg));
                 }
             }
         });
@@ -214,6 +381,7 @@ fn App() -> impl IntoView {
         mcp_req_seq.set_value(next_seq);
         set_mcp_hydrated.set(false);
         set_mcp_status.set(McpStatus::Disconnected);
+        set_release_name.set("2.8.0".to_string());
         set_base_score.set(61);
         set_risks.set(initial_risks());
         set_nodes.set(initial_graph_nodes());
@@ -226,6 +394,7 @@ fn App() -> impl IntoView {
         set_completed_action_ids.set(Vec::new());
         set_what_if_ids.set(Vec::new());
         set_cab_signed.set(false);
+        push_toast.run((ToastTone::Info, "Disconnected · reverted to demo dataset".to_string()));
     });
 
     let go_landing = Callback::new(move |_: ()| {
@@ -259,6 +428,22 @@ fn App() -> impl IntoView {
         go_cockpit.run(ScreenId::Investigator);
     });
 
+    let on_toggle_theme = Callback::new(move |_: ()| {
+        let next = if is_light.get_untracked() {
+            ThemePref::Dark
+        } else {
+            ThemePref::Light
+        };
+        set_theme_pref.set(next);
+        play_sound(SoundEffect::Toggle, sound_enabled.get_untracked());
+    });
+
+    let on_toggle_sound = Callback::new(move |_: ()| {
+        let next = !sound_enabled.get_untracked();
+        set_sound_enabled.set(next);
+        play_sound(SoundEffect::Toggle, next);
+    });
+
     let pending_count = Signal::derive(move || {
         let done = completed_action_ids.get();
         actions.get().iter().filter(|a| !done.contains(&a.id)).count()
@@ -287,6 +472,7 @@ fn App() -> impl IntoView {
         score.clamp(0, 100)
     });
 
+    // Fix: preserve McpStatus::Connected metadata on per-action error; roll back & toast cleanly.
     let on_confirm_action = Callback::new(move |act: RecommendedAction| {
         play_sound(SoundEffect::Success, sound_enabled.get());
         let is_connected = matches!(mcp_status.get_untracked(), McpStatus::Connected { .. });
@@ -307,10 +493,14 @@ fn App() -> impl IntoView {
             let act_id_rollback = act_id.clone();
             let act_title_err = act_title.clone();
             let act_target_err = act_target.clone();
+            let act_title_ok = act_title.clone();
             wasm_bindgen_futures::spawn_local(async move {
-                match execute_remote_action(&url_val, &token_val, &act_id, &act_target, &act_title).await {
+                match execute_remote_action(&url_val, &token_val, &act_id, &act_target, &act_title)
+                    .await
+                {
                     Ok(entry) => {
                         set_audit_logs.update(|logs| logs.insert(0, entry));
+                        push_toast.run((ToastTone::Success, format!("Executed: {}", act_title_ok)));
                     }
                     Err(err) => {
                         set_completed_action_ids.update(|list| {
@@ -329,11 +519,12 @@ fn App() -> impl IntoView {
                                 },
                             );
                         });
-                        set_mcp_status.set(McpStatus::Error(err));
+                        push_toast.run((ToastTone::Error, format!("Action failed: {}", err)));
                     }
                 }
             });
         } else {
+            let mode_lbl = if sandbox_mode.get() { "Dry-run" } else { "Local" };
             set_audit_logs.update(|logs| {
                 let next_id = logs.iter().map(|l| l.id).max().unwrap_or(0) + 1;
                 logs.insert(
@@ -341,15 +532,17 @@ fn App() -> impl IntoView {
                     AuditEntry {
                         id: next_id,
                         timestamp: "Now".into(),
-                        action: act_title,
+                        action: act_title.clone(),
                         target: act_target,
-                        outcome: if sandbox_mode.get() { "Dry-run".into() } else { "Local".into() },
+                        outcome: mode_lbl.into(),
                     },
                 );
             });
+            push_toast.run((ToastTone::Success, format!("{}: {}", mode_lbl, act_title)));
         }
     });
 
+    // Fix: execute remote MCP actions sequentially when connected; roll back only failed IDs.
     let on_run_all = Callback::new(move |_: ()| {
         let all = actions.get();
         let already = completed_action_ids.get();
@@ -360,6 +553,10 @@ fn App() -> impl IntoView {
         if pending.is_empty() {
             return;
         }
+        let is_connected = matches!(mcp_status.get_untracked(), McpStatus::Connected { .. });
+        let url_val = mcp_url.get_untracked();
+        let token_val = mcp_token.get_untracked();
+
         set_completed_action_ids.update(|list| {
             for act in &pending {
                 if !list.contains(&act.id) {
@@ -367,29 +564,95 @@ fn App() -> impl IntoView {
                 }
             }
         });
-        set_audit_logs.update(|logs| {
-            for act in pending {
-                let next_id = logs.iter().map(|l| l.id).max().unwrap_or(0) + 1;
-                logs.insert(
-                    0,
-                    AuditEntry {
-                        id: next_id,
-                        timestamp: "Now".into(),
-                        action: act.title,
-                        target: act.target,
-                        outcome: if sandbox_mode.get() { "Dry-run".into() } else { "Local".into() },
-                    },
-                );
-            }
-        });
+
+        if is_connected {
+            let total = pending.len();
+            wasm_bindgen_futures::spawn_local(async move {
+                let mut ok_count = 0usize;
+                let mut fail_count = 0usize;
+                for act in pending {
+                    match execute_remote_action(
+                        &url_val,
+                        &token_val,
+                        &act.id,
+                        &act.target,
+                        &act.title,
+                    )
+                    .await
+                    {
+                        Ok(entry) => {
+                            ok_count += 1;
+                            set_audit_logs.update(|logs| logs.insert(0, entry));
+                        }
+                        Err(err) => {
+                            fail_count += 1;
+                            let fail_id = act.id.clone();
+                            set_completed_action_ids.update(|list| {
+                                list.retain(|id| id != &fail_id);
+                            });
+                            set_audit_logs.update(|logs| {
+                                let next_id = logs.iter().map(|l| l.id).max().unwrap_or(0) + 1;
+                                logs.insert(
+                                    0,
+                                    AuditEntry {
+                                        id: next_id,
+                                        timestamp: "Now".into(),
+                                        action: format!("{} ({})", act.title, err),
+                                        target: act.target,
+                                        outcome: "Failed".into(),
+                                    },
+                                );
+                            });
+                        }
+                    }
+                }
+                if fail_count == 0 {
+                    push_toast.run((
+                        ToastTone::Success,
+                        format!("Executed {}/{} MCP actions", ok_count, total),
+                    ));
+                } else {
+                    push_toast.run((
+                        ToastTone::Error,
+                        format!("{} succeeded, {} failed (rolled back)", ok_count, fail_count),
+                    ));
+                }
+            });
+        } else {
+            let count = pending.len();
+            let outcome = if sandbox_mode.get() { "Dry-run" } else { "Local" };
+            set_audit_logs.update(|logs| {
+                for act in pending {
+                    let next_id = logs.iter().map(|l| l.id).max().unwrap_or(0) + 1;
+                    logs.insert(
+                        0,
+                        AuditEntry {
+                            id: next_id,
+                            timestamp: "Now".into(),
+                            action: act.title,
+                            target: act.target,
+                            outcome: outcome.into(),
+                        },
+                    );
+                }
+            });
+            push_toast.run((ToastTone::Success, format!("{} actions queued ({})", count, outcome)));
+        }
     });
 
     let on_reset = Callback::new(move |_: ()| {
+        let is_connected = matches!(mcp_status.get_untracked(), McpStatus::Connected { .. });
         set_completed_action_ids.set(Vec::new());
         set_what_if_ids.set(Vec::new());
         set_cab_signed.set(false);
-        if !matches!(mcp_status.get_untracked(), McpStatus::Connected { .. }) {
+        if is_connected {
+            push_toast.run((
+                ToastTone::Info,
+                "Local simulation reset — remote records unchanged".to_string(),
+            ));
+        } else {
             set_audit_logs.set(initial_audit_logs());
+            push_toast.run((ToastTone::Info, "Simulation state reset".to_string()));
         }
     });
 
@@ -397,13 +660,22 @@ fn App() -> impl IntoView {
 
     view! {
         <>
+            <a href="#main-content" class="skip-link">"Skip to content"</a>
+            <div class="sr-only" aria-live="polite" aria-atomic="true">
+                {move || live_announce.get()}
+            </div>
+
             <Show
                 when=move || !show_landing.get()
                 fallback=move || {
                     view! {
                         <LandingPage
+                            release_name=release_name
                             risks=risks
+                            nodes=nodes
+                            decisions=decisions
                             actions=actions
+                            mcp_status=mcp_status
                             on_open_mcp=open_mcp_cb
                             on_enter_cockpit=go_cockpit
                             on_select_risk=on_select_risk
@@ -415,9 +687,9 @@ fn App() -> impl IntoView {
                             completed_action_ids=completed_action_ids
                             projected_score=projected_score
                             sound_enabled=sound_enabled
-                            set_sound_enabled=set_sound_enabled
+                            on_toggle_sound=on_toggle_sound
                             is_light=is_light
-                            set_is_light=set_is_light
+                            on_toggle_theme=on_toggle_theme
                             on_reset=on_reset
                         />
                     }
@@ -436,21 +708,16 @@ fn App() -> impl IntoView {
 
                     <div class="main-col">
                         <header class="toolbar apple-glass-bar">
-                            <h1 style="margin:0;font-size:16px;font-weight:600;letter-spacing:-0.01em;">
-                                {move || active_screen.get().title()}
-                            </h1>
+                            <h1>{move || active_screen.get().title()}</h1>
 
-                            <div style="display:flex;align-items:center;gap:8px;">
+                            <div class="toolbar-actions">
                                 <McpStatusPill status=mcp_status on_click=open_mcp_cb />
                                 <button
+                                    type="button"
                                     class="icon-btn"
                                     title="Toggle white/dark theme"
                                     aria-label="Toggle theme"
-                                    on:click=move |_| {
-                                        let next = !is_light.get();
-                                        set_is_light.set(next);
-                                        play_sound(SoundEffect::Toggle, sound_enabled.get());
-                                    }
+                                    on:click=move |_| on_toggle_theme.run(())
                                 >
                                     <Show
                                         when=move || is_light.get()
@@ -460,6 +727,7 @@ fn App() -> impl IntoView {
                                     </Show>
                                 </button>
                                 <button
+                                    type="button"
                                     class="icon-btn"
                                     title="Command palette (⌘K)"
                                     aria-label="Open command palette"
@@ -472,6 +740,7 @@ fn App() -> impl IntoView {
                                 </button>
                                 <div class="apple-segmented" role="group" aria-label="Surface mode">
                                     <button
+                                        type="button"
                                         aria-pressed="false"
                                         on:click=move |_| {
                                             play_sound(SoundEffect::Tab, sound_enabled.get());
@@ -480,17 +749,18 @@ fn App() -> impl IntoView {
                                     >
                                         "Overview"
                                     </button>
-                                    <button aria-pressed="true">"Cockpit"</button>
+                                    <button type="button" aria-pressed="true">"Cockpit"</button>
                                 </div>
-                                <span class="badge badge-blue tabular">
+                                <span class="badge badge-blue tabular toolbar-score">
                                     {move || format!("{}%", readiness_score.get())}
                                 </span>
                             </div>
                         </header>
 
-                        <main class="content-scroll" node_ref=scroll_ref>
+                        <main id="main-content" tabindex="-1" class="content-scroll" node_ref=scroll_ref>
                             <div class="container">
                                 <CockpitView
+                                    release_name=release_name
                                     screen=active_screen
                                     on_select_screen=go_cockpit
                                     on_trace_risk=on_trace_risk
@@ -514,11 +784,14 @@ fn App() -> impl IntoView {
                                     set_sound_enabled=set_sound_enabled
                                     sandbox_mode=sandbox_mode
                                     set_sandbox_mode=set_sandbox_mode
+                                    theme_pref=theme_pref
+                                    set_theme_pref=set_theme_pref
                                     mcp_status=mcp_status
                                     on_open_mcp=open_mcp_cb
                                     on_request_approve=Callback::new(move |act| set_pending_modal_action.set(Some(act)))
                                     on_run_all=on_run_all
                                     on_reset=on_reset
+                                    on_toast=push_toast
                                 />
                             </div>
                         </main>
@@ -526,6 +799,7 @@ fn App() -> impl IntoView {
 
                     <MobileTabBar
                         active=active_screen
+                        pending_count=pending_count
                         on_select=go_cockpit
                         on_go_landing=go_landing
                         sound_enabled=sound_enabled
@@ -535,6 +809,9 @@ fn App() -> impl IntoView {
 
             <ApprovalModal
                 action=pending_modal_action.into()
+                mcp_status=mcp_status
+                sandbox_mode=sandbox_mode
+                on_toast=push_toast
                 on_close=Callback::new(move |_| set_pending_modal_action.set(None))
                 on_confirm=on_confirm_action
             />
@@ -549,6 +826,7 @@ fn App() -> impl IntoView {
                 status=mcp_status
                 hydrated=mcp_hydrated
                 sound_enabled=sound_enabled
+                on_toast=push_toast
                 on_connect=on_connect_mcp
                 on_disconnect=on_disconnect_mcp
             />
@@ -560,35 +838,20 @@ fn App() -> impl IntoView {
                 actions=actions
                 completed_action_ids=completed_action_ids
                 sound_enabled=sound_enabled
+                is_light=is_light
                 on_go_landing=go_landing
                 on_select_screen=go_cockpit
                 on_select_risk=Callback::new(move |rid| set_selected_risk_id.set(rid))
                 on_request_approve=Callback::new(move |act| set_pending_modal_action.set(Some(act)))
+                on_open_mcp=open_mcp_cb
+                on_toggle_theme=on_toggle_theme
+                on_toggle_sound=on_toggle_sound
                 on_reset=on_reset
             />
+
+            <ToastHost toasts=toasts />
         </>
     }
-}
-
-fn initial_is_light() -> bool {
-    let Some(win) = web_sys::window() else {
-        return false;
-    };
-    if let Ok(Some(storage)) = win.local_storage() {
-        if let Ok(Some(saved)) = storage.get_item("sentinel_theme") {
-            if saved == "light" {
-                return true;
-            }
-            if saved == "dark" {
-                return false;
-            }
-        }
-    }
-    win.match_media("(prefers-color-scheme: light)")
-        .ok()
-        .flatten()
-        .map(|mq| mq.matches())
-        .unwrap_or(false)
 }
 
 fn main() {

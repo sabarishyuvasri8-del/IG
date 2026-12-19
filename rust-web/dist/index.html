@@ -4,22 +4,32 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0c" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0d" />
     <meta
       name="description"
       content="SENTINEL — Release verification and risk intelligence."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="SENTINEL" />
+    <meta property="og:description" content="Release verification and risk intelligence." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="SENTINEL" />
+    <meta name="twitter:description" content="Release verification and risk intelligence." />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3.5' fill='%230b0b0d'/%3E%3Cpath d='M8 2.2 12.6 4.3v3.5c0 2.7-2 4.6-4.6 5.5-2.6-.9-4.6-2.8-4.6-5.5V4.3L8 2.2Z' fill='none' stroke='%23ededef' stroke-width='1.35' stroke-linejoin='round'/%3E%3Ccircle cx='8' cy='7.8' r='1.4' fill='%23ededef'/%3E%3C/svg%3E"
+    />
     <title>SENTINEL</title>
     
     
-    <link rel="stylesheet" href="/apple-bbbb5d0707e02ddd.css" integrity="sha384-fRR6yEPBW8/AAYSnMonGD7a/xFw1IviH8W5aPNtNMbknPF9x59k+ecs7jaPaPjXH"/>
-    <script type="module" src="/sentinel-scene.js"></script>
+    <link rel="stylesheet" href="/apple-58ff982481b50486.css" integrity="sha384-j7Z4AyHdLQ8rvmE/HCpcBJVM5yCX9upsOPc9oVkdBsQ5iOgBymxUD6pC5FyLwz/v"/>
     
 <script type="module">
-import init, * as bindings from '/sentinel-rust-web-a8d4f0c6fcff09c6.js';
+import init, * as bindings from '/sentinel-rust-web-68649d52be1c41c2.js';
 
-const wasm = await init({ module_or_path: '/sentinel-rust-web-a996f8a0d1d10557_bg.wasm' });
+const wasm = await init({ module_or_path: '/sentinel-rust-web-3087e5b6c2a90765_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -28,7 +38,7 @@ window.wasmBindings = bindings;
 dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
 
 </script>
-  <link rel="modulepreload" href="/sentinel-rust-web-a8d4f0c6fcff09c6.js" crossorigin="anonymous" integrity="sha384-Ui5wnMGKa1+EJxyfQeJE8pRUH0Up10J3sc42vtiAmu+7rNUpq1p+tdTh+qCUowTs"><link rel="preload" href="/sentinel-rust-web-a996f8a0d1d10557_bg.wasm" crossorigin="anonymous" integrity="sha384-KhMXvldRTqV+DSca7BDhQcYizyFOyWysxa3H49bXkTS4ODT+LibjDLQMKa/dHnyc" as="fetch" type="application/wasm"></head>
+  <link rel="modulepreload" href="/sentinel-rust-web-68649d52be1c41c2.js" crossorigin="anonymous" integrity="sha384-RdeZXrJ9JqZzps75f9WXlTgL35G5MG9FHosswxUbnTG0AKA7HAYQrEXtksPnH0Ec"><link rel="preload" href="/sentinel-rust-web-3087e5b6c2a90765_bg.wasm" crossorigin="anonymous" integrity="sha384-pZVOiy6Lzdj/s1+gVmkPWSXI3NoU5pibeNbO1rtMkziTZeI42cGOnkUf9rQv/p3R" as="fetch" type="application/wasm"></head>
   <body>
     <div id="app"></div>
   </body>

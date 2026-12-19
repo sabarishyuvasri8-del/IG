@@ -14,6 +14,25 @@ fn build_state_obj(score: i32, resolved: &[String], active_node: &str, active_st
     obj
 }
 
+fn ensure_scene_script_loaded() {
+    let Some(doc) = web_sys::window().and_then(|w| w.document()) else {
+        return;
+    };
+    if doc.query_selector("script[data-sentinel-scene]").ok().flatten().is_some() {
+        return;
+    }
+    let Some(head) = doc.head() else {
+        return;
+    };
+    let Ok(script) = doc.create_element("script") else {
+        return;
+    };
+    let _ = script.set_attribute("type", "module");
+    let _ = script.set_attribute("src", "/sentinel-scene.js");
+    let _ = script.set_attribute("data-sentinel-scene", "1");
+    let _ = head.append_child(&script);
+}
+
 pub fn mount_scene(
     canvas_id: &str,
     score: i32,
@@ -29,11 +48,12 @@ pub fn mount_scene(
         return;
     };
     if api.is_undefined() || api.is_null() {
-        // Queue mount in case the deferred ES module finishes loading just after Wasm
+        // Queue mount and lazy-load the Three.js particle bundle strictly on Landing
         let pending = Object::new();
         let _ = Reflect::set(&pending, &"canvasId".into(), &JsValue::from_str(canvas_id));
         let _ = Reflect::set(&pending, &"state".into(), &state);
         let _ = Reflect::set(&win, &"__sentinelPendingMount".into(), &pending);
+        ensure_scene_script_loaded();
         return;
     }
     if let Ok(mount_fn) = Reflect::get(&api, &"mount".into()) {
