@@ -280,7 +280,7 @@ pub fn LandingPage(
                                     on_enter_cockpit.run(ScreenId::Overview);
                                 }
                             >
-                                <span>"Launch"</span>
+                                <span>"See demo"</span>
                                 <LineIcon kind=IconKind::ArrowRight />
                             </button>
                         </div>
